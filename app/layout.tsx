@@ -1,6 +1,6 @@
 import type {Metadata,Viewport} from 'next';
 import {InstallSupport} from './install';
-import './globals.css';
+import './premium.css';
 
 export const metadata:Metadata = {
   title:'ATHLOS | A ciência da evolução',
@@ -14,7 +14,7 @@ export const metadata:Metadata = {
   },
 };
 
-export const viewport:Viewport = {width:'device-width',initialScale:1,themeColor:'#101820'};
+export const viewport:Viewport = {width:'device-width',initialScale:1,viewportFit:'cover',themeColor:'#0b1016'};
 
 export default function Layout({children}:{children:React.ReactNode}) {
   return <html lang="pt-BR"><body><InstallSupport />{children}</body></html>;

@@ -2,8 +2,11 @@
 
 import {useActionState,useState} from 'react';
 import {
-  distinctWorkouts,inPeriod,maximumLoads,measurement,recordedAverage,recordedTotal,shiftedDay,sleepOnsetSpread,sport,workoutSummary,type SportsRow,
+  distinctWorkouts,maximumLoads,measurement,recordedAverage,recordedTotal,shiftedDay,sleepOnsetSpread,sport,workoutSummary,type SportsRow,
 } from '../../src/domain/sports-summary.mjs';
+import {ChartCard,EmptyState,Icon,SectionHeader} from '../ui/premium';
+import {resolvePeriod,rowsInWindow,type PeriodMode} from '../../src/domain/presentation-period.mjs';
+import {series} from './overview';
 import type {CalendarEvent} from './planning';
 import {saveRecovery} from './recovery-actions';
 
@@ -19,34 +22,51 @@ function pace(value:number|null) {
 const label = (value:unknown,fallback:string)=>typeof value==='string'?value:fallback;
 const dateLabel = (value:string)=>value.split('-').reverse().join('/');
 
-function PeriodChooser({days,onChange}:{days:number;onChange:(days:number)=>void}) {
-  return <label className="field">Período
-    <select value={days} onChange={event=>onChange(Number(event.target.value))}>
-      <option value={7}>Últimos 7 dias</option><option value={30}>Últimos 30 dias</option>
-    </select>
-  </label>;
+function useSportPeriod(today:string) {
+  const [mode,setMode]=useState<PeriodMode>('7');
+  const [from,setFrom]=useState(shiftedDay(today,-6));
+  const [to,setTo]=useState(today);
+  const range=resolvePeriod(today,mode,from,to);
+  const selector=<>
+    <div className="segmented" role="group" aria-label="Período">
+      {([['7','7 dias'],['30','30 dias'],['month','Mês'],['custom','Personalizado']] as const).map(([key,label])=>
+        <button key={key} aria-pressed={mode===key} onClick={()=>setMode(key)}>{label}</button>)}
+    </div>
+    {mode==='custom'&&<div className="grid">
+      <label className="field">De<input type="date" max={today} value={from} onChange={event=>setFrom(event.target.value)}/></label>
+      <label className="field">Até<input type="date" max={today} value={to} onChange={event=>setTo(event.target.value)}/></label>
+    </div>}
+    {!range.valid&&<p role="status">Escolha um intervalo válido de até 366 dias.</p>}
+  </>;
+  function current<T extends {local_date:string}>(rows:T[]) {
+    return range.valid ? rowsInWindow(rows,range.start,range.end):[];
+  }
+  function previous<T extends {local_date:string}>(rows:T[]) {
+    return range.valid ? rowsInWindow(rows,range.previousStart,range.previousEnd):[];
+  }
+  return {selector,current,previous};
 }
 
 export function Performance({rows,today,events,unavailable}:{rows:SportsRow[];today:string;events:CalendarEvent[];unavailable:boolean}) {
   const [mode,setMode] = useState<typeof modes[number][0]>('running');
-  const [days,setDays] = useState(7);
+  const period = useSportPeriod(today);
   const records = distinctWorkouts(rows).filter(row=>sport(row)===mode);
-  const current = inPeriod(records,today,days);
-  const previous = inPeriod(records,shiftedDay(today,-days),days);
+  const current = period.current(records);
+  const previous = period.previous(records);
   const loads = mode==='strength' ? maximumLoads(current) : new Map();
   const previousLoads = mode==='strength' ? maximumLoads(previous) : new Map();
   return <section className="panel">
-    <h2>Desempenho esportivo</h2>
+    <SectionHeader title="Treinamento por modalidade" description="Sessões registradas e evolução no período."/>
     {unavailable && <p role="alert">Não foi possível carregar todo o histórico.</p>}
     <div className="filters" role="group" aria-label="Modalidade">
       {modes.map(([key,title])=><button key={key} aria-pressed={key===mode} className={key===mode?'selected':''} onClick={()=>setMode(key)}>{title}</button>)}
     </div>
-    <PeriodChooser days={days} onChange={setDays} />
+    {period.selector}
     <div className="grid">{[current,previous].map((list,i)=>{
       const summary = workoutSummary(list);
       return <div className="result" key={i}>
         <span>{i===0?'Período atual':'Período anterior'}</span>
-        <small>{summary.count} sessões registradas</small>
+        <small>{summary.count?summary.count+' sessões registradas':'Sem sessões registradas'}</small>
         <small>Duração registrada {format(minutes(summary.duration),'min')}</small>
         {mode==='running' && <><small>Distância registrada {format(summary.distance,'km')} · {summary.distanceCount} sessões</small>
           <small>Pace ponderado {pace(summary.pace)} · {summary.paceCount} sessões</small></>}
@@ -54,14 +74,20 @@ export function Performance({rows,today,events,unavailable}:{rows:SportsRow[];to
         {mode==='strength' && <small>Volume de carga registrado {format(summary.volume,'kg')}</small>}
       </div>;
     })}</div>
+    {current.length>0&&<div className="module-stack sport-charts">
+      {mode==='running' && <ChartCard title="Distância por sessão" unit="km" points={series(current,'workout','distanceKm',true)} bars/>}
+      {mode==='strength' && <ChartCard title="Volume por sessão" unit="kg" points={series(current,'workout','volumeKg',true)} bars/>}
+      {['football','calisthenics','other'].includes(mode) && <ChartCard title="Duração por sessão" unit="min"
+        points={series(current,'workout','durationSec',true).map(point=>({...point,value:point.value/60}))} bars/>}
+    </div>}
     {loads.size>0 && <><h3>Maior carga registrada por exercício</h3>
       <div className="data-table"><table><thead><tr><th>Exercício</th><th>Período atual</th><th>Período anterior</th></tr></thead>
         <tbody>{[...loads].map(([id,lift])=><tr key={id}><td>{lift.name}</td><td>{format(lift.kg,'kg')}</td>
           <td>{format(previousLoads.get(id)?.kg??null,'kg')}</td></tr>)}</tbody></table></div></>}
     <h3>Histórico do período</h3>
-    {!current.length && <p>Nenhuma sessão registrada no período.</p>}
+    {!current.length && <EmptyState title="Nenhuma sessão registrada no período" icon="sport"/>}
     {current.map(row=><details className="report" key={row.source+row.external_id}>
-      <summary>{dateLabel(row.local_date)} · {label(row.data.name,label(row.data.type,'Atividade'))}</summary>
+      <summary><span className="icon-tile"><Icon name="sport" size={17}/></span><span className="report-meta"><strong>{label(row.data.name,label(row.data.type,'Atividade'))}</strong><small>{dateLabel(row.local_date)} · {row.source==='hypertro'?'Sessão executada · Hypertro':'Sessão registrada · Apple Saúde'}</small></span></summary>
       <p>{row.source==='hypertro'?'Hypertro':'Health Export Kit'} · duração {format(minutes(measurement(row.data.durationSec)),'min')} · FC {format(measurement(row.data.averageHeartRateBpm),'bpm')}</p>
       {mode==='running' && <p>Pace {pace(measurement(row.data.averagePaceSecPerKm))} · velocidade {format(measurement(row.data.averageSpeedKmh),'km/h')} · ganho de elevação {format(measurement(row.data.elevationAscendedM),'m')}</p>}
       {Array.isArray(row.data.exercises) && <ul>{row.data.exercises.map(exercise=><li key={exercise.occurrenceId}>
@@ -74,23 +100,23 @@ export function Performance({rows,today,events,unavailable}:{rows:SportsRow[];to
   </section>;
 }
 
-export function Recovery({rows,entries,today,unavailable}:{rows:SportsRow[];entries:RecoveryEntry[];today:string;unavailable:boolean}) {
-  const [days,setDays] = useState(7);
+export function Recovery({rows,samples,entries,today,unavailable}:{rows:SportsRow[];samples:SportsRow[];entries:RecoveryEntry[];today:string;unavailable:boolean}) {
+  const windows=useSportPeriod(today);
   const workouts = distinctWorkouts(rows);
   const [message,action,pending] = useActionState(saveRecovery,'');
   return <section className="panel">
-    <h2>Recuperação</h2>
+    <SectionHeader title="Sinais de recuperação" description="Sono, séries cardíacas e percepção do atleta."/>
     {unavailable && <p role="alert">Não foi possível carregar todo o histórico.</p>}
-    <PeriodChooser days={days} onChange={setDays} />
-    <div className="grid">{[today,shiftedDay(today,-days)].map((end,i)=>{
-      const period = inPeriod(rows,end,days);
-      const diary = inPeriod(entries,end,days);
+    {windows.selector}
+    <div className="grid">{[windows.current,windows.previous].map((window,i)=>{
+      const period = window(rows);
+      const diary = window(entries);
       const sleep = period.filter(row=>row.kind==='sleep');
       const sleepDays = [...new Set(sleep.map(row=>row.local_date))];
       const nightly = sleepDays.map(day=>recordedTotal(sleep.filter(row=>row.local_date===day).map(row=>measurement(row.data.asleepSec))));
       const known = nightly.filter((value):value is number=>value!==null);
       const spread = known.length>=2?Math.max(...known)-Math.min(...known):null;
-      return <div className="result" key={end}>
+      return <div className="result" key={i}>
         <span>{i===0?'Período atual':'Período anterior'}</span>
         <small>Sono médio registrado {format(minutes(recordedAverage(nightly)),'min')} · {known.length} dias com duração</small>
         <small>Variação da duração do sono {format(minutes(spread),'min')}</small>
@@ -99,16 +125,27 @@ export function Recovery({rows,entries,today,unavailable}:{rows:SportsRow[];entr
         <small>FC de repouso média {format(recordedAverage(period.filter(r=>r.kind==='resting_hr').map(r=>measurement(r.data.value))),'bpm')}</small>
         <small>Fadiga média {format(recordedAverage(diary.map(item=>item.fatigue)),'/ 5')}</small>
         <small>Esforço percebido médio {format(recordedAverage(diary.map(item=>item.exertion)),'/ 10')}</small>
-        <small>Duração de treinos registrada {format(minutes(workoutSummary(inPeriod(workouts,end,days)).duration),'min')}</small>
+        <small>Duração de treinos registrada {format(minutes(workoutSummary(window(workouts)).duration),'min')}</small>
         <small>Passos registrados {format(recordedTotal(period.filter(r=>r.kind==='movement').map(r=>measurement(r.data.steps))))}</small>
         <small>Distância diária registrada {format(recordedTotal(period.filter(r=>r.kind==='movement').map(r=>measurement(r.data.distanceKm))),'km')}</small>
       </div>;
     })}</div>
+    <div className="charts-grid sport-charts">
+      <ChartCard title="Duração do sono" unit="min" points={series(windows.current(rows),'sleep','asleepSec',true)} tone="sleep"/>
+      <ChartCard title="HRV diária" unit="ms" points={series(windows.current(rows),'hrv','value',true)} tone="water"/>
+      <ChartCard title="HRV pontual · SDNN" unit="ms" points={series(windows.current(samples),'hrv_sample','value',true)} tone="water"/>
+      <ChartCard title="FC de repouso" unit="bpm" points={series(windows.current(rows),'resting_hr','value',true)} tone="heart"/>
+    </div>
     <h3>Histórico de sono e sinais de recuperação</h3>
-    {inPeriod(rows,today,days).filter(row=>['sleep','hrv','resting_hr'].includes(row.kind)).map(row=><details className="report" key={row.kind+row.external_id}>
+    {windows.current(rows).filter(row=>['sleep','hrv','resting_hr'].includes(row.kind)).map(row=><details className="report" key={row.kind+row.external_id}>
       <summary>{dateLabel(row.local_date)} · {row.kind==='sleep'?'Sono '+format(minutes(measurement(row.data.asleepSec)),'min'):
         row.kind==='hrv'?'HRV '+format(measurement(row.data.value),'ms'):'FC de repouso '+format(measurement(row.data.value),'bpm')}</summary>
       <p>Health Export Kit · {row.timezone}</p>
+      {row.started_at&&row.ended_at&&<p>{row.started_at.slice(11,16)}–{row.ended_at.slice(11,16)} UTC</p>}
+      {Array.isArray(row.data.stages)&&row.data.stages.length>0&&<div className="sleep-stages" aria-label="Estágios registrados em sequência">
+        {row.data.stages.map((stage,i)=><span key={i} title={stage.stage+' · '+format(minutes(measurement(stage.durationSec)),'min')}
+          style={{flexGrow:Math.max(0,measurement(stage.durationSec)??0)}}/>)}
+      </div>}
       {Array.isArray(row.data.stages) && <ul>{row.data.stages.map((stage,i)=><li key={i}>{stage.stage} · {format(minutes(measurement(stage.durationSec)),'min')}</li>)}</ul>}
     </details>)}
     <h3>Registro voluntário</h3>
@@ -121,6 +158,6 @@ export function Recovery({rows,entries,today,unavailable}:{rows:SportsRow[];entr
       <button className="primary" disabled={pending}>Salvar registro</button>
       {message && <p role="status">{message}</p>}
     </form>
-    {inPeriod(entries,today,days).map(row=><p key={row.local_date}>{dateLabel(row.local_date)} · Fadiga {format(row.fatigue)} · Esforço {format(row.exertion)}{row.discomfort&&' · '+row.discomfort}</p>)}
+    {windows.current(entries).map(row=><p key={row.local_date}>{dateLabel(row.local_date)} · Fadiga {format(row.fatigue)} · Esforço {format(row.exertion)}{row.discomfort&&' · '+row.discomfort}</p>)}
   </section>;
 }
