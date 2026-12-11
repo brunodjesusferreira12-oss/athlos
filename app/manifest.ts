@@ -1,0 +1,2 @@
+import type {MetadataRoute} from 'next';
+export default function manifest():MetadataRoute.Manifest{return {name:'ATHLOS — A ciência da evolução',short_name:'ATHLOS',start_url:'/',display:'standalone',background_color:'#101820',theme_color:'#101820',lang:'pt-BR',icons:[{src:'/athlos.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}]}}
