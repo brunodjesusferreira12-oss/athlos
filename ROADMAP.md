@@ -38,3 +38,4 @@ A integração de dados reais depende da homologação de segurança.
 - Fundação visual, login e navegação mobile/desktop no branch separado.
 - Início, performance, recuperação, evolução, medidas, relatórios, nutrição, calendário e configurações reorganizados.
 - Avaliação visual e validação física em iPhone antes de reunir a branch operacional com o redesign. [Critérios](docs/REDESIGN_ACCEPTANCE.md)
+- Evidências entregues na [galeria comparativa](docs/redesign/GALERIA.md). Após aceite visual, repetir o roteiro físico de PWA e Push com a configuração de homologação antes de consolidar as branches.

@@ -101,3 +101,5 @@
 - Branch `feature/premium-redesign` criada a partir de `f6ec2c0`.
 - Reconstrução da camada de apresentação com navegação móvel de cinco destinos, sidebar, séries observadas, fluxos de medidas, planejamento e relatórios.
 - Escopo visual isolado da preparação operacional. Documentação em [REDESIGN_ATHLOS.md](docs/REDESIGN_ATHLOS.md) e [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
+- Validação do redesign em Node 22 com 42 testes, sete suítes SQL, TypeScript, build e auditoria sem vulnerabilidades reportadas. Chromium verificou 88 combinações de largura e tela com dados sintéticos e executou os fluxos de login, sessão, leitura de relatório, registro de avaliação e diário.
+- [Galeria com 34 capturas](docs/redesign/GALERIA.md) e [resultado de aceite](docs/REDESIGN_ACCEPTANCE.md). [Preview protegido para avaliação](https://athlos-git-feature-pr-264570-brunodjesusferreira12-oss-projects.vercel.app/login). Aceite visual e validação física no iPhone pendentes.
