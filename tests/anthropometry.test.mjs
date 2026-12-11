@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {calculateAnthropometry,bilateralDifference} from '../src/domain/anthropometry.mjs';
+const fixture={height_cm:180,weight_kg:80,age_years:30,equation_sex:'male',neck_cm:40,abdomen_navel_cm:90,waist_natural_cm:85,waist_iliac_cm:90,hip_cm:100};
+const close=(a,b)=>assert.ok(Math.abs(a-b)<0.0001,`expected ${b}, got ${a}`);
+test('RFM uses iliac circumference only',()=>{close(calculateAnthropometry(fixture).estimates.rfm.fat_pct,24);assert.equal(calculateAnthropometry({...fixture,waist_iliac_cm:null}).estimates.rfm,null)});
+test('male Navy converts cm to inches',()=>{close(calculateAnthropometry(fixture).estimates.navy.fat_pct,18.46207892229652)});
+test('female Navy requires hip and natural waist',()=>{const f={...fixture,equation_sex:'female'};assert.ok(calculateAnthropometry(f).estimates.navy.fat_pct>0);assert.equal(calculateAnthropometry({...f,hip_cm:null}).estimates.navy,null)});
+test('Deurenberg adult equation',()=>{close(calculateAnthropometry(fixture).estimates.deurenberg.fat_pct,20.3296296296)});
+test('mass fractions preserve weight and FFMI',()=>{const e=calculateAnthropometry(fixture).estimates.rfm;close(e.fat_kg+e.fat_free_kg,80);close(e.ffmi,60.8/3.24)});
+test('does not use scale fat or lean mass',()=>assert.deepEqual(calculateAnthropometry({...fixture,bodyFat:99,leanMass:1}),calculateAnthropometry(fixture)));
+test('missing sex or age does not guess',()=>{assert.equal(calculateAnthropometry({...fixture,equation_sex:null}).estimates.navy,null);assert.equal(calculateAnthropometry({...fixture,age_years:null}).estimates.rfm,null)});
+test('invalid logarithm is not clamped',()=>assert.equal(calculateAnthropometry({...fixture,abdomen_navel_cm:30}).estimates.navy,null));
+test('weight optional for circumference estimates',()=>{const r=calculateAnthropometry({...fixture,weight_kg:null});assert.equal(r.bmi,null);assert.equal(r.estimates.rfm.fat_kg,null);close(r.estimates.rfm.fat_pct,24)});
+test('bilateral measurement uses symmetric denominator',()=>{close(bilateralDifference(40,38).difference_pct,200/39);assert.equal(bilateralDifference(40,null),null)});
+test('minors not evaluated by adult equations',()=>assert.equal(calculateAnthropometry({...fixture,age_years:15}).estimates.deurenberg,null));
