@@ -1,0 +1,21 @@
+SisRUN
+Planilha de Treinos
+Tinocoach Run
+Atleta: Pessoa Sintetica
+Semana: 14/12/2026 a 20/12/2026
+14/12/2026 - Corrida intervalada
+Distância estimada: 6,123456 km
+Duração mínima: 35 minutos
+Duração máxima: 48 minutos
+Percurso: Pista
+Aquecimento de 1.000 metros em Z2
+Repetir 2 vezes:
+Corrida de 2 km em Z4
+Recuperação de 2 minutos e 20 segundos em Z1
+Desaquecimento de 1.000 metros em Z2
+Observações: Manter o esforço dentro da faixa prevista.
+15/12/2026 - Musculação
+16/12/2026 - Descanso
+17/12/2026 - Corrida leve
+Treino adicionado automaticamente na sincronização.
+Distância executada: 4,87654 km
