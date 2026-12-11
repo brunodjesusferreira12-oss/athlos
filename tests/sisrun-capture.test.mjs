@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {createContext,runInContext} from 'node:vm';
+
+const script=readFileSync(new URL('../integrations/sisrun/capture.gs',import.meta.url),'utf8');
+const pdf=readFileSync(new URL('../integrations/fixtures/sisrun/semana-sintetica.pdf',import.meta.url));
+const digest=createHash('sha256').update(pdf).digest('hex');
+
+test('capture preserves originals, validates sender alignment and archives only after a matching receipt',()=>{
+  const folders={ORIGINALS:'folderOriginals',PENDING:'folderPending',PROCESSED:'folderProcessed',REVIEW:'folderReview',FAILURES:'folderFailures'};
+  const properties=Object.fromEntries(Object.entries(folders).map(([key,value])=>['SISRUN_'+key,value]));
+  const now=Date.now();
+  Object.assign(properties,{SISRUN_CAPTURE_ENABLED:'true',SISRUN_DELIVERY_ENABLED:'true',
+    SISRUN_START_AT:new Date(now-100000).toISOString(),SISRUN_TOKEN:'test-token'.repeat(5),
+    SISRUN_RECEIVER:'https://example.test/api/integrations/sisrun'});
+  const store={getProperties:()=>({...properties}),getProperty:key=>properties[key],setProperty:(key,value)=>{properties[key]=value;}};
+  const files=[];
+  const payload=aligned=>({
+    headers:[
+      {name:'From',value:'SisRUN <naoresponda@sisrun.com.br>'},{name:'Subject',value:'Planilha de Treinos'},
+      {name:'Authentication-Results',value:aligned?'mx.google.com; dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=sisrun.com.br':'mx.google.com; dmarc=fail header.from=sisrun.com.br'},
+    ],parts:[{filename:'documento.pdf',mimeType:'application/pdf',body:{size:pdf.length,attachmentId:'attachment1'}}],
+  });
+  let aligned=false,status=503,checksum=digest;
+  const context=createContext({
+    PropertiesService:{getScriptProperties:()=>store},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})},
+    ScriptApp:{getOAuthToken:()=> 'local-test-token'},
+    Gmail:{Users:{Messages:{list:()=>({messages:[{id:'synthetic1'}]}),
+      get:()=>({id:'synthetic1',internalDate:String(now),payload:payload(aligned)}),
+      Attachments:{get:()=>({data:pdf.toString('base64url')})}}}},
+    Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(algo,bytes)=>Array.from(createHash(algo).update(Buffer.from(bytes)).digest()),
+      base64DecodeWebSafe:encoded=>Array.from(Buffer.from(encoded,'base64url')),newBlob:(bytes)=>({getBytes:()=>bytes})},
+    Drive:{Files:{
+      list:({q})=>({files:files.filter(file=>q.includes('appProperties')?
+        q.includes("value='"+file.appProperties.athlosHash+"'")&&q.includes("value='"+file.appProperties.athlosKind+"'"):
+        file.parents.includes(folders.PENDING))}),
+      create:(metadata,blob)=>{const file={...metadata,id:'syntheticFile'+(files.length+1),blob};files.push(file);return file;},
+      update:(metadata,id,_media,{addParents})=>{const file=files.find(item=>item.id===id);Object.assign(file,metadata,{parents:[addParents]});return file;},
+    }},
+    UrlFetchApp:{fetch:url=>url.startsWith('https://www.googleapis.com')?{getBlob:()=>files[0].blob}:
+      {getResponseCode:()=>status,getContentText:()=>JSON.stringify({sha256:checksum,receipt_id:'syntheticReceipt',status:'imported'})}},
+  });
+  runInContext(script,context);
+  runInContext('captureSisrun()',context);
+  assert.equal(files.length,0);
+  aligned=true;
+  runInContext('captureSisrun();captureSisrun()',context);
+  assert.equal(files.length,2);
+  assert.equal(files[0].parents[0],folders.ORIGINALS);
+  assert.equal(files[1].parents[0],folders.PENDING);
+  runInContext('deliverSisrun()',context);
+  assert.equal(files[1].parents[0],folders.PENDING);
+  assert.equal(files[2].parents[0],folders.FAILURES);
+  status=200;checksum='incorrect';
+  runInContext('deliverSisrun()',context);
+  assert.equal(files[1].parents[0],folders.PENDING);
+  checksum=digest;
+  runInContext('deliverSisrun()',context);
+  assert.equal(files[1].parents[0],folders.PROCESSED);
+  assert.equal(files[0].parents[0],folders.ORIGINALS);
+  assert.equal(JSON.parse(files[1].description).receipt.sha256,digest);
+});

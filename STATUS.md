@@ -109,3 +109,8 @@
 ## Candidata visual ATHLOS 1.0
 
 - Dez critérios aprovados pelo proprietário. Relatórios e Nutrição receberam o refinamento solicitado no commit `2e11bf0`. A [galeria comparativa](docs/redesign/refinamento/README.md) e o [aceite visual](docs/REDESIGN_ACCEPTANCE.md#refinamento-para-a-candidata-athlos-10) registram a candidata e os critérios finais.
+
+## Minha Semana
+
+- Receptores e migrations versionadas em branch própria derivada da candidata visual. Captura Gmail/Drive preparada em projeto separado. Prescrição, planejamento complementar e acompanhamento têm históricos separados.
+- Ativação operacional bloqueada até homologação com amostras privadas, banco isolado, Google e conta ChatGPT. [Evidências e critérios](docs/HOMOLOGACAO_PLANEJAMENTO.md).

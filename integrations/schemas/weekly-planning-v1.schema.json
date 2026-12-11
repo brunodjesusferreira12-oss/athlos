@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ATHLOS weekly planning message v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "week_id",
+    "id",
+    "revision",
+    "kind"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "week_id": {
+      "$ref": "#/$defs/uuid"
+    },
+    "id": {
+      "$ref": "#/$defs/key"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "kind": {
+      "enum": [
+        "weekly_plan",
+        "exception",
+        "distribution_receipt"
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "notes",
+        "sessions"
+      ],
+      "properties": {
+        "kind": {
+          "const": "weekly_plan"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "sessions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 14,
+          "items": {
+            "$ref": "#/$defs/session"
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "session_id",
+        "reason",
+        "evidence",
+        "proposal",
+        "impact"
+      ],
+      "properties": {
+        "kind": {
+          "const": "exception"
+        },
+        "session_id": {
+          "$ref": "#/$defs/key"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "proposal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        },
+        "impact": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "pattern": "\\S"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind",
+        "session_id",
+        "athlos_receipt",
+        "hypertro_receipt"
+      ],
+      "properties": {
+        "kind": {
+          "const": "distribution_receipt"
+        },
+        "session_id": {
+          "$ref": "#/$defs/key"
+        },
+        "athlos_receipt": {
+          "$ref": "#/$defs/key"
+        },
+        "hypertro_receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/key"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,80}$"
+    },
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "exercise": {
+      "type": "object",
+      "required": [
+        "name",
+        "sets",
+        "repetitions",
+        "rest_seconds",
+        "rir",
+        "load_guidance",
+        "notes"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "\\S"
+        },
+        "sets": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30
+        },
+        "repetitions": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "rest_seconds": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1800
+        },
+        "rir": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "load_guidance": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "required": [
+        "id",
+        "date",
+        "objective",
+        "muscle_groups",
+        "exercises"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "date": {
+          "type": "string",
+          "format": "date"
+        },
+        "objective": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "pattern": "\\S"
+        },
+        "muscle_groups": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 15,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "\\S"
+          }
+        },
+        "exercises": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "items": {
+            "$ref": "#/$defs/exercise"
+          }
+        }
+      }
+    }
+  }
+}

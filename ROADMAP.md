@@ -43,3 +43,8 @@ A integração de dados reais depende da homologação de segurança.
 - Evidências entregues na [galeria comparativa](docs/redesign/GALERIA.md). Após aceite visual, repetir o roteiro físico de PWA e Push com a configuração de homologação antes de consolidar as branches.
 
 - Candidata ATHLOS 1.0 preparada em `feature/premium-redesign`. Antes de liberar, obter o aceite de Relatórios e Nutrição e concluir as verificações do [roteiro operacional](docs/PREPARACAO-PRODUCAO.md).
+
+## Planejamento semanal integrado
+
+- Captura SisRUN isolada, importação PDF conservadora, revisões, Minha Semana, contexto privado e receptor complementar de planejamento em `feature/planejamento-semanal`.
+- Próximos marcos são leitura de amostras reais autorizadas, homologação Google, distribuição e reconciliação com Hypertro e integração das rotinas ChatGPT. [Critérios](docs/HOMOLOGACAO_PLANEJAMENTO.md).
