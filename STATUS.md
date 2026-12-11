@@ -20,3 +20,12 @@
 - Teste de navegador Chromium com viewport iPhone 13 e conta sintética no Supabase ATHLOS. Redirecionamento anônimo, no-store, senha incorreta, login, cookies protegidos, recarga, perfil, avaliação com pesagem sincronizada, persistência e logout passaram.
 - Testes SQL transacionais para isolamento de proprietário, grants anônimos, sessões anônimas e proveniência de peso.
 - Node.js 22.24.0. Build e TypeScript passaram. Auditoria npm sem vulnerabilidades após atualizar Next/React e corrigir PostCSS por override versionado.
+
+## Integrações e planejamento
+
+- Receptores privados para peso e energia diária do Health Export Kit e relatórios versionados do ChatGPT. Transações com recibos, idempotência, rejeição de conflitos e vínculo do atleta pelo servidor.
+- Parser de peso e energia aceitou uma exportação real do Drive em leitura, sem persistir dados pessoais. O Apps Script versionado mantém os arquivos na pasta original e só registra recebimento com recibo confirmado. Sincronização contínua ainda desativada.
+- As três automações do ChatGPT foram localizadas e continuam ativas. Os resultados disponíveis não comprovaram gravação na fila privada de relatórios.
+- A área privada exibe histórico de peso e energia, caixa de entrada com revisões e marcação de leitura, planos nutricionais mensais com aprovação explícita e calendário com metas, avaliações, compromissos e resultados.
+- Migrations de ingestão e planejamento aplicadas ao Supabase ATHLOS após testes transacionais sintéticos. O Security Advisor sinalizou proteção de senhas vazadas desativada. Nenhuma configuração paga foi ativada.
+- O Vercel bloqueou o deploy automático inicial por configuração de colaboração. Um Preview manual do primeiro commit chegou a READY. As variáveis publicáveis do Supabase foram configuradas apenas para Preview da branch de desenvolvimento.
