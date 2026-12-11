@@ -29,3 +29,9 @@ Mantenha `WEEKLY_DELIVERY_ENABLED` desativada até comprovar, na conta Google, q
 O contexto semanal inclui `daily_monitoring` com sessões de hoje, próximas sessões e estados anteriores. Identifica associações explícitas, pendências de importação, sessões marcadas para revisão e cobertura observada. O contrato conserva lacunas e não classifica uma sessão como realizada pela mera presença de uma amostra de treino. A rotina existente das 9h poderá consumir esse recorte depois da homologação da fila.
 
 O receptor confere o recibo ATHLOS da distribuição com a ficha realmente persistida para o mesmo atleta, revisão da semana e sessão. O recibo Hypertro continua sendo uma declaração do produtor até a verificação com o sistema externo.
+
+## Ficha compatível com a fila do Hypertro
+
+O contrato de prescrições foi conferido em leitura no Hypertro, branch `feature/chatgpt-prescriptions`, commit `23aa1d0`. Minha Semana oferece o download privado `prescription-<uuid>-r<revisão>.json` para sessões com `estimated_duration_minutes` informada. O UUID permanece estável para o atleta, semana, plano e sessão. A revisão do plano é preservada. Séries, repetições e intervalos incompatíveis com o contrato retornam pendência. RIR e orientação de carga são preservados nas notas. A carga numérica permanece ausente como `null` quando o plano não traz valor verificável, e o catálogo é resolvido pela revisão do Hypertro.
+
+O arquivo passou pelo parser original do Hypertro em ensaio local. A publicação na fila privada e a leitura do recibo real ainda aguardam confirmação do ambiente de prescrições e do Apps Script existente. Um recibo da fila Hypertro significa ficha recebida para revisão, conforme o contrato desse sistema.

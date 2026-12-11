@@ -237,6 +237,11 @@
           "items": {
             "$ref": "#/$defs/exercise"
           }
+        },
+        "estimated_duration_minutes": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 300
         }
       }
     }

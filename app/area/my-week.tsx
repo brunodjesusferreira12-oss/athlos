@@ -67,6 +67,9 @@ function Complement({messages}:{messages:PlanningRow[]}) {
       <summary>Fichas do ChatGPT · Revisão {plan.revision}</summary><p className="report-body">{plan.notes}</p>
       {plan.sessions.map(session=><section key={session.id} className="panel">
         <h3>{fullDate(session.date)} · {session.objective}</h3><p>{session.muscle_groups.join(' · ')}</p>
+        {session.estimated_duration_minutes&&<p>Duração estimada {session.estimated_duration_minutes} min</p>}
+        {session.estimated_duration_minutes?<a href={'/area/hypertro-handoff?plan='+encodeURIComponent(id)+'&session='+encodeURIComponent(session.id)} download>Baixar ficha para revisão no Hypertro</a>:
+          <p>Informe a duração estimada na próxima revisão para preparar a ficha do Hypertro.</p>}
         <ol>{session.exercises.map((exercise,index)=><li key={index}>
           <strong>{exercise.name}</strong> · {exercise.sets} séries de {exercise.repetitions} · {exercise.rest_seconds} s · RIR {exercise.rir}
           <p className="report-body">{exercise.load_guidance}{'\n'}{exercise.notes}</p>
