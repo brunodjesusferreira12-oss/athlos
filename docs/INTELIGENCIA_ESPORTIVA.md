@@ -27,3 +27,5 @@ O arquivo [weekly-queue.gs](../integrations/sisrun/weekly-queue.gs) integra o pr
 Mantenha `WEEKLY_DELIVERY_ENABLED` desativada até comprovar, na conta Google, que o projeto com escopo `drive.file` consegue ler um arquivo criado pelo ChatGPT. Se a visibilidade não funcionar, valide o compartilhamento específico da fila e o mecanismo de escrita antes de considerar qualquer ampliação de permissões.
 
 O contexto semanal inclui `daily_monitoring` com sessões de hoje, próximas sessões e estados anteriores. Identifica associações explícitas, pendências de importação, sessões marcadas para revisão e cobertura observada. O contrato conserva lacunas e não classifica uma sessão como realizada pela mera presença de uma amostra de treino. A rotina existente das 9h poderá consumir esse recorte depois da homologação da fila.
+
+O receptor confere o recibo ATHLOS da distribuição com a ficha realmente persistida para o mesmo atleta, revisão da semana e sessão. O recibo Hypertro continua sendo uma declaração do produtor até a verificação com o sistema externo.

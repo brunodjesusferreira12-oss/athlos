@@ -26,6 +26,20 @@ export async function POST(request:Request) {
   if(message.kind==='weekly_plan'&&message.sessions.some(item=>item.date<week.data!.starts_on||item.date>week.data!.ends_on)){
     return reply(422,{error:'session_outside_week'});
   }
+  if(message.kind==='distribution_receipt') {
+    if(!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(message.athlos_receipt)) {
+      return reply(422,{error:'invalid_athlos_receipt'});
+    }
+    const confirmed=await database.from('weekly_planning_messages').select('document')
+      .eq('id',message.athlos_receipt).eq('user_id',owner).eq('week_id',message.week_id)
+      .eq('kind','weekly_plan').maybeSingle();
+    if(confirmed.error) return reply(503,{error:'persistence_unavailable'});
+    const sessions=confirmed.data?.document?.sessions;
+    const sessionId=message.session_id;
+    if(!Array.isArray(sessions)||!sessions.some(item=>item?.id===sessionId)) {
+      return reply(422,{error:'unconfirmed_athlos_session'});
+    }
+  }
   const {error,data}=await database.from('weekly_planning_messages').insert({
     user_id:owner,week_id:message.week_id,kind:message.kind,external_id:message.id,revision:message.revision,sha256:digest,document:message,
   }).select('id').single();
