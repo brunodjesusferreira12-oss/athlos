@@ -64,3 +64,10 @@
 - Contratos de relatório e nutrição, download privado de contexto, central de sincronização, resumo inicial de indicadores e modo de simulação histórica disponíveis.
 - Em Postgres, GoTrue e PostgREST locais, as sete suítes SQL e os testes HTTP com dados sintéticos passaram. Chromium em viewport iPhone confirmou login, logout, recepção local de proposta, download privado e service worker sem cache. A homologação de Apps Script com o banco remoto e a instalação e entrega real de Push em iPhone permanecem pendentes.
 - Roteiro único e critérios de produção em [HOMOLOGACAO-CICLO-03.md](docs/HOMOLOGACAO-CICLO-03.md).
+
+### Evidências finais do Ciclo 03
+
+- Commit funcional `918fe6f`. Node.js 22.24.0, instalação limpa, 31 testes Node, auditoria npm sem vulnerabilidades, build e TypeScript aprovados. Sete suítes SQL em Postgres local e suíte do Ciclo 03 também em transação revertida no Supabase remoto.
+- [Preview protegido](https://athlos-m3onwhwpa-brunodjesusferreira12-oss-projects.vercel.app/login) em READY. Login e POST do receptor de relatórios receberam HTTP 302 sob a proteção Vercel sem autorização. Acesso com conector autorizado a `/area` sem sessão ATHLOS rendeu o login. O Preview não tem credenciais de ingestão provisionadas.
+- Security Advisor informou RLS sem política em `report_push_dispatches`. A tabela de controle de despacho é interna com grants exclusivamente para `service_role` e bloqueio deliberado de clientes.
+- Três exportações do Health Export Kit foram lidas em memória para verificar o formato de HRV pontual. O banco remoto permanece sem recibo para o relatório sintético e a fixture continua em Pendentes. Nenhuma importação pessoal foi autorizada nesta fase.
