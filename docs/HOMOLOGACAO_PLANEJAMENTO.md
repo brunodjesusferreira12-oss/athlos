@@ -79,3 +79,23 @@ No ATHLOS, confirme a ficha e baixe o arquivo `prescription-<uuid>-r<revisão>.j
 O ensaio local usou HTTP e persistência real do ATHLOS e um destino Hypertro simulado com o parser original `23aa1d0`. Verificou indisponibilidade HTTP 503, recuperação, mesma identidade de ficha na repetição, uma única entrada no destino simulado e dois comprovantes históricos no ATHLOS. A confirmação remota do Hypertro segue pendente com o staging inativo. As três automações existentes do ChatGPT ficam intactas até o aceite deste ensaio remoto.
 
 O [Preview protegido desta rodada](https://athlos-8av6v5ij8-brunodjesusferreira12-oss-projects.vercel.app/login) está READY em `c74db08`. O acesso sem sessão recebeu HTTP 302 e o login via acesso autorizado recebeu HTTP 200. A consulta somente leitura ao banco remoto ATHLOS confirmou que as três tabelas principais da etapa ainda não existem ali. A prova dos receptores com persistência e RLS foi local. Passaram 55 testes Node, oito suítes SQL, build e TypeScript. A auditoria npm reportou zero vulnerabilidades.
+
+## Conferência privada dos quatro PDFs SisRUN e do comprovante Gmail
+
+As quatro planilhas originais de semanas distintas foram extraídas localmente com PDF.js e reconhecidas após a adaptação do parser ao layout tabular. O ensaio comparou contagens dos rótulos extraídos com os originais. A conferência inclui uma planilha de duas páginas e uma semana que cruza meses. A fixture de regressão versionada é sintética e testa também a virada de ano. Os PDFs, os textos extraídos, os nomes e as datas das amostras não foram versionados nem enviados aos receptores.
+
+| Item verificado | Resultado |
+| --- | ---: |
+| Semanas distintas | 4 |
+| Sessões prescritas de corrida | 12 |
+| Marcações de musculação sem ficha | 12 |
+| Dias de descanso | 4 |
+| Registros adicionados automaticamente | 7 |
+| Grupos de repetição | 5 |
+| Recuperações identificadas | 5 |
+| Faixas de pace, faixas de velocidade e zonas de intensidade | 25 de cada |
+| Totais prescritos com unidade ausente no cabeçalho da atividade | 2 |
+
+Foram observados progressivo, intervalado, longo, rodagem leve, fartlek e prova. Os sete registros sincronizados incluem corrida, natação e linhas sem modalidade declarada. Todos ficaram fora da identidade semântica da prescrição. A extração mantém o valor decimal integral e representa a unidade ausente como `null`. Mantém os blocos com zonas, faixas e descrições, além dos limites de duração quando informados. O comprovante Gmail confirma remetente `naoresponda@sisrun.com.br`, assunto `Planilha de Treinos` e anexo `documento.pdf`. DMARC permanece obrigatório no capturador e precisa ser comprovado na mensagem original via Gmail API.
+
+A próxima etapa é o teste manual em ambiente remoto isolado com fixtures autorizadas, conforme o roteiro anterior. O projeto operacional e os gatilhos continuam fora do ensaio.

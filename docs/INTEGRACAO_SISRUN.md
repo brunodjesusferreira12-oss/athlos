@@ -20,3 +20,9 @@ O extrator PDF.js opera no servidor, sem OCR e sem API de IA. O parser inicial e
 2. Em homologação isolada, defina `SISRUN_START_AT` para o ensaio e confira as propriedades das cinco pastas. Deposite uma fixture sintética em fila controlada se o remetente original não puder ser reproduzido. Configure `SISRUN_RECEIVER`, `SISRUN_TOKEN` e, quando exigido, `SISRUN_VERCEL_BYPASS` em Propriedades do script.
 3. Aplique as migrations no banco de homologação e configure `ATHLOS_SISRUN_OWNER_ID`, `ATHLOS_SISRUN_ATHLETE_NAME`, `ATHLOS_SISRUN_TOKEN` e a allowlist de hash da fixture no ambiente protegido. Valide a entrega com `SISRUN_DELIVERY_ENABLED=true` somente no ensaio isolado.
 4. Confira DMARC e leia várias semanas reais localmente, conforme autorização do proprietário. Valide os recibos, a pasta de revisão e o replay. Só então configure os gatilhos de `captureSisrun` e `deliverSisrun` no painel do Apps Script. Empregue a cadência de 15 minutos apenas após a conferência de quotas e mantenha as flags desativadas até a liberação.
+
+## Formato real validado
+
+O parser aceita a tabela de seis colunas após o cabeçalho do atleta e da semana, com dia da semana antes ou depois da modalidade, datas abreviadas, repetição de cabeçalho entre páginas e legenda final. Zonas e faixas são tratadas por bloco, com repetições numeradas, passos internos, observações e limites de tempo. Nos itens sem unidade explícita, o valor permanece como informado com unidade desconhecida. As linhas identificadas como inseridas automaticamente ficam em `synced`. O formato anterior de fixture continua suportado.
+
+Para validar o transporte, confirme o marcador DMARC nos cabeçalhos da mensagem original no Apps Script. O PDF de impressão do Gmail confirmou os três elementos do filtro, mas não contém prova dos resultados de autenticação do transporte.

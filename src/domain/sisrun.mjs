@@ -1,3 +1,5 @@
+import {isSisrunTable,parseSisrunTable} from "./sisrun-table.mjs";
+
 const normal = value => value.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase();
 const datePattern = '(\\d{2}/\\d{2}/\\d{4})';
 const day = value => {
@@ -79,6 +81,7 @@ function session(date,lines) {
 
 export function parseSisrun(text,expectedAthlete) {
   const lines=text.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+  if(isSisrunTable(lines)) return parseSisrunTable(lines,expectedAthlete);
   const reasons=new Set();
   const identity=lines.filter(line=>/^atleta\s*:/i.test(line));
   const period=lines.filter(line=>/^(?:semana|per[ií]odo)\s*:/i.test(line));
