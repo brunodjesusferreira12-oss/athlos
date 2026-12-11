@@ -71,3 +71,10 @@
 - [Preview protegido](https://athlos-m3onwhwpa-brunodjesusferreira12-oss-projects.vercel.app/login) em READY. Login e POST do receptor de relatórios receberam HTTP 302 sob a proteção Vercel sem autorização. Acesso com conector autorizado a `/area` sem sessão ATHLOS rendeu o login. O Preview não tem credenciais de ingestão provisionadas.
 - Security Advisor informou RLS sem política em `report_push_dispatches`. A tabela de controle de despacho é interna com grants exclusivamente para `service_role` e bloqueio deliberado de clientes.
 - Três exportações do Health Export Kit foram lidas em memória para verificar o formato de HRV pontual. O banco remoto permanece sem recibo para o relatório sintético e a fixture continua em Pendentes. Nenhuma importação pessoal foi autorizada nesta fase.
+
+## Continuidade da homologação
+
+- Supabase confirmou cadastro público e anonimato desligados. Ambos os fluxos foram rejeitados com HTTP 422. Conta de homologação conferida por e-mail e UID, com e-mail confirmado e login registrado. Política efetiva de senha e rate limits aguardam leitura do painel.
+- Novo Preview protegido `athlos-o3pzn5yft-brunodjesusferreira12-oss-projects.vercel.app` com vínculo da conta e token de relatórios restritos à branch. Bypass de automação criado e testado: HTTP 401 sem bypass e HTTP 503 `integration_disabled` com bypass. A chave de servidor do Supabase é a configuração de execução restante nesse receptor.
+- Apps Script tem manifesto, configuração da fila existente, diagnóstico e replay controlado do recibo. A fixture permanece em Pendentes, sem relatórios e recibos remotos. Autorização do Apps Script, prova remota, recuperação e teste físico de iPhone permanecem pendentes.
+- [Evidências e intervenções do proprietário](docs/CONTINUIDADE-HOMOLOGACAO.md).

@@ -108,3 +108,79 @@ function isAthlosQueueChild_(folder,rootId) {
     folder.getSharingAccess()===DriveApp.Access.PRIVATE && !folder.getEditors().length && !folder.getViewers().length &&
     parent.hasNext() && parent.next().getId()===rootId && !parent.hasNext();
 }
+
+// Diagnóstico manual sem autenticação de aplicação. Nenhum arquivo é lido ou movido.
+function checkAthlosReportReceiver() {
+  const settings = athlosPreviewReportSettings_();
+  const response = UrlFetchApp.fetch(settings.receiver,{
+    method:'post',contentType:'application/json',payload:'{}',followRedirects:false,muteHttpExceptions:true,
+    headers:{'x-vercel-protection-bypass':settings.bypass},
+  });
+  const status = response.getResponseCode();
+  let error = null;
+  try {
+    const value = JSON.parse(response.getContentText()).error;
+    if (['unauthorized','integration_disabled','persistence_unavailable'].includes(value)) error = value;
+  } catch {}
+  console.log(JSON.stringify({status,error}));
+  return {status,error};
+}
+
+// Reenvia somente a fixture diária já recebida, sem mover arquivos ou alterar propriedades.
+function replayAthlosDailyFixture() {
+  const settings = athlosPreviewReportSettings_();
+  const fixtureId = '1GiMVh9HBegJtc5_7oPvsbBSBZ4XlaJDY';
+  const expectedHash = 'eb0cc4e68b7131fb6211fa25e868d6f0d5396a239f04f9a119dab3e282fb9f66';
+  const saved = settings.props.getProperty('athlos:REPORTS:'+fixtureId) || '';
+  const prior = /^\d+:([a-f0-9-]{36})$/i.exec(saved)?.[1];
+  const received = settings.props.getProperty('ATHLOS_REPORTS_RECEIVED');
+  const root = settings.props.getProperty('ATHLOS_REPORTS_ROOT');
+  if (!prior || !received || !root || !isAthlosQueueChild_(DriveApp.getFolderById(received),root)) {
+    throw new Error('Recebimento anterior da fixture não confirmado');
+  }
+
+  const file = DriveApp.getFileById(fixtureId);
+  const parents = file.getParents();
+  if (!parents.hasNext() || parents.next().getId()!==received || parents.hasNext() || file.getSize()>2048) {
+    throw new Error('Fixture fora da pasta Recebidos ou tamanho inesperado');
+  }
+  const bytes = file.getBlob().getBytes();
+  const actual = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes)
+    .map(value=>((value+256)%256).toString(16).padStart(2,'0')).join('');
+  if (actual!==expectedHash) throw new Error('A fixture foi alterada');
+
+  const response = UrlFetchApp.fetch(settings.receiver,{
+    method:'post',contentType:'application/json',payload:bytes,followRedirects:false,muteHttpExceptions:true,
+    headers:{Authorization:'Bearer '+settings.token,'x-vercel-protection-bypass':settings.bypass,
+      'X-Athlos-Sha256':actual},
+  });
+  if (response.getResponseCode()!==200) throw new Error('Reenvio rejeitado pelo ATHLOS');
+  const receipt = JSON.parse(response.getContentText());
+  if (receipt.receipt_id!==prior || receipt.sha256!==actual) throw new Error('O reenvio não retornou o recibo original');
+  console.log(JSON.stringify({status:200,receipt_id:prior,idempotent:true}));
+  return {status:200,receipt_id:prior,idempotent:true};
+}
+
+function athlosPreviewReportSettings_() {
+  const props = PropertiesService.getScriptProperties();
+  const receiver = props.getProperty('ATHLOS_REPORTS_RECEIVER');
+  const token = props.getProperty('ATHLOS_REPORTS_TOKEN');
+  const bypass = props.getProperty('ATHLOS_VERCEL_AUTOMATION_BYPASS');
+  if (typeof receiver!=='string' ||
+      !/^https:\/\/athlos-[a-z0-9-]+-brunodjesusferreira12-oss-projects\.vercel\.app\/api\/integrations\/reports$/.test(receiver) ||
+      !token || token.length<32 || !bypass) {
+    throw new Error('Propriedades incompletas ou URL fora do Preview ATHLOS');
+  }
+  return {props,receiver,token,bypass};
+}
+
+// Configuração manual da fila já existente. Mantém os segredos nas propriedades.
+function configureAthlosReportPreview() {
+  PropertiesService.getScriptProperties().setProperties({
+    ATHLOS_REPORTS_ROOT:'1ZO7Wtv_0-1vos-r_9Pcwwc1BPBS-QmrS',
+    ATHLOS_REPORTS_FOLDER:'1cuNjKls-ofjb7yDx6X4KvI3SagX271Eh',
+    ATHLOS_REPORTS_RECEIVED:'1wHcbIaG3mNApNGqjrAzs4YrrF4C6IhqX',
+    ATHLOS_REPORTS_FAILURES:'1SuNSDoTVm0k0rAKM0lbNqzVhfaZiYnyA',
+    ATHLOS_REPORTS_RECEIVER:'https://athlos-o3pzn5yft-brunodjesusferreira12-oss-projects.vercel.app/api/integrations/reports',
+  },false);
+}
