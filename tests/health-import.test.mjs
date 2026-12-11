@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseHealthExport,recordedEnergy} from '../src/domain/health-import.mjs';
+const fixture=()=>({meta:{app:'Health Export Kit',schemaVersion:2,exportedAt:'2025-01-02T12:00:00Z',timeZone:'America/Fortaleza'},additional:{body:{units:{bodyMass:'kg'},readings:{bodyMass:[{time:'2025-01-01T08:00:00-03:00',value:70}],bodyFat:[{value:99}],leanMass:[{value:1}]}}},activity:{daily:[{date:'2025-01-01',activeEnergyKcal:400,basalEnergyKcal:1600}],workouts:[{activeEnergyKcal:300}]}});
+test('imports only weight, not scale composition',()=>{const r=parseHealthExport(fixture());assert.deepEqual(r.weights,[{measured_at:'2025-01-01T11:00:00.000Z',weight_kg:70,source:'health_export_kit'}]);});
+test('energy avoids workout double count',()=>{assert.equal(recordedEnergy(parseHealthExport(fixture()).energy[0]),2000)});
+test('missing energy remains null',()=>{const f=fixture();delete f.activity.daily[0].basalEnergyKcal;assert.equal(recordedEnergy(parseHealthExport(f).energy[0]),null)});
+test('deduplicates equivalent timestamps',()=>{const f=fixture();f.additional.body.readings.bodyMass.push({time:'2025-01-01T11:00:00Z',value:70});assert.equal(parseHealthExport(f).weights.length,1)});
+test('rejects conflicting readings',()=>{const f=fixture();f.additional.body.readings.bodyMass.push({time:'2025-01-01T11:00:00Z',value:71});assert.throws(()=>parseHealthExport(f),/Conflicting/)});
+test('rejects incorrect units',()=>{const f=fixture();f.additional.body.units.bodyMass='lb';assert.throws(()=>parseHealthExport(f),/units/)});
+test('rejects invalid day',()=>{const f=fixture();f.activity.daily[0].date='2025-02-30';assert.throws(()=>parseHealthExport(f),/date/)});
+test('does not fabricate missing weights',()=>{const f=fixture();delete f.additional;assert.deepEqual(parseHealthExport(f).weights,[])});
