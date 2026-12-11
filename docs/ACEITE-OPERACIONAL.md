@@ -24,6 +24,14 @@ Cada envio HTTP direto retornou 200. O reenvio dos mesmos bytes retornou o mesmo
 
 O banco contém as observações de saúde e Hypertro. A proposta nutricional foi persistida sem aprovação. A entrega do relatório foi feita pela rota HTTPS. Na rodada de prova direta, a fixture original ainda estava em Pendentes. A confirmação posterior verificou o mesmo SHA-256 em Recebidos. O navegador administrativo apresentou indisponibilidade, e os conectores disponíveis não executam Apps Script nem mostram suas autorizações. A etapa pelo Apps Script e a exibição visual foram confirmadas posteriormente pelo proprietário.
 
+## Fechamento manual das quatro integrações
+
+Em 11/12/2026, o proprietário confirmou a execução manual, sem erros, das quatro integrações no Apps Script após corrigir a propriedade `ATHLOS_NUTRITION_RECEIVED` na função `configureAthlosOtherIntegrationsPreview`. O ID correto consta no GitHub em `4397998` (desenvolvimento) e `982e5c2` (redesign).
+
+Consulta somente leitura ao Supabase ATHLOS confirmou os quatro recibos da tabela acima, um por fixture, vinculados à conta de homologação. Os quatro SHA-256 registrados coincidem com os dos arquivos versionados em `integrations/fixtures`. Os recibos correspondem aos IDs já documentados para a prova direta. A execução manual posterior foi confirmada pelo proprietário.
+
+No Drive, `athlos-nutrition-synthetic.json` está na pasta [Recebidos da nutrição](https://drive.google.com/drive/folders/12fQ34r4lWnXJdisxSAqG6p6vgJ4N5P8h) e Pendentes estava vazia na conferência. Os metadados confirmam a pasta pai e o SHA-256 `b7adefa92fc9816e52ceaa1936d5fc992e01c6959cf2fded1417b52693c6fe46`, igual ao do recibo nutricional.
+
 ## Roteiro usado no fechamento remoto pelo proprietário
 
 1. No projeto Apps Script já autorizado, confirme que `ATHLOS_REPORTS_RECEIVER` aponta para `https://athlos-46di72g7h-brunodjesusferreira12-oss-projects.vercel.app/api/integrations/reports`. Preserve o token, o bypass e as pastas já configurados.
@@ -40,4 +48,4 @@ O banco contém as observações de saúde e Hypertro. A proposta nutricional fo
 
 O ensaio de backup usou Postgres 17 descartável. Executei as sete suítes SQL, fiz um backup lógico em formato customizado com dados sintéticos e restaurei em banco separado. A restauração conteve um relatório e um recibo, preservou RLS e passou nas suítes de isolamento e de recebimento. Esse ensaio cobre as migrations do ATHLOS com esquema mínimo de autenticação. O backup do projeto gerenciado, suas configurações de Auth e a restauração de produção precisam de autorização e armazenamento seguro próprios.
 
-Antes de publicar, o proprietário deve vincular a conta definitiva e registrar o backup do ambiente gerenciado, mantendo as chaves somente no ambiente seguro. Na sequência, concluir Apps Script, interface e iPhone; aprovar a publicação; configurar os segredos próprios de produção; iniciar com um envio controlado e verificar os recibos. Faça a simulação da importação histórica em cópias locais e libere lotes por fonte apenas depois do aceite. Mantenha os gatilhos desligados em caso de regressão e preserve recibos e arquivos, conforme o [plano de rollback](HOMOLOGACAO-CICLO-03.md#5-liberação-backup-e-rollback).
+Antes de publicar, o proprietário deve vincular a conta definitiva e registrar o backup do ambiente gerenciado, mantendo as chaves somente no ambiente seguro. Na sequência, concluir as verificações de interface e iPhone ainda pendentes; aprovar a publicação; configurar os segredos próprios de produção; iniciar com um envio controlado e verificar os recibos. Faça a simulação da importação histórica em cópias locais e libere lotes por fonte apenas depois do aceite. Mantenha os gatilhos desligados em caso de regressão e preserve recibos e arquivos, conforme o [plano de rollback](HOMOLOGACAO-CICLO-03.md#5-liberação-backup-e-rollback).
