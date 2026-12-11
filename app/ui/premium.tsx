@@ -1,6 +1,6 @@
 'use client';
 
-import {useId,useState,type ReactNode} from 'react';
+import {useId,useRef,useState,type ReactNode} from 'react';
 
 const paths = {
   home:'m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
@@ -109,5 +109,30 @@ export function StatusIndicator({children,tone='lime'}:{children:ReactNode;tone?
 export function PeriodSelector({value,onChange}:{value:number;onChange:(days:number)=>void}) {
   return <div className="segmented" role="group" aria-label="Período">
     {[7,30,90].map(days=><button key={days} aria-pressed={value===days} onClick={()=>onChange(days)}>{days} dias</button>)}
+  </div>;
+}
+
+export function Modal({label,trigger,children,sheet=false}:{label:string;trigger:ReactNode;children:ReactNode;sheet?:boolean}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const opener=useRef<HTMLButtonElement>(null);
+  const id=useId();
+  return <>
+    <button type="button" className="detail-opener" ref={opener} onClick={()=>dialog.current?.showModal()}>{trigger}</button>
+    <dialog ref={dialog} aria-labelledby={id} onClose={()=>opener.current?.focus()} className={sheet?'premium-modal bottom-sheet':'premium-modal'}>
+      <div className="sectionhead"><h2 id={id}>{label}</h2>
+        <form method="dialog"><button className="icon-button" aria-label="Fechar detalhes"><Icon name="close" size={19}/></button></form>
+      </div>
+      {children}
+    </dialog>
+  </>;
+}
+
+export function BottomSheet(props:Omit<Parameters<typeof Modal>[0],'sheet'>) {
+  return <Modal {...props} sheet/>;
+}
+
+export function SkeletonLoader() {
+  return <div className="panel premium-skeleton" role="status" aria-label="Carregando área do atleta">
+    <span aria-hidden="true"/><span aria-hidden="true"/><span aria-hidden="true"/>
   </div>;
 }

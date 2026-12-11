@@ -11,3 +11,4 @@
 - Separe filas e segredos de Preview e produção. Em testes de integração use exclusivamente uma conta sintética, registre o ID para limpeza e preserve a pasta de origem. Instrua o Apps Script a arquivar relatórios apenas após recibo confirmado.
 - Documente como o painel agrega cada métrica. A interface deve separar métricas observadas de registros voluntários e manter visível quando falta cobertura.
 - Preview só recebe fixtures com SHA-256 autorizado. O envio de contexto de saúde ao Drive exige revisão e iniciativa do atleta. A liberação de produção requer recibo remoto, isolamento, conta autorizada e teste físico.
+- No redesign premium, compartilhe tokens e componentes de apresentação. Preserve os contratos e ações privadas. Capture telas com dados sintéticos locais e mantenha a avaliação visual em Preview separado.

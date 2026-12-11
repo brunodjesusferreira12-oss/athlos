@@ -32,3 +32,9 @@ A integração de dados reais depende da homologação de segurança.
 
 - Aceitos Apps Script de relatórios, idempotência, interface e entrega física Web Push inicial. Recibos remotos das demais fontes já foram verificados por HTTP direto.
 - Fechar cancelamento/reativação e ícone em iPhone, executar Apps Script das três fontes auxiliares, confirmar a conta definitiva, backup gerenciado e política de recuperação. Após liberação explícita: publicar no domínio existente com ingestão desligada e ativar por fonte conforme o [plano de entrada](docs/PREPARACAO-PRODUCAO.md#ordem-de-entrada).
+
+## Redesign premium esportivo
+
+- Fundação visual, login e navegação mobile/desktop no branch separado.
+- Início, performance, recuperação, evolução, medidas, relatórios, nutrição, calendário e configurações reorganizados.
+- Avaliação visual e validação física em iPhone antes de reunir a branch operacional com o redesign. [Critérios](docs/REDESIGN_ACCEPTANCE.md)

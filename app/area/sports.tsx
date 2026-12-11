@@ -4,7 +4,7 @@ import {useActionState,useState} from 'react';
 import {
   distinctWorkouts,maximumLoads,measurement,recordedAverage,recordedTotal,shiftedDay,sleepOnsetSpread,sport,workoutSummary,type SportsRow,
 } from '../../src/domain/sports-summary.mjs';
-import {ChartCard,EmptyState,Icon,SectionHeader} from '../ui/premium';
+import {BottomSheet,ChartCard,EmptyState,Icon,SectionHeader} from '../ui/premium';
 import {resolvePeriod,rowsInWindow,type PeriodMode} from '../../src/domain/presentation-period.mjs';
 import {series} from './overview';
 import type {CalendarEvent} from './planning';
@@ -86,14 +86,28 @@ export function Performance({rows,today,events,unavailable}:{rows:SportsRow[];to
           <td>{format(previousLoads.get(id)?.kg??null,'kg')}</td></tr>)}</tbody></table></div></>}
     <h3>Histórico do período</h3>
     {!current.length && <EmptyState title="Nenhuma sessão registrada no período" icon="sport"/>}
-    {current.map(row=><details className="report" key={row.source+row.external_id}>
-      <summary><span className="icon-tile"><Icon name="sport" size={17}/></span><span className="report-meta"><strong>{label(row.data.name,label(row.data.type,'Atividade'))}</strong><small>{dateLabel(row.local_date)} · {row.source==='hypertro'?'Sessão executada · Hypertro':'Sessão registrada · Apple Saúde'}</small></span></summary>
-      <p>{row.source==='hypertro'?'Hypertro':'Health Export Kit'} · duração {format(minutes(measurement(row.data.durationSec)),'min')} · FC {format(measurement(row.data.averageHeartRateBpm),'bpm')}</p>
-      {mode==='running' && <p>Pace {pace(measurement(row.data.averagePaceSecPerKm))} · velocidade {format(measurement(row.data.averageSpeedKmh),'km/h')} · ganho de elevação {format(measurement(row.data.elevationAscendedM),'m')}</p>}
-      {Array.isArray(row.data.exercises) && <ul>{row.data.exercises.map(exercise=><li key={exercise.occurrenceId}>
-        {exercise.name} · {exercise.sets.map((set:{weight_kg:number|null;reps:number|null})=>format(set.reps,'rep')+' × '+format(set.weight_kg,'kg')).join(' / ')}
-      </li>)}</ul>}
-    </details>)}
+    {current.map(row=>{
+      const activityName=label(row.data.name,label(row.data.type,'Atividade'));
+      const duration=measurement(row.data.durationSec), heart=measurement(row.data.averageHeartRateBpm);
+      return <article className="report activity-card" key={row.source+row.external_id}>
+        <BottomSheet label={activityName} trigger={<><span className="icon-tile"><Icon name="sport" size={17}/></span>
+          <span className="report-meta"><strong>{activityName}</strong><small>{dateLabel(row.local_date)} · {row.source==='hypertro'?'Sessão executada · Hypertro':'Sessão registrada · Apple Saúde'}</small></span>
+          <Icon name="chevron" size={17}/></>}>
+          <p>{dateLabel(row.local_date)} · {row.source==='hypertro'?'Treino executado no Hypertro':'Importado pelo Health Export Kit'}</p>
+          {duration!==null&&<p>Duração {format(minutes(duration),'min')}</p>}
+          {heart!==null&&<p>FC média {format(heart,'bpm')}</p>}
+          {mode==='running'&&<dl>
+            {measurement(row.data.distanceKm)!==null&&<><dt>Distância</dt><dd>{format(measurement(row.data.distanceKm),'km')}</dd></>}
+            {measurement(row.data.averagePaceSecPerKm)!==null&&<><dt>Pace</dt><dd>{pace(measurement(row.data.averagePaceSecPerKm))}</dd></>}
+            {measurement(row.data.averageSpeedKmh)!==null&&<><dt>Velocidade</dt><dd>{format(measurement(row.data.averageSpeedKmh),'km/h')}</dd></>}
+            {measurement(row.data.elevationAscendedM)!==null&&<><dt>Ganho de elevação</dt><dd>{format(measurement(row.data.elevationAscendedM),'m')}</dd></>}
+          </dl>}
+          {Array.isArray(row.data.exercises)&&<ul>{row.data.exercises.map(exercise=><li key={exercise.occurrenceId}>
+            {exercise.name} · {exercise.sets.map((set:{weight_kg:number|null;reps:number|null})=>format(set.reps,'rep')+' × '+format(set.weight_kg,'kg')).join(' / ')}
+          </li>)}</ul>}
+        </BottomSheet>
+      </article>;
+    })}
     <h3>Metas e competições do calendário</h3>
     {!events.length && <p>Nenhuma meta ou competição registrada no período.</p>}
     {events.map(event=><p key={event.id}>{dateLabel(event.event_date)} · {event.title}</p>)}

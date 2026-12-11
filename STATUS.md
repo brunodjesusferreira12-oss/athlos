@@ -95,3 +95,9 @@
 - Fixtures das outras fontes em fila privada separada. Função de gatilho com opt-in global e por fonte. [Procedimento completo](docs/PREPARACAO-PRODUCAO.md).
 - Ensaio local do script de limpeza passou com rollback, mantendo quatro recibos, três observações e uma conta após a execução. Nenhuma limpeza remota foi realizada.
 - Regressão final: 39 testes Node, sete suítes SQL, auditoria npm sem vulnerabilidades reportadas, TypeScript e build em Node 22. Chromium móvel confirmou o novo Apple Touch Icon, manifesto e service worker sem cache. [Preview visual protegido](https://athlos-7ztxvfi2q-brunodjesusferreira12-oss-projects.vercel.app/login) em READY no commit `5201daf`, com manifesto verificado via acesso autorizado.
+
+## Redesign premium esportivo
+
+- Branch `feature/premium-redesign` criada a partir de `f6ec2c0`.
+- Reconstrução da camada de apresentação com navegação móvel de cinco destinos, sidebar, séries observadas, fluxos de medidas, planejamento e relatórios.
+- Escopo visual isolado da preparação operacional. Documentação em [REDESIGN_ATHLOS.md](docs/REDESIGN_ATHLOS.md) e [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
