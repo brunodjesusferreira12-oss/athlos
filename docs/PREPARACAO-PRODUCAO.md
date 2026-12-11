@@ -46,7 +46,7 @@ Registre os resultados em Execuções, confira os recibos e não altere bytes ne
 
 ## Ordem de entrada
 
-1. No iPhone, cancele a inscrição, reabra Configurações e confirme que o teste não está disponível. Reative, envie outro teste e confira a entrega com a tela bloqueada. Para validar o ícone novo, instale o Preview atualizado pela Tela de Início. O Preview novo tem origem distinta; trate suas permissões e inscrições como independentes.
+1. No iPhone, cancele a inscrição, reabra Configurações e confirme que o teste não está disponível. Reative, envie outro teste e confira a entrega com a tela bloqueada. Para validar o ícone novo, instale o [Preview visual atualizado](https://athlos-7ztxvfi2q-brunodjesusferreira12-oss-projects.vercel.app/login) pela Tela de Início. O Preview novo tem origem distinta; trate suas permissões e inscrições como independentes.
 2. Confirme a conta definitiva, o backup e a execução Apps Script das três fontes restantes. Valide os limites de autenticação e a alternativa administrativa.
 3. Somente após aprovação explícita, publique a versão aprovada em Node 22 para o domínio existente, com ingestão desativada. Confira login, logout, RLS, ícones, Push e monitoramento.
 4. Crie uma fila de produção separada e configure um receptor por vez. Após validar o vínculo, habilite ingestão real e importe um lote pequeno. Rode a simulação histórica antes de qualquer lote e compare recibos, datas, cobertura e conflitos. O histórico avança por lotes inspecionados; problemas de isolamento, checksums ou duplicatas pausam a etapa.
