@@ -1,5 +1,9 @@
 # ATHLOS — Status de desenvolvimento
 
+## Aceite visual definitivo
+
+O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo Relatórios e Nutrição, sem observações adicionais. Referências `2e11bf0` e `5e08433`. [Registro formal](docs/REDESIGN_ACCEPTANCE.md#aceite-visual-definitivo--athlos-10).
+
 ## Infraestrutura verificada
 
 - GitHub privado com `main` e `feature/private-area` inicialmente no commit `9119f0e3434f7d9f1a98914b69bab4528f095fbd`.

@@ -1,5 +1,11 @@
 # Aceite visual do redesign
 
+## Aceite visual definitivo — ATHLOS 1.0
+
+Em 11/12/2026, o proprietário aprovou os 12 critérios do redesign. O refinamento de Relatórios e Nutrição foi aprovado integralmente, sem observações adicionais. O aceite referencia o código de aplicação `2e11bf0` e as evidências e capturas de `5e08433`.
+
+A identidade Premium Esportivo fica consolidada como referência para o planejamento semanal. A publicação segue condicionada à homologação operacional definitiva.
+
 ## Base e proteção
 
 - Base operacional `f6ec2c0`; branch de avaliação `feature/premium-redesign`.
@@ -31,7 +37,7 @@ O proprietário aprovou dez critérios e pediu ajustes somente em Relatórios e 
 - Relatórios destaca a análise recente por filtro, apresenta unidades no contexto do período e mantém o texto integral em uma tela de leitura. Versões são associadas pelo identificador oficial do relatório. A confirmação continua vinculada à revisão lida.
 - Nutrição separa plano vigente, propostas e histórico mensal. A comparação apresenta os campos recebidos que mudaram. A aprovação exige confirmação explícita. O histórico apresenta datas de aprovação e revisões.
 - O contrato v1 continua como recebido. Relatórios de texto livre mostram o original e seus dados estruturados existentes. A apresentação aceita seções opcionais quando já armazenadas. Uma futura ampliação da ingestão de seções precisa ser versionada e homologada separadamente.
-- A candidata aguarda o aceite dos dois módulos e as verificações finais da conta definitiva, recuperação de acesso, backup gerenciado, Push e ícone no iPhone. A liberação e a ativação gradual seguem o [roteiro operacional](PREPARACAO-PRODUCAO.md). O Preview visual roda com ingestão real e gatilhos desligados.
+- A candidata aguarda as verificações operacionais finais da conta definitiva, recuperação de acesso, backup gerenciado, Push e ícone no iPhone. A liberação e a ativação gradual seguem o [roteiro operacional](PREPARACAO-PRODUCAO.md). O Preview visual roda com ingestão real e gatilhos desligados.
 
 O build do Preview `dpl_25EVBJpjjwdHeSq6UxwBPWJbCWRK` ficou READY. A navegação anônima retornou HTTP 302 para a autenticação Vercel e a verificação autorizada do login retornou HTTP 200. O escopo de variáveis continua separado por branch. [Abrir Preview](https://athlos-e3d2d1q59-brunodjesusferreira12-oss-projects.vercel.app/login).
 

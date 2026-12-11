@@ -1,5 +1,9 @@
 # Roadmap
 
+## Aceite visual do ATHLOS 1.0
+
+Os 12 critérios foram aprovados pelo proprietário. Preserve a identidade Premium Esportivo de `2e11bf0` e as evidências de `5e08433`. A liberação depende da homologação operacional definitiva. [Registro formal](docs/REDESIGN_ACCEPTANCE.md#aceite-visual-definitivo--athlos-10).
+
 | Etapa | Critério de entrega |
 | --- | --- |
 | Conta privada | Login, logout, sessão, perfil, isolamento entre contas e ambiente de homologação. |
@@ -42,4 +46,4 @@ A integração de dados reais depende da homologação de segurança.
 - Avaliação visual e validação física em iPhone antes de reunir a branch operacional com o redesign. [Critérios](docs/REDESIGN_ACCEPTANCE.md)
 - Evidências entregues na [galeria comparativa](docs/redesign/GALERIA.md). Após aceite visual, repetir o roteiro físico de PWA e Push com a configuração de homologação antes de consolidar as branches.
 
-- Candidata ATHLOS 1.0 preparada em `feature/premium-redesign`. Antes de liberar, obter o aceite de Relatórios e Nutrição e concluir as verificações do [roteiro operacional](docs/PREPARACAO-PRODUCAO.md).
+- Candidata ATHLOS 1.0 preparada em `feature/premium-redesign`. Antes de liberar, concluir as verificações do [roteiro operacional](docs/PREPARACAO-PRODUCAO.md).
