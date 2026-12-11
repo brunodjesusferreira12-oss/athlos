@@ -38,3 +38,13 @@
 - Preview manual do commit `e60bfb0` em [Vercel](https://athlos-5c22r44yd-brunodjesusferreira12-oss-projects.vercel.app/login), estado READY. Login HTTP 200 e rota privada sem sessão encaminhada ao login. `main` permanece no commit inicial.
 - Sessão sintética encerrada e conta bloqueada por tempo indeterminado. A confirmação do Supabase para exclusão definitiva expirou, portanto os registros de teste permanecem até a remoção manual.
 - Pendente a validação de instalação e Web Push no iPhone, homologação real de Apps Script e automações, ampliação de métricas e painéis, processamento de exportações do Hypertro e validação científica do YMCA.
+
+## Ciclo 02 — Integrações e desempenho
+
+- Conta sintética do Ciclo 01 excluída após autorização. Contagens pós-exclusão confirmaram que usuário, sessões e registros associados foram removidos.
+- Configuração pública do Supabase retornou `disable_signup: false`. Desativação no painel permanece pendente. Proteção nativa de senhas vazadas exige Pro. Nenhum plano pago foi contratado.
+- Migrations `20261211185223_sports_observations` e `20261211185233_web_push` aplicadas ao ATHLOS. Testes SQL com dados sintéticos executados com rollback, cobrindo recibos, falha de persistência e isolamento.
+- Health Export Kit e Hypertro validados em memória com amostras de exportação. Dados pessoais não foram persistidos. O parser de saúde mantém sessões e estágios do sono, HRV diária, FC de repouso, passos, distância, dados de corrida e FC em atividade.
+- Painéis de desempenho e recuperação com comparação entre janelas, histórico, dados de musculação, calendário e registro voluntário. Inscrição, cancelamento e teste Web Push autenticado implementados. VAPID configurado somente no Preview da branch.
+- Fila própria criada no Drive com acesso exclusivo do proprietário. Um relatório sintético está em Pendentes. Gatilhos continuam desativados. A entrega real do Apps Script para o Preview depende de configuração protegida e autorização Google.
+- A publicação de Preview mantém Deployment Protection. Pendentes: cadastro público, credenciais de ingestão de Preview, execução do Apps Script e validação em iPhone físico. Ver [runbook](docs/HOMOLOGACAO-CICLO-02.md).

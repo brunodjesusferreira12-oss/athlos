@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "report_id": "athlos-fixture-daily",
+  "revision": 1,
+  "kind": "daily",
+  "period_start": "2026-01-01",
+  "period_end": "2026-01-01",
+  "generated_at": "2026-02-01T12:00:00Z",
+  "title": "Homologação sintética daily",
+  "body": "Relatório fictício para validar o fluxo técnico.",
+  "indicators": {
+    "duration": {
+      "value": null,
+      "unit": "min"
+    }
+  },
+  "recommendations": [
+    "Conferir o recibo de persistência."
+  ],
+  "provenance": [
+    {
+      "source": "fixture",
+      "scope": "homologação"
+    }
+  ],
+  "gaps": [
+    "Sem atleta real."
+  ]
+}

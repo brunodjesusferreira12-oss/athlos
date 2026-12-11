@@ -8,3 +8,5 @@
 - Use exclusivamente peso da balança inteligente nas avaliações. Preserve dados originais, lateralidade, data e protocolo. Versione as equações, apresente métodos separados e mantenha YMCA bloqueado até validar fonte e protocolo. Massa livre de gordura e massa muscular são medidas distintas.
 - A aprovação do plano nutricional é explícita. Não infira balanço calórico preciso sem dados suficientes de ingestão.
 - Versione migrations e o lockfile. Execute npm ci, npm test, npm audit, npm run build e npm run typecheck. Atualize STATUS.md e registre commits descritivos.
+- Separe filas e segredos de Preview e produção. Em testes de integração use exclusivamente uma conta sintética, registre o ID para limpeza e preserve a pasta de origem. Instrua o Apps Script a arquivar relatórios apenas após recibo confirmado.
+- Documente como o painel agrega cada métrica. A interface deve separar métricas observadas de registros voluntários e manter visível quando falta cobertura.

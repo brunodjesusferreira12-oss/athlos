@@ -11,3 +11,9 @@
 | PWA | Manifesto, ícones e service worker, preferências de Web Push e teste de instalação, sessão e notificações em iPhone. |
 
 A integração de dados reais depende da homologação de segurança.
+
+## Ciclo 02
+
+- Entregue no código — armazenamento esportivo e Hypertro, painéis de desempenho e recuperação, diário voluntário, fila privada com recibos e Web Push com inscrição e teste autenticado.
+- Homologação ainda necessária — fechar o cadastro público, provisionar os segredos de ingestão no Preview, executar o fluxo Apps Script com a fixture e validar a instalação e o recebimento de Push em iPhone físico.
+- Ampliação posterior — amostras contínuas compactadas de HRV, histórico paginado de períodos antigos e vínculo explícito para sessões com sobreposição ambígua.

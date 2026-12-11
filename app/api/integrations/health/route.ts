@@ -26,11 +26,11 @@ export async function POST(request: Request) {
   } catch {
     return reply(422,{error:'unsupported_export'});
   }
-  if (!exported.weights.length && !exported.energy.length) return reply(422,{error:'no_supported_data'});
+  if (!exported.weights.length && !exported.energy.length && !exported.observations.length) return reply(422,{error:'no_supported_data'});
 
   const database = integrationDatabase(url,key);
-  const {data,error} = await database.rpc('apply_health_export',{
-    athlete:owner,export_id:exportId,digest,weights:exported.weights,energy:exported.energy,
+  const {data,error} = await database.rpc('apply_sports_export',{
+    athlete:owner,export_id:exportId,digest,weights:exported.weights,energy:exported.energy, observations:exported.observations,
   });
   if (error?.code === '23505') return reply(409,{error:'source_conflict'});
   if (error || typeof data !== 'string') return reply(503,{error:'persistence_unavailable'});
