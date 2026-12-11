@@ -88,6 +88,8 @@
 
 ## Preparação final
 
+- Proprietário confirmou a execução manual das quatro integrações no Apps Script após corrigir o destino nutricional. Os quatro recibos sintéticos foram reconferidos no Supabase. A proposta está em Recebidos no Drive com SHA-256 igual ao do recibo. [Evidências](docs/ACEITE-OPERACIONAL.md#fechamento-manual-das-quatro-integrações).
+
 - Apps Script autorizado e executado segundo o proprietário. Diagnóstico HTTP 401, replay HTTP 200 idempotente e exibição do relatório confirmados. Drive verificado com Pendentes e Falhas vazias e fixture em Recebidos. Recibo original conferido no Supabase.
 - Proprietário confirmou instalação pela Tela de Início, login e entrega Web Push no iPhone fechado e bloqueado com mensagem genérica. Código e testes cobrem cancelamento, reativação e ícones declarados. Repetição física dessas etapas permanece no roteiro.
 - Supabase confirmou bloqueios de cadastro e anonimato. Definições de senha/rate limits aguardam conferência do painel. Preparados procedimento administrativo de recuperação, backup gerenciado, limpeza sintética com rollback padrão e confirmação da conta definitiva.

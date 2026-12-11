@@ -26,12 +26,14 @@ A integração de dados reais depende da homologação de segurança.
 ## Aceite operacional
 
 - Confirmado: quatro receptores no Preview protegido, persistência sintética remota, replay sem duplicação, RLS por UID e ensaio local de backup e restauração.
-- Para liberação: fechar o percurso Google Apps Script e a interface, validar PWA e notificações no iPhone, verificar recuperação e política de senha, definir a conta definitiva e confirmar backup gerenciado. Ativar automações e histórico por etapas após o aceite. Consulte [ACEITE-OPERACIONAL.md](docs/ACEITE-OPERACIONAL.md).
+- Para liberação: fechar as verificações pendentes de interface, validar PWA e notificações no iPhone, verificar recuperação e política de senha, definir a conta definitiva e confirmar backup gerenciado. Ativar automações e histórico por etapas após o aceite. Consulte [ACEITE-OPERACIONAL.md](docs/ACEITE-OPERACIONAL.md).
 
 ## Preparação de produção
 
+- Execução manual das quatro integrações confirmada pelo proprietário. Recibos e arquivamento nutricional conferidos. [Evidências](docs/ACEITE-OPERACIONAL.md#fechamento-manual-das-quatro-integrações).
+
 - Aceitos Apps Script de relatórios, idempotência, interface e entrega física Web Push inicial. Recibos remotos das demais fontes já foram verificados por HTTP direto.
-- Fechar cancelamento/reativação e ícone em iPhone, executar Apps Script das três fontes auxiliares, confirmar a conta definitiva, backup gerenciado e política de recuperação. Após liberação explícita: publicar no domínio existente com ingestão desligada e ativar por fonte conforme o [plano de entrada](docs/PREPARACAO-PRODUCAO.md#ordem-de-entrada).
+- Fechar cancelamento/reativação e ícone em iPhone, confirmar a conta definitiva, backup gerenciado e política de recuperação. Após liberação explícita: publicar no domínio existente com ingestão desligada e ativar por fonte conforme o [plano de entrada](docs/PREPARACAO-PRODUCAO.md#ordem-de-entrada).
 
 ## Redesign premium esportivo
 
