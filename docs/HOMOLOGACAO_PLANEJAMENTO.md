@@ -24,3 +24,10 @@ Para interromper o processamento, desative as duas flags do Apps Script e as fla
 - Os dois PDFs privados mencionados pelo proprietário não estavam acessíveis no workspace desta rodada. A avaliação do formato usa exclusivamente a fixture sintética. O caminho Gmail e Drive aguarda homologação com os anexos autorizados e o Apps Script real.
 
 O aceite visual definitivo dos 12 critérios foi registrado em [REDESIGN_ACCEPTANCE.md](REDESIGN_ACCEPTANCE.md). O transporte complementar e o contexto de monitoramento foram preparados para a sequência PL-04 e PL-05. A validação de leitura e escrita com o ChatGPT, a conferência dos PDFs privados e o comprovante operacional do Hypertro seguem como critérios da PL-06.
+
+## Validação adicional após o aceite visual
+
+- O [Preview protegido atualizado](https://athlos-2elaip26e-brunodjesusferreira12-oss-projects.vercel.app/login) executa `5c7ea37`. A Vercel registrou READY, redirecionamento HTTP 302 para o acesso anônimo e HTTP 200 para o login via acesso autorizado.
+- Passaram 52 testes Node, oito suítes SQL, build e TypeScript em Node.js 22. A auditoria npm reportou zero vulnerabilidades.
+- Chromium e Supabase local confirmaram a associação de distribuição parcial a uma sessão persistida, replay com o mesmo recibo, recusa de sessão desconhecida e exportação de situação no recorte diário. O download autenticado da ficha sintética foi validado pelo parser original do Hypertro, commit `23aa1d0`.
+- A fila complementar passou por ensaio simulado de recibo incompatível, pausa de reenvio, revisão conflitante e arquivamento após recibo confirmado. A configuração externa permanece pendente.
