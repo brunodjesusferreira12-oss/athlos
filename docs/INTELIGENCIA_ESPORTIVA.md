@@ -19,3 +19,11 @@ Relatórios e propostas nutricionais continuam nos contratos já homologados. Fi
 A conta do proprietário deve demonstrar leitura da fila privada e publicação dos resultados antes da rotina automática. Apps Script captura e transporta arquivos. Nenhum fluxo desta etapa inicia uma conversa com o ChatGPT. A rotina diária às 9h, a semanal e a mensal continuam como estão. A primeira validação da nova rotina deve ocorrer com pelo menos um ciclo completo sintético e um reenvio.
 
 A entrega ao Hypertro deve usar a integração de prescrições existente, com IDs de semana e sessão estáveis, catálogo de exercícios e recibo real. Se somente um destino confirmar, o produtor informa a distribuição parcial e repete apenas o destino pendente. A automação de distribuição, validação do recibo do Hypertro e reconciliação automática aguardam acesso e homologação do contrato operacional. Nenhum receptor ou sincronizador do Hypertro foi alterado.
+
+## Fila privada complementar e monitoramento diário
+
+O arquivo [weekly-queue.gs](../integrations/sisrun/weekly-queue.gs) integra o projeto independente do SisRUN. Execute `configureAthlosWeeklyQueue` para preparar a área de contexto revisado e as pastas Pendentes, Recebidos e Falhas. Configure `WEEKLY_RECEIVER`, `WEEKLY_TOKEN` e, quando exigido, `WEEKLY_VERCEL_BYPASS` nas propriedades seguras. Use a convenção `athlos-weekly-<id>-r<revisão>.json`. A fila conserva o arquivo e só o move para Recebidos após validar o recibo do ATHLOS e o SHA-256. Conflitos ficam em Falhas. Falhas transitórias aguardam nova tentativa.
+
+Mantenha `WEEKLY_DELIVERY_ENABLED` desativada até comprovar, na conta Google, que o projeto com escopo `drive.file` consegue ler um arquivo criado pelo ChatGPT. Se a visibilidade não funcionar, valide o compartilhamento específico da fila e o mecanismo de escrita antes de considerar qualquer ampliação de permissões.
+
+O contexto semanal inclui `daily_monitoring` com sessões de hoje, próximas sessões e estados anteriores. Identifica associações explícitas, pendências de importação, sessões marcadas para revisão e cobertura observada. O contrato conserva lacunas e não classifica uma sessão como realizada pela mera presença de uma amostra de treino. A rotina existente das 9h poderá consumir esse recorte depois da homologação da fila.

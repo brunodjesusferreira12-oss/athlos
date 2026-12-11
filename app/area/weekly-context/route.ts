@@ -1,3 +1,5 @@
+import {weeklyMonitoring} from '../../../src/domain/weekly-monitoring';
+import type {SisrunSession} from '../../../src/domain/sisrun.mjs';
 import {requireAthlete} from '../../../src/auth/server';
 
 export const dynamic='force-dynamic';
@@ -23,6 +25,13 @@ export async function GET(){
   if(profile.error||week.error||history.error||recovery.error||goals.error) return Response.json({error:'export_unavailable'},{status:503,headers});
   if(!week.data) return Response.json({error:'no_current_week'},{status:404,headers});
   const {id,starts_on,ends_on,revision,sessions}=week.data;
+  const [tracking,imports]=await Promise.all([
+    client.from('weekly_session_updates').select('session_index,state,workout_source,workout_id')
+      .eq('user_id',user.id).eq('week_id',id).order('id',{ascending:false}).limit(250),
+    client.from('sisrun_documents').select('status,reasons')
+      .eq('user_id',user.id).gte('received_at',starts_on+'T00:00:00Z').order('received_at',{ascending:false}).limit(20),
+  ]);
+  if(tracking.error||imports.error) return Response.json({error:'export_unavailable'},{status:503,headers});
   const records=history.data.map(({source,kind,local_date,data})=>{
     const allowed=kind==='workout'
       ? ['name','type','durationSec','distanceKm','averageHeartRateBpm','averagePaceSecPerKm','volumeKg']
@@ -34,6 +43,7 @@ export async function GET(){
   });
   return Response.json({schema_version:1,kind:'weekly_context',as_of:today,
     week:{week_id:id,starts_on,ends_on,revision,sessions},training_and_recovery:records,
+    daily_monitoring:weeklyMonitoring(today,sessions as SisrunSession[],tracking.data,imports.data,history.data),
     recovery_diary:recovery.data,goals_and_competitions:goals.data,
     missing_context:['availability','medium_term_plan'],coverage:{observation_limit:100,observation_count:records.length},
   },{headers:{...headers,'Content-Disposition':'attachment; filename="athlos-contexto-semanal.json"'}});
