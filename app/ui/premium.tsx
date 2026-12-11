@@ -1,5 +1,8 @@
 'use client';
 
+import {fullDate,number,shortDate} from './format';
+export {fullDate,number,shortDate} from './format';
+
 import {useId,useRef,useState,type ReactNode} from 'react';
 
 const paths = {
@@ -49,10 +52,6 @@ export function EmptyState({title,description,icon='inbox'}:{title:string;descri
 }
 
 export type Point = {date:string;value:number};
-export const number=(value:number|null|undefined)=>typeof value==='number'&&Number.isFinite(value)?value.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—';
-export const shortDate=(date:string)=>date.slice(0,10).split('-').reverse().slice(0,2).join('/');
-export const fullDate=(date:string)=>date.slice(0,10).split('-').reverse().join('/');
-
 export function Sparkline({points,bars=false,onPick}:{points:Point[];bars?:boolean;onPick?:(index:number)=>void}) {
   const id=useId();
   if (points.length<2) return null;

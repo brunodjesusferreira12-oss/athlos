@@ -1,4 +1,5 @@
-import {ChartCard,EmptyState,Icon,MetricCard,SectionHeader,StatusIndicator,fullDate,number,type Point} from '../ui/premium';
+import {fullDate,number} from '../ui/format';
+import {ChartCard,EmptyState,Icon,MetricCard,SectionHeader,StatusIndicator,type Point} from '../ui/premium';
 import {recordedEnergy,type DailyEnergy} from '../../src/domain/health-import.mjs';
 import {distinctWorkouts,inPeriod,measurement,recordedTotal,shiftedDay,sport,workoutSummary,type SportsRow} from '../../src/domain/sports-summary.mjs';
 import type {Report} from './reports';
