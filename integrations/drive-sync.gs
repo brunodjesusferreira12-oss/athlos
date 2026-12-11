@@ -18,6 +18,7 @@ function setupAthlosReportQueue() {
 
 function syncAthlosHealth() { syncAthlosDrive_('HEALTH','health-export-json-'); }
 function syncAthlosReports() { syncAthlosDrive_('REPORTS','athlos-report-'); }
+function syncAthlosNutrition() { syncAthlosDrive_('NUTRITION','athlos-nutrition-'); }
 function syncAthlosHypertro() { syncAthlosDrive_('HYPERTRO','hypertro-'); }
 
 function syncAthlosDrive_(kind,prefix) {
@@ -30,13 +31,13 @@ function syncAthlosDrive_(kind,prefix) {
     const receiver = setting('RECEIVER');
     const token = setting('TOKEN');
     const bypass = props.getProperty('ATHLOS_VERCEL_AUTOMATION_BYPASS');
-    if (!folderId || !receiver || !/^https:\/\/[^/]+\/api\/integrations\/(?:health|reports|hypertro)$/.test(receiver) ||
+    if (!folderId || !receiver || !/^https:\/\/[^/]+\/api\/integrations\/(?:health|reports|hypertro|nutrition)$/.test(receiver) ||
         !receiver.endsWith('/'+kind.toLowerCase()) || !token || token.length<32) {
       throw new Error('Configuração da sincronização incompleta');
     }
 
     let received = null, failures = null;
-    if (kind==='REPORTS') {
+    if (kind==='REPORTS' || kind==='NUTRITION') {
       if (!setting('ROOT') || !setting('RECEIVED') || !setting('FAILURES')) throw new Error('Fila privada incompleta');
       const ids = [folderId,setting('RECEIVED'),setting('FAILURES')];
       if (new Set(ids).size!==3 || ids.includes(setting('ROOT')) ||
@@ -51,7 +52,8 @@ function syncAthlosDrive_(kind,prefix) {
     let attempts = 0, rejected = 0;
     while (files.hasNext() && attempts<15) {
       const file = files.next();
-      if (!file.getName().startsWith(prefix) || !file.getName().endsWith('.json')) continue;
+      const nativeDocument = (kind==='REPORTS' || kind==='NUTRITION') && file.getMimeType()==='application/vnd.google-apps.document';
+      if (!file.getName().startsWith(prefix) || (!nativeDocument && !file.getName().endsWith('.json'))) continue;
       const fileId = file.getId(), modified = String(file.getLastUpdated().getTime());
       const key = 'athlos:'+kind+':'+fileId;
       const previous = props.getProperty(key);
@@ -68,7 +70,10 @@ function syncAthlosDrive_(kind,prefix) {
       let code = 'transport_error';
       try {
         if (file.getSize()>2*1024*1024) { code='payload_too_large'; throw new Error(); }
-        const bytes = file.getBlob().getBytes();
+        const bytes = nativeDocument
+          ? Utilities.newBlob(DocumentApp.openById(fileId).getBody().getText().trim(),'application/json').getBytes()
+          : file.getBlob().getBytes();
+        if (bytes.length>2*1024*1024) { code='payload_too_large'; throw new Error(); }
         const sha = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes)
           .map(value=>((value+256)%256).toString(16).padStart(2,'0')).join('');
         const headers = {Authorization:'Bearer '+token,'X-Athlos-Export-Id':fileId+'_'+modified,'X-Athlos-Sha256':sha};

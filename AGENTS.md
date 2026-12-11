@@ -10,3 +10,4 @@
 - Versione migrations e o lockfile. Execute npm ci, npm test, npm audit, npm run build e npm run typecheck. Atualize STATUS.md e registre commits descritivos.
 - Separe filas e segredos de Preview e produção. Em testes de integração use exclusivamente uma conta sintética, registre o ID para limpeza e preserve a pasta de origem. Instrua o Apps Script a arquivar relatórios apenas após recibo confirmado.
 - Documente como o painel agrega cada métrica. A interface deve separar métricas observadas de registros voluntários e manter visível quando falta cobertura.
+- Preview só recebe fixtures com SHA-256 autorizado. O envio de contexto de saúde ao Drive exige revisão e iniciativa do atleta. A liberação de produção requer recibo remoto, isolamento, conta autorizada e teste físico.

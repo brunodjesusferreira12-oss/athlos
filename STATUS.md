@@ -55,3 +55,12 @@
 - Receptores HTTP testados com Postgres 17, GoTrue e PostgREST reais em ambiente local isolado. Saúde e relatórios passaram por token válido/inválido, checksum incorreto, carga incompleta, falha de persistência sem recibo, reenvio, repetição, conflito e RLS entre dois atletas sintéticos. Hypertro foi persistido pelo receptor local e exibido na área privada.
 - Chromium com viewport de iPhone confirmou acesso anônimo bloqueado, resposta privada `no-store`, login, histórico de corrida, exercício Hypertro, diário de recuperação, relatório, manifesto, service worker sem cache e logout.
 - [Preview protegido](https://athlos-9uo0m11vr-brunodjesusferreira12-oss-projects.vercel.app/login) do commit funcional em READY. O acesso externo recebeu redirecionamento de proteção da Vercel. Uma consulta autorizada pela Vercel a `/area` sem sessão ATHLOS chegou ao login. A configuração de ingestão real no Preview e o fluxo Google Apps Script ainda aguardam credenciais e autorização Google.
+
+## Ciclo 03 — Homologação operacional
+
+- Cadastro público ainda habilitado no Supabase remoto (`disable_signup: false`). Configuração de anonimato, política de senha e rate limits efetivos requerem o painel. Recuperação por código implementada com opt-in, dependente do template e entrega do e-mail.
+- Fila privada preservada. O relatório diário sintético está em Pendentes; SHA-256 confere com a fixture versionada e o banco remoto retornou zero recibos para ela. O Preview tem allowlist dos hashes sintéticos. Ainda faltam chave de ingestão, mapeamento do atleta sintético, token e autorização Google para o fluxo remoto.
+- Migration `20261211192053_operational_intake` aplicada e suíte transacional validada no Supabase. Foram acrescentados receptor de nutrição com aprovação separada, reivindicação deduplicada de Push para relatórios e suporte a HRV pontual.
+- Contratos de relatório e nutrição, download privado de contexto, central de sincronização, resumo inicial de indicadores e modo de simulação histórica disponíveis.
+- Em Postgres, GoTrue e PostgREST locais, as sete suítes SQL e os testes HTTP com dados sintéticos passaram. Chromium em viewport iPhone confirmou login, logout, recepção local de proposta, download privado e service worker sem cache. A homologação de Apps Script com o banco remoto e a instalação e entrega real de Push em iPhone permanecem pendentes.
+- Roteiro único e critérios de produção em [HOMOLOGACAO-CICLO-03.md](docs/HOMOLOGACAO-CICLO-03.md).

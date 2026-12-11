@@ -1,5 +1,5 @@
 export type Observation = {
-  kind: 'movement' | 'hrv' | 'resting_hr' | 'workout' | 'sleep';
+  kind: 'movement' | 'hrv' | 'resting_hr' | 'hrv_sample' | 'workout' | 'sleep';
   external_id: string;
   local_date: string;
   timezone: string;

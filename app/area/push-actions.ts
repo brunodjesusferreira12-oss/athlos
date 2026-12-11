@@ -1,19 +1,7 @@
 'use server';
 
-import * as webpush from 'web-push';
+import {allowedEndpoint, deliverPush} from '../../src/integrations/push';
 import {requireAthlete} from '../../src/auth/server';
-
-const hosts = new Set(['web.push.apple.com','fcm.googleapis.com','updates.push.services.mozilla.com']);
-
-function allowedEndpoint(value:unknown):value is string {
-  if (typeof value!=='string' || value.length>2048) return false;
-  try {
-    const url = new URL(value);
-    return url.protocol==='https:' && hosts.has(url.hostname) && !url.port &&
-      !url.username && !url.password && !url.hash && url.pathname!=='/' &&
-      value.startsWith('https://'+url.hostname+'/');
-  } catch { return false; }
-}
 
 export async function setPushSubscription(input:{endpoint:string;p256dh:string;auth:string}) {
   const {client,user} = await requireAthlete(true);
@@ -40,14 +28,10 @@ export async function sendPushTest(endpoint:string) {
   const {data,error} = await client.from('push_subscriptions').select('endpoint,p256dh,auth')
     .eq('user_id',user.id).eq('endpoint',endpoint).maybeSingle();
   if (error || !data || !allowedEndpoint(data.endpoint)) return false;
-  try {
-    await webpush.sendNotification({endpoint:data.endpoint,keys:{p256dh:data.p256dh,auth:data.auth}},
-      null,{vapidDetails:{subject,publicKey,privateKey},TTL:60,timeout:5000});
-    return true;
-  } catch (failure) {
-    if (failure instanceof webpush.WebPushError && [404,410].includes(failure.statusCode)) {
-      await client.from('push_subscriptions').delete().eq('user_id',user.id).eq('endpoint',endpoint);
-    }
-    return false;
+  const status = await deliverPush(data);
+  if (status==='expired') {
+    await client.from('push_subscriptions').delete().eq('user_id',user.id).eq('endpoint',endpoint)
+      .eq('p256dh',data.p256dh).eq('auth',data.auth);
   }
+  return status==='sent';
 }

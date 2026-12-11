@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "proposal_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,80}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "month_start": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "starts_on": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "ends_on": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "goals": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000,
+      "pattern": "\\S"
+    },
+    "guidelines": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000,
+      "pattern": "\\S"
+    },
+    "strategy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000,
+      "pattern": "\\S"
+    },
+    "hydration": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000,
+      "pattern": "\\S"
+    },
+    "context": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 6000,
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "schema_version",
+    "proposal_id",
+    "revision",
+    "month_start",
+    "starts_on",
+    "ends_on",
+    "goals",
+    "guidelines",
+    "strategy",
+    "hydration",
+    "context"
+  ],
+  "additionalProperties": true
+}

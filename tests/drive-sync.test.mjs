@@ -15,7 +15,7 @@ function scenario(status,valid,firstMoveFails=false) {
   const journal = [];
   const iter = items=>{let i = 0;return {hasNext:()=>i<items.length,next:()=>items[i++]};};
   const file = {
-    getName:()=> 'athlos-report-fixture.json',getId:()=> 'file',getLastUpdated:()=>new Date(0),
+    getName:()=> 'athlos-report-fixture.json',getMimeType:()=> 'application/json',getId:()=> 'file',getLastUpdated:()=>new Date(0),
     getSize:()=>12,getBlob:()=>({getBytes:()=>[1]}),
     moveTo:folder=>{
       assert.equal(folder.getId(),'received');

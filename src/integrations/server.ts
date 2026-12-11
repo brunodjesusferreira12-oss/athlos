@@ -36,3 +36,12 @@ export function integrationDatabase(url: string, key: string) {
     global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store'})},
   });
 }
+
+export function previewAllows(digest:string) {
+  const allowlist = process.env.ATHLOS_PREVIEW_APPROVED_SHA256;
+  if (process.env.VERCEL_ENV==='preview' || allowlist!==undefined) {
+    return (allowlist ?? '').split(',').map(item=>item.trim()).includes(digest);
+  }
+  return process.env.VERCEL!=='1' ||
+    (process.env.VERCEL_ENV==='production' && process.env.ATHLOS_REAL_IMPORTS_ENABLED==='true');
+}

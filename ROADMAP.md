@@ -17,3 +17,8 @@ A integração de dados reais depende da homologação de segurança.
 - Entregue no código — armazenamento esportivo e Hypertro, painéis de desempenho e recuperação, diário voluntário, fila privada com recibos e Web Push com inscrição e teste autenticado.
 - Homologação ainda necessária — fechar o cadastro público, provisionar os segredos de ingestão no Preview, executar o fluxo Apps Script com a fixture e validar a instalação e o recebimento de Push em iPhone físico.
 - Ampliação posterior — amostras contínuas compactadas de HRV, histórico paginado de períodos antigos e vínculo explícito para sessões com sobreposição ambígua.
+
+## Ciclo 03
+
+- Preparado no código — contratos ChatGPT, proposta nutricional, exportação privada revisável, simulação em lote, HRV pontual, recebimento de relatório com notificação deduplicada e central de sincronização.
+- Liberação condicionada — desativar cadastro público e anonimato, validar recuperação, credenciais segregadas, recibo remoto Apps Script e teste físico no iPhone. Consulte [homologação operacional](docs/HOMOLOGACAO-CICLO-03.md).

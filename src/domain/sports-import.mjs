@@ -73,6 +73,18 @@ export function healthObservations(doc,zone) {
     const hrv = row.values?.hrvAll;
     if (hrv != null && heart.units?.hrvAll === 'ms') add('hrv',zone+'/'+date(row.date),row.date,null,null,{value:number(hrv),unit:'ms',aggregation:heart.aggregation?.hrvAll ?? null});
   }
+  const stream = heart?.streams?.hrvSDNN;
+  if (stream?.unit==='ms' && Array.isArray(stream.samples) && stream.tupleSchema?.join(',')==='time,value,sourceIdx') {
+    for (const tuple of stream.samples) {
+      if (!Array.isArray(tuple) || tuple[0]==null || tuple[1]==null) continue;
+      const start = at(tuple[0]);
+      const name = Number.isInteger(tuple[2]) && typeof stream.sources?.[tuple[2]]==='string'
+        ? stream.sources[tuple[2]] : null;
+      add('hrv_sample',start+'/'+JSON.stringify(name),localDate(start,zone),start,null,{
+        value:number(tuple[1]),unit:'ms',deviceSource:name,
+      });
+    }
+  }
   for (const row of heart?.readings?.restingHR ?? []) {
     if (row.value == null || heart.units?.restingHR !== 'bpm') continue;
     const start = time(row.time);

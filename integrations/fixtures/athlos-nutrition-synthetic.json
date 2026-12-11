@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "proposal_id": "athlos-fixture-nutrition-2026-01",
+  "revision": 1,
+  "month_start": "2026-01-01",
+  "starts_on": "2026-01-01",
+  "ends_on": "2026-01-31",
+  "goals": "Objetivo fictício para homologação.",
+  "guidelines": "Orientações fictícias.",
+  "strategy": "Estratégias fictícias por tipo de treino.",
+  "hydration": "Orientação fictícia de hidratação.",
+  "context": "Sem atleta real. Proposta aguardando aprovação."
+}
