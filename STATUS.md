@@ -120,3 +120,5 @@ O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo 
 - Ativação operacional bloqueada até homologação com amostras privadas, banco isolado, Google e conta ChatGPT. [Evidências e critérios](docs/HOMOLOGACAO_PLANEJAMENTO.md).
 
 - Após o aceite visual definitivo, a fila semanal complementar ganhou conferência de checksum e recibo, tentativas espaçadas, comprovante parcial vinculado à ficha persistida e contexto diário com lacunas. A ficha de revisão para o Hypertro foi validada contra o parser de `23aa1d0`. O circuito externo continua condicionado à homologação Google, ChatGPT e Hypertro.
+
+- Homologação SisRUN preparada com pasta privada de amostras, auditor offline, diagnóstico Apps Script sem persistência, prova local de backup/restauração das três migrations e ensaio sintético de distribuição parcial e recuperação. O roteiro agrupa a conferência de PDFs autorizados e as intervenções no Google, Supabase isolado, ChatGPT e Hypertro staging.

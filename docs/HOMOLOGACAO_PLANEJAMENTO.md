@@ -31,3 +31,49 @@ O aceite visual definitivo dos 12 critérios foi registrado em [REDESIGN_ACCEPTA
 - Passaram 52 testes Node, oito suítes SQL, build e TypeScript em Node.js 22. A auditoria npm reportou zero vulnerabilidades.
 - Chromium e Supabase local confirmaram a associação de distribuição parcial a uma sessão persistida, replay com o mesmo recibo, recusa de sessão desconhecida e exportação de situação no recorte diário. O download autenticado da ficha sintética foi validado pelo parser original do Hypertro, commit `23aa1d0`.
 - A fila complementar passou por ensaio simulado de recibo incompatível, pausa de reenvio, revisão conflitante e arquivamento após recibo confirmado. A configuração externa permanece pendente.
+
+## Roteiro operacional isolado
+
+### Amostras e auditoria
+
+A pasta privada **ATHLOS — Amostras privadas SisRUN (homologação)** foi criada no Meu Drive. A conferência de permissões indicou somente o proprietário. Ela é uma área de entrega das amostras autorizadas. Preserve-a fora das pastas que alimentam filas operacionais. Os anexos da conversa não estavam materializados no workspace. Se os PDFs enviados forem impressões do Gmail, inclua também os anexos originais `documento.pdf` de semanas distintas.
+
+A auditoria offline usa o mesmo extrator e parser do receptor. Em uma máquina autorizada, use Node 22, insira o nome esperado no ambiente sem gravá-lo no histórico e rode o comando abaixo com os caminhos locais dos PDFs. O relatório tem apenas contagens e motivos. Ele não imprime datas concretas, nomes, textos ou caminhos, nem conecta ao Supabase. Para conferir valores exatos, compare localmente o texto extraído com a página original e registre no checklist somente cobertura e discrepâncias anonimizadas.
+
+```bash
+read -rs ATHLOS_SISRUN_ATHLETE_NAME
+export ATHLOS_SISRUN_ATHLETE_NAME
+node scripts/audit-sisrun-pdf.mts /caminho/privado/semana-a.pdf /caminho/privado/semana-b.pdf
+unset ATHLOS_SISRUN_ATHLETE_NAME
+```
+
+Conferir por atividade as datas, modalidades, zona, pace, velocidade, unidades, distância planejada e executada, duração, repetições, recuperação e observações. Registros com o marcador de sincronização devem ser `synced` e não entrar no cálculo de revisão da prescrição. Um resultado `review` exige classificar o motivo antes de liberar o formato.
+
+### Banco e reversão
+
+Use um projeto ATHLOS isolado de homologação com capacidade já incluída no plano. O inventário do conector nesta rodada mostrou ATHLOS operacional e HYPERTRO-STAGING inativo. Aplique as alterações apenas em um destino ATHLOS de homologação explicitamente identificado. Use valores de conexão e credenciais nos mecanismos seguros do ambiente.
+
+1. Confirme o identificador do projeto e a versão das migrations anteriores. Guarde um backup pré-migration em armazenamento privado e faça uma restauração de prova em banco separado. Para dumps gerenciados, utilize os comandos suportados pelo Supabase para o projeto, separados por esquema e conteúdo conforme necessário.
+2. Aplique em sequência `20261211220000_sisrun_weekly_planning.sql`, `20261211220100_weekly_training_tracking.sql` e `20261211220200_weekly_planning_push.sql`. Verifique RLS, grants, função de recepção e chaves compostas.
+3. Use dois atletas sintéticos. Autorize apenas o SHA-256 das fixtures de teste em `ATHLOS_PREVIEW_APPROVED_SHA256`. Configure no Preview os pares específicos `ATHLOS_SISRUN_OWNER_ID`, `ATHLOS_SISRUN_TOKEN`, `ATHLOS_WEEKLY_PLAN_OWNER_ID` e `ATHLOS_WEEKLY_PLAN_TOKEN`, mais `ATHLOS_SISRUN_ATHLETE_NAME` com o valor sintético e a chave de servidor do projeto de homologação. As flags de receptor podem ser habilitadas só no ensaio isolado. Ingestão real, gatilhos e Push ficam desligados.
+4. Valide reenvio idempotente, semântica duplicada, revisão conflitante, isolamento e visibilidade na interface. Em falha, desligue os receptores, preserve o estado para análise e restaure a cópia anterior em destino separado antes de qualquer troca do ambiente.
+
+O ensaio local em PostgreSQL 17 criou um backup antes das três migrations, restaurou essa versão sem as tabelas novas, aplicou as migrations e restaurou um segundo backup com o recibo sintético. Oito suítes SQL passaram no banco restaurado.
+
+### Apps Script independente
+
+No editor do Apps Script, crie um projeto novo. Em **Configurações do projeto**, marque a exibição de `appsscript.json` e copie o manifesto versionado. Adicione `capture.gs`, `weekly-queue.gs` e `diagnostics.gs`. Em **Serviços**, confirme Gmail API v1 e Drive API v3. Se usar projeto Google Cloud próprio, habilite as duas APIs nele. Revise as permissões `gmail.readonly`, `drive.file` e requisições externas. Mantenha a lista de gatilhos vazia.
+
+1. Execute `configureSisrunFolders` e `configureAthlosWeeklyQueue`. Os IDs das pastas são preenchidos nas propriedades. Execute `checkSisrunConfiguration` e confira o acesso às pastas e o estado desligado.
+2. Nas Propriedades do script, defina `SISRUN_START_AT` com a data ISO de corte e configure `SISRUN_RECEIVER`, `SISRUN_TOKEN`, `WEEKLY_RECEIVER` e `WEEKLY_TOKEN` para o Preview sintético. Quando a proteção exigir, defina os bypasses correspondentes em `SISRUN_VERCEL_BYPASS` e `WEEKLY_VERCEL_BYPASS`. Os caminhos são `/api/integrations/sisrun` e `/api/integrations/weekly-planning`.
+3. Execute `probeSisrunReceivers`. Com os receptores de homologação prontos, ambos devem retornar HTTP 422 e `checksumProtected: true`. O probe envia checksum propositalmente inválido e não grava recibos. HTTP 503 indica receptor desativado ou incompleto. HTTP 401 ou redirecionamento exige conferir token ou proteção.
+4. Para preparar o ensaio de PDF, disponibilize a fixture sintética do repositório num arquivo que o projeto consiga ler e preencha `SISRUN_SYNTHETIC_FILE_ID`. Execute `stageSisrunSyntheticFixture`. A função confere o SHA-256 versionado antes de montar a entrada. Ela não consulta Gmail nem envia ao receptor.
+5. Execute `deliverSisrun` e `deliverAthlosWeeklyQueue` manualmente apenas na configuração sintética, com suas flags de entrega temporariamente habilitadas. Confira o mesmo recibo no replay, o original intacto, as entradas em Recebidos ou Processados e estados de Falhas e Revisão. Termine com `SISRUN_CAPTURE_ENABLED=false`, `SISRUN_DELIVERY_ENABLED=false` e `WEEKLY_DELIVERY_ENABLED=false`.
+
+### ChatGPT e Hypertro
+
+A primeira rodada deve usar uma cópia sintética da exportação semanal e a fila privada de homologação. Em uma conversa isolada, solicite o JSON `weekly_plan` v1, com o `week_id` da revisão, IDs estáveis de plano e sessão, duração prevista, exercícios completos e justificativa de exceções quando faltarem informações. Confira o JSON e confirme que a conta consegue escrever `athlos-weekly-<id>-r<revisão>.json` em Pendentes com visibilidade para o projeto Apps Script. A existência de uma automação ativa de análise não comprova essa capacidade.
+
+No ATHLOS, confirme a ficha e baixe o arquivo `prescription-<uuid>-r<revisão>.json`. Use exclusivamente a fila **staging** do Hypertro, com piloto sintético e projeto de prescrições habilitado nesse ambiente. Confira o recibo de caixa de entrada sem aprovar o treino nem criar treino executável na conta operacional. Se o ATHLOS confirmar antes do Hypertro, registre `distribution_receipt` com recibo do ATHLOS e `hypertro_receipt:null`, reenvie apenas a ficha do Hypertro com os mesmos bytes e registre nova revisão do comprovante com o recibo real. Preserve a associação à mesma sessão e confira o replay do comprovante.
+
+O ensaio local usou HTTP e persistência real do ATHLOS e um destino Hypertro simulado com o parser original `23aa1d0`. Verificou indisponibilidade HTTP 503, recuperação, mesma identidade de ficha na repetição, uma única entrada no destino simulado e dois comprovantes históricos no ATHLOS. A confirmação remota do Hypertro segue pendente com o staging inativo. As três automações existentes do ChatGPT ficam intactas até o aceite deste ensaio remoto.

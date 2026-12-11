@@ -37,3 +37,17 @@ test('SisRUN ignores synced-only changes when determining prescription revisions
   assert.deepEqual(baseline,semanticSisrun(parseSisrun(fixture.replace('4,87654','5,321'),athlete)));
   assert.notDeepEqual(baseline,semanticSisrun(parseSisrun(fixture.replace('6,123456','6,123457'),athlete)));
 });
+
+test('holds stated pace, speed, zone and observations without substituting derived metrics',()=>{
+  const sample=fixture.replace('Percurso: Pista',[
+    'Percurso: Pista','Pace: 4:45–5:10 min/km','Velocidade: 11,6–12,6 km/h','Zona: Z4',
+  ].join('\n'));
+  const {sessions,reasons}=parseSisrun(sample,athlete);
+  assert.deepEqual(reasons,[]);
+  assert.equal(sessions[0].metrics.pace,'4:45–5:10 min/km');
+  assert.equal(sessions[0].metrics.velocidade,'11,6–12,6 km/h');
+  assert.equal(sessions[0].metrics.zona,'Z4');
+  assert.match(sessions[0].observations[0],/esforço dentro da faixa prevista/);
+  assert.equal(sessions[3].kind,'synced');
+  assert.equal(sessions[3].metrics.planned_distance,undefined);
+});

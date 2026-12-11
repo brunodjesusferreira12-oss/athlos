@@ -46,8 +46,12 @@ function sisrunSave(message,part,properties) {
   const content=Gmail.Users.Messages.Attachments.get('me',message.id,part.body.attachmentId);
   const bytes=Utilities.base64DecodeWebSafe(content.data);
   if(bytes.length!==part.body.size||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-') return;
+  sisrunArchive(bytes,{messageId:message.id,attachmentId:part.body.attachmentId,
+    receivedAt:new Date(Number(message.internalDate)).toISOString()},properties);
+}
+
+function sisrunArchive(bytes,tracking,properties) {
   const digest=sisrunHash(bytes);
-  const tracking={messageId:message.id,attachmentId:part.body.attachmentId,receivedAt:new Date(Number(message.internalDate)).toISOString()};
   const original=sisrunFind(digest,'original')||Drive.Files.create({
     name:digest+'.pdf',parents:[properties.SISRUN_ORIGINALS],
     appProperties:{athlosHash:digest,athlosKind:'original'},description:JSON.stringify(tracking),
