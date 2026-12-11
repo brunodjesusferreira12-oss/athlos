@@ -1,0 +1,127 @@
+const SISRUN_SENDER='naoresponda@sisrun.com.br';
+const SISRUN_QUERY='from:'+SISRUN_SENDER+' subject:"Planilha de Treinos" has:attachment filename:pdf';
+const SISRUN_FOLDER_NAMES={ORIGINALS:'Originais',PENDING:'Pendentes',PROCESSED:'Processados',REVIEW:'Revisão necessária',FAILURES:'Falhas'};
+const SISRUN_FOLDER_MIME='application/vnd.google-apps.folder';
+
+function configureSisrunFolders() {
+  const properties=PropertiesService.getScriptProperties();
+  const lock=LockService.getScriptLock();
+  lock.waitLock(1000);
+  try {
+    const existing=properties.getProperty('SISRUN_ROOT');
+    const root=existing||Drive.Files.create({name:'ATHLOS — SisRUN',mimeType:SISRUN_FOLDER_MIME},{fields:'id'}).id;
+    properties.setProperty('SISRUN_ROOT',root);
+    for(const [key,name] of Object.entries(SISRUN_FOLDER_NAMES)){
+      const property='SISRUN_'+key;
+      if(properties.getProperty(property)) continue;
+      const folder=Drive.Files.create({name,mimeType:SISRUN_FOLDER_MIME,parents:[root]},{fields:'id'});
+      properties.setProperty(property,folder.id);
+    }
+  } finally { lock.releaseLock(); }
+}
+
+function sisrunHash(bytes) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes)
+    .map(value=>('0'+((value+256)%256).toString(16)).slice(-2)).join('');
+}
+
+function sisrunFind(digest,kind) {
+  return (Drive.Files.list({
+    q:"trashed = false and appProperties has { key='athlosHash' and value='"+digest+"' } and appProperties has { key='athlosKind' and value='"+kind+"' }",
+    fields:'files(id,parents,appProperties,description)',pageSize:2,
+  }).files||[])[0];
+}
+
+function sisrunPdfParts(part) {
+  const matches=[];
+  if(part.filename?.toLowerCase()==='documento.pdf'&&part.mimeType?.toLowerCase()==='application/pdf'&&part.body?.attachmentId){
+    matches.push(part);
+  }
+  for(const child of part.parts||[]) matches.push(...sisrunPdfParts(child));
+  return matches;
+}
+
+function sisrunSave(message,part,properties) {
+  if(!part.body.size||part.body.size>2*1024*1024) return;
+  const content=Gmail.Users.Messages.Attachments.get('me',message.id,part.body.attachmentId);
+  const bytes=Utilities.base64DecodeWebSafe(content.data);
+  if(bytes.length!==part.body.size||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-') return;
+  const digest=sisrunHash(bytes);
+  const tracking={messageId:message.id,attachmentId:part.body.attachmentId,receivedAt:new Date(Number(message.internalDate)).toISOString()};
+  const original=sisrunFind(digest,'original')||Drive.Files.create({
+    name:digest+'.pdf',parents:[properties.SISRUN_ORIGINALS],
+    appProperties:{athlosHash:digest,athlosKind:'original'},description:JSON.stringify(tracking),
+  },Utilities.newBlob(bytes,'application/pdf','documento.pdf'),{fields:'id'});
+  if(!sisrunFind(digest,'queue')){
+    Drive.Files.create({name:digest+'.json',parents:[properties.SISRUN_PENDING],
+      appProperties:{athlosHash:digest,athlosKind:'queue'},
+      description:JSON.stringify({...tracking,driveId:original.id,sha256:digest}),
+    },Utilities.newBlob('{}','application/json'),{fields:'id'});
+  }
+}
+
+function captureSisrun() {
+  const store=PropertiesService.getScriptProperties();
+  const props=store.getProperties();
+  if(props.SISRUN_CAPTURE_ENABLED!=='true') return;
+  const cutoff=Date.parse(props.SISRUN_START_AT);
+  if(!Number.isFinite(cutoff)||!props.SISRUN_PENDING||!props.SISRUN_ORIGINALS) throw Error('SISRUN_CONFIGURATION_REQUIRED');
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(1000)) return;
+  try {
+    // Freeze the search interval during a multi-run scan and advance only after the last page.
+    const cursor=JSON.parse(store.getProperty('SISRUN_SCAN')||'null')||
+      {start:Math.floor(cutoff/1000),end:Math.floor(Date.now()/1000),token:null};
+    const query=SISRUN_QUERY+' after:'+(cursor.start-1)+' before:'+(cursor.end+1);
+    const result=Gmail.Users.Messages.list('me',{q:query,maxResults:15,pageToken:cursor.token||undefined});
+    for(const entry of result.messages||[]){
+      const message=Gmail.Users.Messages.get('me',entry.id,{format:'full'});
+      const headers=Object.fromEntries(message.payload.headers.map(header=>[header.name.toLowerCase(),header.value.trim()]));
+      const from=(headers.from?.match(/<([^<>]+)>$/)?.[1]||headers.from||'').toLowerCase();
+      const when=Number(message.internalDate);
+      if(from!==SISRUN_SENDER||headers.subject!=='Planilha de Treinos'||when<cutoff||when<cursor.start*1000) continue;
+      for(const part of sisrunPdfParts(message.payload)) sisrunSave(message,part,props);
+    }
+    store.setProperty('SISRUN_SCAN',JSON.stringify(result.nextPageToken?{...cursor,token:result.nextPageToken}:
+      {start:Math.max(Math.floor(cutoff/1000),cursor.end-60),end:Math.floor(Date.now()/1000),token:null}));
+  } finally { lock.releaseLock(); }
+}
+
+function deliverSisrun() {
+  const props=PropertiesService.getScriptProperties().getProperties();
+  if(props.SISRUN_DELIVERY_ENABLED!=='true') return;
+  if(!/^https:\/\/[a-z0-9.-]+\/api\/integrations\/sisrun$/.test(props.SISRUN_RECEIVER||'')||
+     (props.SISRUN_TOKEN||'').length<32||!props.SISRUN_PENDING||!props.SISRUN_PROCESSED||!props.SISRUN_REVIEW) throw Error('SISRUN_CONFIGURATION_REQUIRED');
+  const lock=LockService.getScriptLock();
+  if(!lock.tryLock(1000)) return;
+  try {
+    const files=Drive.Files.list({q:"trashed=false and '"+props.SISRUN_PENDING+"' in parents",
+      fields:'files(id,description,appProperties)',pageSize:10,orderBy:'createdTime'}).files||[];
+    for(const file of files){
+      if(file.appProperties?.athlosKind!=='queue') continue;
+      const record=JSON.parse(file.description);
+      if(!/^[\w-]{10,120}$/.test(record.driveId)||!(/^[a-f0-9]{64}$/.test(record.sha256))) throw Error('SISRUN_INVALID_QUEUE_RECORD');
+      const pdf=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(record.driveId)+'?alt=media',
+        {headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},followRedirects:false}).getBlob();
+      const sha=sisrunHash(pdf.getBytes());
+      if(sha!==record.sha256) throw Error('SISRUN_ARCHIVE_CHECKSUM_MISMATCH');
+      const headers={Authorization:'Bearer '+props.SISRUN_TOKEN,'X-Athlos-Sha256':sha,
+        'X-Athlos-Drive-File':record.driveId,'X-Athlos-Gmail-Message':record.messageId,'X-Athlos-Received-At':record.receivedAt};
+      if(props.SISRUN_VERCEL_BYPASS) headers['x-vercel-protection-bypass']=props.SISRUN_VERCEL_BYPASS;
+      const result=UrlFetchApp.fetch(props.SISRUN_RECEIVER,{method:'post',contentType:'application/pdf',payload:pdf.getBytes(),
+        headers,followRedirects:false,muteHttpExceptions:true});
+      let receipt=null;
+      try {receipt=JSON.parse(result.getContentText());} catch {}
+      if(result.getResponseCode()!==200||receipt?.sha256!==sha||!receipt?.receipt_id||
+          !['imported','duplicate_prescription','review'].includes(receipt.status)) {
+        const failure={name:file.id+'.json',parents:[props.SISRUN_FAILURES],
+          appProperties:{athlosHash:sha,athlosKind:'failure'},description:'HTTP '+result.getResponseCode()};
+        if(props.SISRUN_FAILURES&&!sisrunFind(sha,'failure')) Drive.Files.create(failure,Utilities.newBlob('{}','application/json'),{fields:'id'});
+        continue;
+      }
+      const destination=receipt.status==='review'?props.SISRUN_REVIEW:props.SISRUN_PROCESSED;
+      Drive.Files.update({description:JSON.stringify({...record,receipt})},file.id,null,
+        {addParents:destination,removeParents:props.SISRUN_PENDING,fields:'id,parents'});
+    }
+  } finally { lock.releaseLock(); }
+}
