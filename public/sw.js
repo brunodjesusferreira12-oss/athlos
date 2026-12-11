@@ -5,7 +5,7 @@ self.addEventListener('activate', event => event.waitUntil(self.clients.claim())
 self.addEventListener('push', event => {
   event.waitUntil(self.registration.showNotification('ATHLOS', {
     body: 'Há uma atualização disponível. Abra o ATHLOS para consultar.',
-    icon: '/athlos-192.png',
+    icon: '/athlos-home.png',
     tag: 'athlos-update',
   }));
 });

@@ -184,3 +184,34 @@ function configureAthlosReportPreview() {
     ATHLOS_REPORTS_RECEIVER:'https://athlos-46di72g7h-brunodjesusferreira12-oss-projects.vercel.app/api/integrations/reports',
   },false);
 }
+
+// Associe um gatilho a esta função somente após a liberação da produção.
+// As rotinas manuais continuam disponíveis para homologar uma fonte por vez.
+function syncAthlosScheduled() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('ATHLOS_AUTOMATIC_SYNC_ENABLED')!=='true') return;
+  const failed = [];
+  for (const [kind,sync] of [
+    ['REPORTS',syncAthlosReports],['HEALTH',syncAthlosHealth],['HYPERTRO',syncAthlosHypertro],['NUTRITION',syncAthlosNutrition],
+  ]) {
+    if (props.getProperty('ATHLOS_'+kind+'_AUTO_ENABLED')!=='true') continue;
+    try { sync(); } catch { failed.push(kind); }
+  }
+  if (failed.length) throw new Error('ATHLOS: sincronização pendente em '+failed.join(', '));
+}
+
+// Pastas privadas com fixtures. Use execução manual e tokens já protegidos.
+function configureAthlosOtherIntegrationsPreview() {
+  const base='https://athlos-46di72g7h-brunodjesusferreira12-oss-projects.vercel.app/api/integrations/';
+  PropertiesService.getScriptProperties().setProperties({
+    ATHLOS_HEALTH_FOLDER:'1K0JFL1cHMz2JBKcPsA3Q1wsa4r8U243_',
+    ATHLOS_HEALTH_RECEIVER:base+'health',
+    ATHLOS_HYPERTRO_FOLDER:'1z5BW1b1P-pzTCntjnArRp5Yo7JYJYhjU',
+    ATHLOS_HYPERTRO_RECEIVER:base+'hypertro',
+    ATHLOS_NUTRITION_ROOT:'1CjUvfS14XCoX2s6Hz0OycfjMjYcso5Wx',
+    ATHLOS_NUTRITION_FOLDER:'1IdBUsY7xErYsE7laC0Ci2ys_1ZqEN2r4',
+    ATHLOS_NUTRITION_RECEIVED:'12fQ34r4lWnXJdisxSAqG6IhqX',
+    ATHLOS_NUTRITION_FAILURES:'1QyjfLt3c3dPHEUFpGsZF3niRsVEUVDM3',
+    ATHLOS_NUTRITION_RECEIVER:base+'nutrition',
+  },false);
+}

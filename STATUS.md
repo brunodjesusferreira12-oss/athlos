@@ -85,3 +85,12 @@
 - O relatório original ainda está em Pendentes. A execução do Apps Script, o arquivamento e a confirmação visual pelo proprietário permanecem pendentes. O Preview novo já consta no configurador do Apps Script.
 - Foram executados 7 testes SQL, backup lógico e restauração local de um relatório e recibo sintéticos. As políticas RLS e duas suítes SQL foram verificadas após restaurar.
 - [Evidências, próximos passos e formatos definitivos](docs/ACEITE-OPERACIONAL.md).
+
+## Preparação final
+
+- Apps Script autorizado e executado segundo o proprietário. Diagnóstico HTTP 401, replay HTTP 200 idempotente e exibição do relatório confirmados. Drive verificado com Pendentes e Falhas vazias e fixture em Recebidos. Recibo original conferido no Supabase.
+- Proprietário confirmou instalação pela Tela de Início, login e entrega Web Push no iPhone fechado e bloqueado com mensagem genérica. Código e testes cobrem cancelamento, reativação e ícones declarados. Repetição física dessas etapas permanece no roteiro.
+- Supabase confirmou bloqueios de cadastro e anonimato. Definições de senha/rate limits aguardam conferência do painel. Preparados procedimento administrativo de recuperação, backup gerenciado, limpeza sintética com rollback padrão e confirmação da conta definitiva.
+- Vercel recebeu variáveis próprias de produção, mantendo ingestão, Push automático e recuperação desativados. Os UIDs definitivos não foram vinculados. O domínio existente foi reservado como referência de publicação, sem promoção.
+- Fixtures das outras fontes em fila privada separada. Função de gatilho com opt-in global e por fonte. [Procedimento completo](docs/PREPARACAO-PRODUCAO.md).
+- Ensaio local do script de limpeza passou com rollback, mantendo quatro recibos, três observações e uma conta após a execução. Nenhuma limpeza remota foi realizada.

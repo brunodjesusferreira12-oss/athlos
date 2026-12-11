@@ -1,5 +1,9 @@
 # Aceite operacional ATHLOS
 
+## Aceite do Apps Script e do iPhone
+
+O proprietário confirmou diagnóstico HTTP 401 `unauthorized`, execução efetiva do Apps Script, relatório visível e reenvio HTTP 200 com `idempotent: true` e recibo `f8912697-8d3a-4283-be32-ed5f5c07427c`. O Drive confirmou a fixture em Recebidos e as filas Pendentes e Falhas vazias. O proprietário também confirmou instalação pela Tela de Início, login no app instalado e recebimento de Web Push com o app fechado e a tela bloqueada, com mensagem genérica. O [roteiro final](PREPARACAO-PRODUCAO.md) documenta as etapas restantes e a mudança de ícones.
+
 ## Ambiente e segurança verificados
 
 - [Preview protegido](https://athlos-46di72g7h-brunodjesusferreira12-oss-projects.vercel.app/login), estado READY, deployment `dpl_98Qn24noNXUiujhHtVqtZ5v6vnY6`, código de aplicação `171612e`. O deploy automático mais recente antes desta rodada foi bloqueado pela configuração de colaboração da Vercel. O Preview foi publicado pelo conector na branch de desenvolvimento.
@@ -18,9 +22,9 @@ Cada envio HTTP direto retornou 200. O reenvio dos mesmos bytes retornou o mesmo
 | Hypertro | `athlos-synthetic-homologation`, revisão 1 | `71efe1e0-ee93-4894-bd40-a280eb554b73` |
 | Proposta nutricional | `athlos-fixture-nutrition-2026-01`, revisão 1 | `3db5d173-8cc0-469c-a11f-1619e11fdc25` |
 
-O banco contém as observações de saúde e Hypertro. A proposta nutricional foi persistida sem aprovação. A entrega do relatório foi feita pela rota HTTPS. A fixture original continua na pasta Pendentes, com o mesmo SHA-256. O navegador administrativo apresentou indisponibilidade, e os conectores disponíveis não executam Apps Script nem mostram suas autorizações. A ida pelo Apps Script e a exibição visual com a conta do proprietário ainda não foram observadas.
+O banco contém as observações de saúde e Hypertro. A proposta nutricional foi persistida sem aprovação. A entrega do relatório foi feita pela rota HTTPS. Na rodada de prova direta, a fixture original ainda estava em Pendentes. A confirmação posterior verificou o mesmo SHA-256 em Recebidos. O navegador administrativo apresentou indisponibilidade, e os conectores disponíveis não executam Apps Script nem mostram suas autorizações. A etapa pelo Apps Script e a exibição visual foram confirmadas posteriormente pelo proprietário.
 
-## Fechamento remoto pelo proprietário
+## Roteiro usado no fechamento remoto pelo proprietário
 
 1. No projeto Apps Script já autorizado, confirme que `ATHLOS_REPORTS_RECEIVER` aponta para `https://athlos-46di72g7h-brunodjesusferreira12-oss-projects.vercel.app/api/integrations/reports`. Preserve o token, o bypass e as pastas já configurados.
 2. Execute `syncAthlosReports`. O receptor deve devolver `f8912697-8d3a-4283-be32-ed5f5c07427c` e arquivar a fixture original em Recebidos. O reenvio por `replayAthlosDailyFixture` deve devolver o mesmo ID. Se houver espera após falha anterior, limpe apenas a propriedade de retry dessa fixture conforme o [roteiro anterior](HOMOLOGACAO-CICLO-03.md#2-preview-apps-script-e-recibo-verificável).

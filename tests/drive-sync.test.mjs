@@ -131,3 +131,29 @@ test('fixture replay requires prior archived receipt and keeps Drive and script 
   assert.throws(()=>scope.replayAthlosDailyFixture(),/recibo original/);
   assert.equal(properties['athlos:REPORTS:'+fixture],'100:'+receiptId);
 });
+
+test('scheduled sync requires explicit global and per-source opt-in',()=>{
+  const enabled=new Set(['ATHLOS_HEALTH_AUTO_ENABLED']);
+  const calls=[];
+  const scope={PropertiesService:{getScriptProperties:()=>({getProperty:key=>enabled.has(key)?'true':null})}};
+  runInNewContext(source,scope);
+  scope.syncAthlosHealth=()=>calls.push('health');
+  scope.syncAthlosReports=()=>calls.push('reports');
+  scope.syncAthlosScheduled();
+  assert.deepEqual(calls,[]);
+  enabled.add('ATHLOS_AUTOMATIC_SYNC_ENABLED');
+  scope.syncAthlosScheduled();
+  assert.deepEqual(calls,['health']);
+});
+
+test('scheduled sync continues independent sources and reports the failed source',()=>{
+  const scope={PropertiesService:{getScriptProperties:()=>({getProperty:()=> 'true'})}};
+  const calls=[];
+  runInNewContext(source,scope);
+  scope.syncAthlosReports=()=>{throw new Error('private detail');};
+  scope.syncAthlosHealth=()=>calls.push('health');
+  scope.syncAthlosHypertro=()=>calls.push('hypertro');
+  scope.syncAthlosNutrition=()=>calls.push('nutrition');
+  assert.throws(()=>scope.syncAthlosScheduled(),/^Error: ATHLOS: sincronização pendente em REPORTS$/);
+  assert.deepEqual(calls,['health','hypertro','nutrition']);
+});

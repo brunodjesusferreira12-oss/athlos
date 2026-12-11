@@ -8,7 +8,10 @@ export const metadata:Metadata = {
   manifest:'/manifest.webmanifest',
   robots:{index:false,follow:false},
   appleWebApp:{capable:true,statusBarStyle:'black-translucent',title:'ATHLOS'},
-  icons:{apple:[{url:'/athlos-180.png',sizes:'180x180',type:'image/png'}]},
+  icons:{
+    icon:[{url:'/athlos-32.png',sizes:'32x32',type:'image/png'}],
+    apple:[{url:'/athlos-home.png',sizes:'180x180',type:'image/png'}],
+  },
 };
 
 export const viewport:Viewport = {width:'device-width',initialScale:1,themeColor:'#101820'};

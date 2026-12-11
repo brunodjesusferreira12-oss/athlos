@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useState} from 'react';
+import {cancelDeviceSubscription,saveDeviceSubscription} from '../../src/domain/push-lifecycle.mjs';
 import {removePushSubscription,sendPushTest,setPushSubscription} from './push-actions';
 
 export function PushSettings({publicKey}:{publicKey:string|null}) {
@@ -28,22 +29,13 @@ export function PushSettings({publicKey}:{publicKey:string|null}) {
           setStatus('O navegador não concedeu permissão de notificação.');
           return;
         }
-        const subscription = existing ?? await registration.pushManager.subscribe({
-          userVisibleOnly:true,applicationServerKey:publicKey,
-        });
-        const {p256dh,auth} = subscription.toJSON().keys ?? {};
-        if (!p256dh || !auth || !await setPushSubscription({endpoint:subscription.endpoint,p256dh,auth})) {
-          if (!existing) await subscription.unsubscribe();
-          throw new Error();
-        }
-        setEndpoint(subscription.endpoint);
+        setEndpoint(await saveDeviceSubscription(registration.pushManager,publicKey,setPushSubscription));
         setStatus('Notificações habilitadas neste dispositivo.');
       }
       if (kind==='remove' && existing) {
-        if (!await removePushSubscription(existing.endpoint)) throw new Error();
-        await existing.unsubscribe();
+        const browserRemoved = await cancelDeviceSubscription(existing,removePushSubscription);
         setEndpoint('');
-        setStatus('Inscrição cancelada.');
+        setStatus(browserRemoved ? 'Inscrição cancelada.' : 'Envio desativado no ATHLOS. O navegador ainda mantém a inscrição local.');
       }
       if (kind==='test' && existing) {
         setStatus(await sendPushTest(existing.endpoint)?'Notificação aceita pelo serviço de envio.':'Não foi possível enviar a notificação.');
