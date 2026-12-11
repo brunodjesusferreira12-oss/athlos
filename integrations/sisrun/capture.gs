@@ -70,8 +70,8 @@ function captureSisrun() {
   if(!lock.tryLock(1000)) return;
   try {
     // Freeze the search interval during a multi-run scan and advance only after the last page.
-    const cursor=JSON.parse(store.getProperty('SISRUN_SCAN')||'null')||
-      {start:Math.floor(cutoff/1000),end:Math.floor(Date.now()/1000),token:null};
+    const prior=JSON.parse(store.getProperty('SISRUN_SCAN')||'null');
+    const cursor=prior?.token?prior:{start:prior?.start??Math.floor(cutoff/1000),end:Math.floor(Date.now()/1000),token:null};
     const query=SISRUN_QUERY+' after:'+(cursor.start-1)+' before:'+(cursor.end+1);
     const result=Gmail.Users.Messages.list('me',{q:query,maxResults:15,pageToken:cursor.token||undefined});
     for(const entry of result.messages||[]){
@@ -79,11 +79,13 @@ function captureSisrun() {
       const headers=Object.fromEntries(message.payload.headers.map(header=>[header.name.toLowerCase(),header.value.trim()]));
       const from=(headers.from?.match(/<([^<>]+)>$/)?.[1]||headers.from||'').toLowerCase();
       const when=Number(message.internalDate);
-      if(from!==SISRUN_SENDER||headers.subject!=='Planilha de Treinos'||when<cutoff||when<cursor.start*1000) continue;
+      const authentication=message.payload.headers.find(header=>header.name.toLowerCase()==='authentication-results'&&/^mx\.google\.com\s*;/i.test(header.value));
+      const aligned=authentication&&/\bdmarc=pass(?:\s+\([^)]*\))?\s+header\.from=sisrun\.com\.br\b/i.test(authentication.value);
+      if(from!==SISRUN_SENDER||!aligned||headers.subject!=='Planilha de Treinos'||when<cutoff||when<cursor.start*1000) continue;
       for(const part of sisrunPdfParts(message.payload)) sisrunSave(message,part,props);
     }
     store.setProperty('SISRUN_SCAN',JSON.stringify(result.nextPageToken?{...cursor,token:result.nextPageToken}:
-      {start:Math.max(Math.floor(cutoff/1000),cursor.end-60),end:Math.floor(Date.now()/1000),token:null}));
+      {start:Math.max(Math.floor(cutoff/1000),cursor.end-60),token:null}));
   } finally { lock.releaseLock(); }
 }
 
