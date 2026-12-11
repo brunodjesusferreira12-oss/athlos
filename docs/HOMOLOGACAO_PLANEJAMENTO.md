@@ -18,7 +18,7 @@ Para interromper o processamento, desative as duas flags do Apps Script e as fla
 ## Evidências desta rodada
 
 - [Preview protegido](https://athlos-ojlrtmoce-brunodjesusferreira12-oss-projects.vercel.app/login) em READY no deploy `dpl_B2aQkMrvodMJXKWerDMG8pGbFMng`. O acesso anônimo redirecionou para autenticação. O acesso autorizado confirmou o login HTTP 200. O deploy usa o commit de aplicação `e284984`.
-- Node.js 22 com regressão automatizada, oito suítes SQL, TypeScript e build. A auditoria npm reportou zero vulnerabilidades.
+- Node.js 22 com 48 testes automatizados, oito suítes SQL, TypeScript e build. A auditoria npm reportou zero vulnerabilidades.
 - O ensaio com Next.js, GoTrue, PostgREST e Postgres locais confirmou PDF válido, autorização inválida, checksum incorreto, reenvio com o mesmo recibo, PDF ilegível em revisão, recebimento complementar e conflito de revisão. A captura Apps Script também foi exercitada com serviços simulados, incluindo replay, falha HTTP e arquivamento condicionado ao checksum.
 - Chromium verificou a navegação até Minha Semana, a estrutura com repetições, a ficha complementar, a persistência da situação e a exportação autenticada. A tela foi verificada de 320 px a desktop. [iPhone emulado](planejamento/minha-semana-iphone.jpg) e [desktop](planejamento/minha-semana-desktop.jpg).
 - Os dois PDFs privados mencionados pelo proprietário não estavam acessíveis no workspace desta rodada. A avaliação do formato usa exclusivamente a fixture sintética. O caminho Gmail e Drive aguarda homologação com os anexos autorizados e o Apps Script real.
