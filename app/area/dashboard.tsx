@@ -8,13 +8,14 @@ const principal = [
   ['body','Medidas','measure'],['more','Mais','more'],
 ] as const;
 const additional = [
-  ['sports','Desempenho','sport'],['recovery','Recuperação','heart'],['nutrition','Nutrição','nutrition'],
+  ['week','Minha Semana','calendar'],['sports','Desempenho','sport'],['recovery','Recuperação','heart'],['nutrition','Nutrição','nutrition'],
   ['calendar','Calendário e metas','calendar'],['sync','Sincronização','sync'],['settings','Configurações','settings'],
 ] as const;
 const tabs=[...principal,...additional] as const;
 type Tab=typeof tabs[number][0];
 type Views=Record<Exclude<Tab,'more'>,ReactNode>;
 const descriptions:Partial<Record<Tab,string>> = {
+  week:'Prescrições, atividades e revisões do seu planejamento semanal.',
   evolution:'Compare os dados que você registrou ao longo do tempo.',
   sports:'Acompanhe suas sessões e compare períodos.',
   recovery:'Sono, sinais cardíacos e registros de recuperação.',

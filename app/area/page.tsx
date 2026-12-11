@@ -1,3 +1,4 @@
+import {MyWeek,WeekTeaser,type Week,type Update,type PlanningRow,type DocumentState} from './my-week';
 import {Overview} from './overview';
 import {Evolution} from './evolution';
 import {PushSettings} from './push';
@@ -18,7 +19,7 @@ export const dynamic = 'force-dynamic';
 export default async function PrivateArea({searchParams}:{searchParams: Promise<{session?: string}>}) {
   const {client,user} = await requireAthlete();
   const {session} = await searchParams;
-  const [profile, weights, history, energy, reports, reads, plans, approvals, events, observations, diary, hrvSamples, receipts] = await Promise.all([
+  const [profile, weights, history, energy, reports, reads, plans, approvals, events, observations, diary, hrvSamples, receipts, weeks, weekUpdates, weekMessages, weekDocuments] = await Promise.all([
     client.from('profiles').select('height_cm,birth_date,equation_sex,timezone').eq('user_id',user.id).maybeSingle<ProfileValues>(),
     client.from('weight_readings').select('id,measured_at,weight_kg').eq('user_id',user.id)
       .eq('source','health_export_kit').order('measured_at',{ascending:false}).limit(100),
@@ -42,6 +43,14 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
       .eq('user_id',user.id).eq('kind','hrv_sample').order('started_at',{ascending:false}).limit(150).returns<SportsRow[]>(),
     client.from('import_receipts').select('source,received_at').eq('user_id',user.id)
       .order('received_at',{ascending:false}).limit(100),
+    client.from('sisrun_weeks').select('id,starts_on,ends_on,revision,sessions').eq('user_id',user.id)
+      .order('starts_on',{ascending:false}).order('revision',{ascending:false}).limit(24).returns<Week[]>(),
+    client.from('weekly_session_updates').select('id,week_id,session_index,state,workout_id,workout_source').eq('user_id',user.id)
+      .order('id',{ascending:false}).limit(250).returns<Update[]>(),
+    client.from('weekly_planning_messages').select('id,week_id,document').eq('user_id',user.id)
+      .order('received_at',{ascending:false}).limit(60).returns<PlanningRow[]>(),
+    client.from('sisrun_documents').select('imported_at,status,reasons,week_id').eq('user_id',user.id)
+      .order('imported_at',{ascending:false}).limit(12).returns<DocumentState[]>(),
   ]);
   let timezone = profile.data?.timezone ?? 'America/Fortaleza';
   try { new Intl.DateTimeFormat('pt-BR',{timeZone:timezone}); } catch { timezone = 'America/Fortaleza'; }
@@ -56,12 +65,18 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
   const unread=reads.error||reports.error?null:(reports.data??[]).filter(report=>!reads.data?.some(row=>row.report_id===report.id)).length;
   const dateLabel=new Intl.DateTimeFormat('pt-BR',{timeZone:timezone,dateStyle:'full'}).format(new Date());
   const upcoming=(events.data??[]).filter(event=>event.event_date>=today&&!event.completed);
+  const latest=weeks.data?.find(week=>week.starts_on<=today&&week.ends_on>=today);
+  const teaser=<WeekTeaser week={latest} today={today}/>;
   const views = {
-    home:<Overview weights={weights.data??[]} energy={energy.data??[]} rows={observations.data??[]} reports={reports.data??[]}
-      events={upcoming} today={today} unread={unread} unavailable={Boolean(weights.error||energy.error||observations.error||reports.error)}/>,
+    week:<MyWeek weeks={weeks.data??[]} updates={weekUpdates.data??[]} messages={weekMessages.data??[]}
+      exceptions={weekDocuments.data?.filter(item=>item.status==='review')??[]} today={today} workouts={observations.data??[]}
+      competitions={events.data?.filter(event=>event.kind==='competition')??[]}
+      unavailable={Boolean(weeks.error||weekUpdates.error||weekMessages.error||weekDocuments.error||observations.error)}/>,
+    home:<div className="module-stack">{teaser}<Overview weights={weights.data??[]} energy={energy.data??[]} rows={observations.data??[]} reports={reports.data??[]}
+      events={upcoming} today={today} unread={unread} unavailable={Boolean(weights.error||energy.error||observations.error||reports.error)}/></div>,
     evolution:<Evolution today={today} weights={weights.data??[]} energy={energy.data??[]} rows={observations.data??[]} history={history.data??[]}
       historical={health} unavailable={Boolean(weights.error||energy.error||observations.error||history.error||observations.data?.length===750)}/>,
-    sports:performance,recovery,nutrition,calendar,
+    sports:performance,recovery,nutrition,calendar:<div className="module-stack">{teaser}{calendar}</div>,
     reports:<Reports reports={reports.data??[]} read={reads.data?.map(row=>row.report_id)??[]} unavailable={Boolean(reports.error||reads.error)}/>,
     body:<Assessment weights={weights.data??[]} history={history.data??[]} available={!weights.error&&!history.error}/>,
     sync:      <section className="panel">
@@ -74,6 +89,10 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
             }).format(new Date(latest.received_at)) : 'Nenhum recibo no histórico recente'}</dd></div>;
           })}
         </dl>}
+        <div className="sync-row"><strong>SisRUN</strong><span>{weekDocuments.data?.[0]?
+          new Intl.DateTimeFormat('pt-BR',{timeZone:timezone,dateStyle:'short',timeStyle:'short'}).format(new Date(weekDocuments.data[0].imported_at))+
+          (weekDocuments.data[0].status==='review'?' · Revisão necessária':' · Recebido'):'Aguardando importação'}</span></div>
+        {latest&&<p>Semana de {latest.starts_on.split('-').reverse().join('/')} · Revisão {latest.revision}</p>}
         <p>O recibo indica a última entrega confirmada pelo ATHLOS.</p>
         <a href="/area/context" download>Baixar contexto privado para revisar antes do envio ao Drive</a>
       </section>,
