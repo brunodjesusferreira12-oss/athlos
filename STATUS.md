@@ -48,3 +48,10 @@
 - Painéis de desempenho e recuperação com comparação entre janelas, histórico, dados de musculação, calendário e registro voluntário. Inscrição, cancelamento e teste Web Push autenticado implementados. VAPID configurado somente no Preview da branch.
 - Fila própria criada no Drive com acesso exclusivo do proprietário. Um relatório sintético está em Pendentes. Gatilhos continuam desativados. A entrega real do Apps Script para o Preview depende de configuração protegida e autorização Google.
 - A publicação de Preview mantém Deployment Protection. Pendentes: cadastro público, credenciais de ingestão de Preview, execução do Apps Script e validação em iPhone físico. Ver [runbook](docs/HOMOLOGACAO-CICLO-02.md).
+
+### Evidências finais do Ciclo 02
+
+- Commit funcional `68bb844`. Node.js 22.24.0, `npm ci`, 28 testes Node, auditoria com zero vulnerabilidades reportadas, TypeScript e build aprovados. As seis suítes SQL passaram no Postgres local. A suíte nova também rodou no projeto Supabase ATHLOS após as migrations, em transação revertida.
+- Receptores HTTP testados com Postgres 17, GoTrue e PostgREST reais em ambiente local isolado. Saúde e relatórios passaram por token válido/inválido, checksum incorreto, carga incompleta, falha de persistência sem recibo, reenvio, repetição, conflito e RLS entre dois atletas sintéticos. Hypertro foi persistido pelo receptor local e exibido na área privada.
+- Chromium com viewport de iPhone confirmou acesso anônimo bloqueado, resposta privada `no-store`, login, histórico de corrida, exercício Hypertro, diário de recuperação, relatório, manifesto, service worker sem cache e logout.
+- [Preview protegido](https://athlos-9uo0m11vr-brunodjesusferreira12-oss-projects.vercel.app/login) do commit funcional em READY. O acesso externo recebeu redirecionamento de proteção da Vercel. Uma consulta autorizada pela Vercel a `/area` sem sessão ATHLOS chegou ao login. A configuração de ingestão real no Preview e o fluxo Google Apps Script ainda aguardam credenciais e autorização Google.
