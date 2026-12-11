@@ -1,68 +1,130 @@
 'use client';
 
-import {useActionState,useState} from 'react';
+import {useActionState,useEffect,useRef,useState} from 'react';
 import type {ChatGPTReport} from '../../src/domain/report-import.mjs';
-import {EmptyState,Icon,SectionHeader,StatusIndicator,fullDate} from '../ui/premium';
+import {EmptyState,Icon,StatusIndicator,fullDate} from '../ui/premium';
 import {markReportRead} from './report-actions';
 
 type Kind = ChatGPTReport['kind'];
+type ReportSections = Partial<Record<'executive_summary'|'highlights'|'training'|'recovery',string>>;
 export type Report = Pick<ChatGPTReport,'kind'|'period_start'|'period_end'|'revision'|'title'|'body'|'indicators'|'provenance'> & {
-  id:string; generated_at:string; details:Partial<Pick<ChatGPTReport,'recommendations'|'gaps'>>;
+  id:string; external_id:string|null; generated_at:string;
+  details:Partial<Pick<ChatGPTReport,'recommendations'|'gaps'>> & {sections?:ReportSections};
 };
 const filters = [['all','Todos'],['daily','Diários'],['weekly','Semanais'],['monthly','Mensais']] as const;
-const kinds = {daily:'Diário',weekly:'Semanal',monthly:'Mensal'};
+const kinds = {
+  daily:{label:'Diário',icon:'sport'},
+  weekly:{label:'Semanal',icon:'trend'},
+  monthly:{label:'Mensal',icon:'calendar'},
+} as const;
+const sectionLabels = [
+  ['executive_summary','Resumo executivo'],['highlights','Principais destaques'],
+  ['training','Análise do treinamento'],['recovery','Análise da recuperação'],
+] as const;
 
-function ReadButton({id}:{id:string}) {
+function ReadButton({id,read}:{id:string;read:boolean}) {
   const [message,action,pending] = useActionState(markReportRead,'');
   return <form action={action}>
     <input type="hidden" name="report_id" value={id} />
-    <button className="secondary" disabled={pending}>Marcar como lido</button>
+    {!read&&<button className="secondary" disabled={pending}>Marcar como lido</button>}
     {message && <p role="status">{message}</p>}
   </form>;
 }
 
-function ReportCard({report,read}:{report:Report;read:boolean}) {
-  const preview=report.body.trim().replace(/\s+/g,' ');
-  return <details className="panel report inbox-card">
-    <summary>
-      <span className="icon-tile"><Icon name="report" size={19}/></span>
-      <span className="report-meta"><strong>{report.title}</strong><small>{kinds[report.kind]} · {fullDate(report.generated_at)} · Revisão {report.revision}</small><span className="report-preview">{preview.slice(0,185)}{preview.length>185?'…':''}</span></span>
-      <StatusIndicator tone={read?'neutral':'lime'}>{read?'Lido':'Novo'}</StatusIndicator>
-    </summary>
-    <div className="report-content">
-      <p><small>Período {fullDate(report.period_start)} a {fullDate(report.period_end)}</small></p>
-      <section><h3>Análise recebida</h3><p className="report-body">{report.body}</p></section>
-      {Object.keys(report.indicators).length>0&&<section><h3>Indicadores</h3><dl className="report-indicators">
-        {Object.entries(report.indicators).map(([key,indicator])=><div className="result" key={key}>
-          <dt>{key.replaceAll('_',' ')}</dt>
-          <dd>{typeof indicator?.value==='number'?indicator.value.toLocaleString('pt-BR')+' '+indicator.unit:'—'}</dd>
-        </div>)}
-      </dl></section>}
-      <ReportList title="Recomendações" items={report.details.recommendations}/>
-      <ReportList title="Lacunas" items={report.details.gaps}/>
-      <ReportList title="Fontes e proveniência" items={report.provenance.map(item=>item.source+' · '+item.scope)}/>
-      {!read&&<ReadButton id={report.id}/>}
-    </div>
-  </details>;
+function Period({report}:{report:Report}) {
+  return <span>{fullDate(report.period_start)}{report.period_start!==report.period_end&&' – '+fullDate(report.period_end)}</span>;
 }
 
-export function Reports({reports,read,unavailable}:{reports:Report[];read:string[];unavailable:boolean}) {
-  const [filter,setFilter]=useState<'all'|Kind>('all');
-  const selected=reports.filter(report=>filter==='all'||report.kind===filter);
-  return <div className="module-stack">
-    <section>
-      <SectionHeader title="Caixa de entrada"/>
-      <div className="segmented" role="group" aria-label="Tipo de relatório">
-        {filters.map(([kind,label])=><button key={kind} aria-pressed={filter===kind} onClick={()=>setFilter(kind)}>{label}</button>)}
-      </div>
-    </section>
-    {unavailable&&<p role="alert">Os relatórios ou as confirmações de leitura estão temporariamente indisponíveis.</p>}
-    {!selected.length&&!unavailable&&<section className="panel"><EmptyState title="Nenhum relatório nesta categoria" description="As análises recebidas serão exibidas aqui."/></section>}
-    {selected.map(report=><ReportCard key={report.id} report={report} read={read.includes(report.id)}/>)}
-  </div>;
+function Indicators({report,limit}:{report:Report;limit?:number}) {
+  const entries=Object.entries(report.indicators);
+  if (!entries.length) return null;
+  return <section className="insight-indicators">
+    <h3>Indicadores do período</h3>
+    <small><Period report={report}/></small>
+    <dl>{entries.slice(0,limit).map(([key,item])=><div key={key}>
+      <dt>{key.replaceAll('_',' ')}</dt>
+      <dd>{typeof item?.value==='number'?<>{item.value.toLocaleString('pt-BR')} <small>{item.unit}</small></>:'Indisponível'}</dd>
+    </div>)}</dl>
+  </section>;
+}
+
+function ReadState({read}:{read:boolean}) {
+  return <StatusIndicator tone={read?'neutral':'lime'}>{read?'Lido':'Não lido'}</StatusIndicator>;
 }
 
 function ReportList({title,items}:{title:string;items?:string[]}) {
   if (!items?.length) return null;
-  return <section><h3>{title}</h3><ul>{items.map((item,index)=><li key={index}>{item}</li>)}</ul></section>;
+  return <section className="panel insight-text"><h3>{title}</h3><ul>{items.map((item,index)=><li key={index}>{item}</li>)}</ul></section>;
+}
+
+function ReportDetail({report,revisions,read,open,back}:{report:Report;revisions:Report[];read:string[];open:(id:string)=>void;back:()=>void}) {
+  return <article className="module-stack insight-reader" aria-labelledby="report-title">
+    <button className="secondary insight-back" onClick={back}>Voltar aos relatórios</button>
+    <section className="panel insight-feature" data-kind={report.kind}>
+      <div className="insight-top"><span>Relatório {kinds[report.kind].label.toLowerCase()}</span><ReadState read={read.includes(report.id)}/></div>
+      <h2 id="report-title" tabIndex={-1}>{report.title}</h2>
+      <small><Period report={report}/> · Revisão {report.revision} · Emitido em {fullDate(report.generated_at)}</small>
+      <Indicators report={report}/>
+      <ReadButton key={report.id} id={report.id} read={read.includes(report.id)}/>
+    </section>
+    {sectionLabels.map(([key,label])=>{
+      const value=report.details.sections?.[key];
+      return typeof value==='string'&&value.trim()&&<section className="panel insight-text" key={key}><h3>{label}</h3><p className="report-body">{value}</p></section>;
+    })}
+    <section className="panel insight-text"><h3>Relatório completo</h3><p className="report-body">{report.body}</p></section>
+    <ReportList title="Recomendações" items={report.details.recommendations}/>
+    <ReportList title="Lacunas" items={report.details.gaps}/>
+    <ReportList title="Fontes e proveniência" items={report.provenance.map(item=>item.source+' · '+item.scope)}/>
+    {revisions.length>1&&<section className="panel insight-text"><h3>Histórico de revisões</h3>
+      <ul className="insight-list">{revisions.map(item=><li key={item.id}>
+        {item.id===report.id?<span aria-current="true">Revisão {item.revision} · {fullDate(item.generated_at)} · Em leitura</span>:
+          <button className="secondary" onClick={()=>open(item.id)}>Revisão {item.revision} · {fullDate(item.generated_at)}</button>}
+      </li>)}</ul>
+    </section>}
+  </article>;
+}
+
+export function Reports({reports,read,unavailable}:{reports:Report[];read:string[];unavailable:boolean}) {
+  const [filter,setFilter]=useState<'all'|Kind>('all');
+  const [selectedId,open]=useState<string|null>(null);
+  const root=useRef<HTMLDivElement>(null);
+  const returning=useRef(false);
+  useEffect(()=>{
+    if(selectedId) root.current?.querySelector<HTMLElement>('#report-title')?.focus();
+    else if(returning.current) {
+      root.current?.querySelector<HTMLElement>('.segmented [aria-pressed=true]')?.focus();
+      returning.current=false;
+    }
+  },[selectedId]);
+  const selected=reports.find(report=>report.id===selectedId);
+  const ordered=[...reports].sort((a,b)=>Date.parse(b.generated_at)-Date.parse(a.generated_at)||b.revision-a.revision);
+  const matching=ordered.filter(report=>filter==='all'||report.kind===filter);
+  const [latest,...history]=matching;
+  if(selected) {
+    const revisions=selected.external_id?ordered.filter(report=>report.external_id===selected.external_id).sort((a,b)=>b.revision-a.revision):[selected];
+    return <div ref={root}><ReportDetail report={selected} revisions={revisions} read={read} open={open} back={()=>{returning.current=true;open(null)}}/></div>;
+  }
+  return <div ref={root} className="module-stack focus-module">
+    <div className="segmented" role="group" aria-label="Tipo de relatório">
+      {filters.map(([kind,label])=><button key={kind} aria-pressed={filter===kind} onClick={()=>setFilter(kind)}>{label}</button>)}
+    </div>
+    {unavailable&&<p role="alert">Os relatórios ou as confirmações de leitura estão temporariamente indisponíveis.</p>}
+    {!latest&&!unavailable&&<section className="panel"><EmptyState title="Nenhum relatório nesta categoria" description="As análises recebidas serão exibidas aqui."/></section>}
+    {latest&&<section className="panel insight-feature" data-kind={latest.kind}>
+      <div className="insight-top"><span><Icon name={kinds[latest.kind].icon} size={18}/> Análise mais recente</span><ReadState read={read.includes(latest.id)}/></div>
+      <h2>{latest.title}</h2>
+      <small>{kinds[latest.kind].label} · <Period report={latest}/> · Revisão {latest.revision}</small>
+      <p className="insight-excerpt">{latest.details.sections?.executive_summary || latest.body}</p>
+      <Indicators report={latest} limit={4}/>
+      <button className="primary" onClick={()=>open(latest.id)}>Ler análise completa <Icon name="arrow" size={17}/></button>
+    </section>}
+    {!!history.length&&<section className="module-stack"><h2>Histórico</h2>
+      {history.map(report=><button className="panel insight-row" data-kind={report.kind} key={report.id} onClick={()=>open(report.id)}>
+        <span className="icon-tile"><Icon name={kinds[report.kind].icon} size={19}/></span>
+        <span className="report-meta"><strong>{report.title}</strong><small>{kinds[report.kind].label} · {fullDate(report.generated_at)} · Revisão {report.revision}</small></span>
+        <ReadState read={read.includes(report.id)}/>
+        <Icon name="chevron" size={16}/>
+      </button>)}
+    </section>}
+  </div>;
 }

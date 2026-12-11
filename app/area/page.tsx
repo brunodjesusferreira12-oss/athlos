@@ -26,7 +26,7 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
       .eq('user_id',user.id).order('measured_at',{ascending:false}).limit(100).returns<Evaluation[]>(),
     client.from('daily_energy').select('local_date,timezone,active_kcal,resting_kcal,coverage,exported_at')
       .eq('user_id',user.id).order('local_date',{ascending:false}).limit(90).returns<DailyEnergy[]>(),
-    client.from('reports').select('id,kind,period_start,period_end,revision,generated_at,title,body,indicators,provenance,details')
+    client.from('reports').select('id,external_id,kind,period_start,period_end,revision,generated_at,title,body,indicators,provenance,details')
       .eq('user_id',user.id).order('period_end',{ascending:false}).order('revision',{ascending:false}).limit(30).returns<Report[]>(),
     client.from('report_reads').select('report_id').eq('user_id',user.id),
     client.from('nutrition_plans').select('id,month_start,revision,content').eq('user_id',user.id)

@@ -2,79 +2,10 @@
 
 import {useActionState,useState} from 'react';
 import {EmptyState,Icon,SectionHeader,StatusIndicator,fullDate} from '../ui/premium';
-import {approveNutritionPlan,completeEvent,createEvent,createNutritionPlan} from './planning-actions';
+import {completeEvent,createEvent} from './planning-actions';
 
-export type Plan = {id:string; month_start:string; revision:number; content:{guidelines?:string;strategy?:string;context?:string;goals?:string;hydration?:string;starts_on?:string;ends_on?:string}};
+export {Nutrition,type Plan} from './nutrition';
 export type CalendarEvent = {id:string; event_date:string; title:string; objective:string|null; completed:boolean; result:string|null; kind:string};
-
-function Approval({id}:{id:string}) {
-  const [message,action,pending] = useActionState(approveNutritionPlan,'');
-  return <form action={action}>
-    <input type="hidden" name="plan_id" value={id} />
-    <p><label><input className="check" type="checkbox" name="confirm" value="yes" required /> Aprovo esta revisão para o mês indicado.</label></p>
-    <button className="secondary" disabled={pending}>Confirmar aprovação</button>
-    {message && <p role="status">{message}</p>}
-  </form>;
-}
-
-export function Nutrition({plans,approved,today,unavailable}:{
-  plans:Plan[];approved:{plan_id:string;approved_at:string}[];today:string;unavailable:boolean;
-}) {
-  const [message,action,pending] = useActionState(createNutritionPlan,'');
-  const month = today.slice(0,7);
-  const [view,setView]=useState<'all'|'current'|'proposals'|'history'>('all');
-  const approvals = new Map(approved.map(item=>[item.plan_id,item.approved_at]));
-  const active = new Map<string,string>();
-  for (const plan of plans) {
-    const effective = plan.month_start.startsWith(month) && (!plan.content.starts_on || plan.content.starts_on<=today) &&
-      (!plan.content.ends_on || plan.content.ends_on>=today);
-    if (effective && approvals.has(plan.id) && !active.has(plan.month_start)) active.set(plan.month_start,plan.id);
-  }
-  const currentPlan=plans.find(plan=>active.get(plan.month_start)===plan.id);
-  const visible=plans.filter(plan=>view==='all'||(view==='current'&&plan.id===currentPlan?.id)||
-    (view==='proposals'&&!approvals.has(plan.id))||(view==='history'&&approvals.has(plan.id)&&plan.id!==currentPlan?.id));
-  return <div className="module-stack">
-    <section className="panel">
-      <SectionHeader title="Planejamento mensal" description="Orientações aprovadas e propostas de revisão."/>
-      <div className="segmented" role="group" aria-label="Planos nutricionais">
-        {([['all','Todos'],['current','Vigente'],['proposals','Propostas'],['history','Histórico']] as const).map(([key,label])=>
-          <button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
-      </div>
-      {!visible.length&&<EmptyState title="Nenhum plano nesta seleção" icon="nutrition"/>}
-      {visible.map(plan=>{
-        const accepted=approvals.has(plan.id);
-        const current=plan.id===currentPlan?.id;
-        const content=plan.content;
-        return <details className="report plan-card" key={plan.id} open={current||undefined}>
-          <summary><span className="icon-tile"><Icon name="nutrition" size={18}/></span><span className="report-meta">
-            <strong>{plan.month_start.slice(0,7)} · Revisão {plan.revision}</strong>
-            <small>{current?'Vigente':accepted?'Revisão aprovada':'Aguardando aprovação'}</small></span></summary>
-          {content.starts_on&&<p>Vigência {content.starts_on} a {content.ends_on}</p>}
-          {accepted&&<p>Aprovado em {approvals.get(plan.id)?.slice(0,10)}</p>}
-          {([['goals','Objetivos esportivos'],['hydration','Hidratação'],['context','Fundamentação e contexto'],['guidelines','Orientações alimentares'],
-            ['strategy','Estratégias por treinamento']] as const).map(([key,label])=>content[key]&&<div key={key}><h3>{label}</h3><p className="report-body">{content[key]}</p></div>)}
-          {!accepted&&currentPlan&&<details className="report"><summary>Consultar plano vigente para comparar</summary>
-            {currentPlan.content.goals&&<p className="report-body">{currentPlan.content.goals}</p>}
-            {currentPlan.content.guidelines&&<p className="report-body">{currentPlan.content.guidelines}</p>}
-            {currentPlan.content.strategy&&<p className="report-body">{currentPlan.content.strategy}</p>}
-          </details>}
-          {!accepted&&!unavailable&&<Approval id={plan.id}/>}
-        </details>;
-      })}
-    </section>
-    <details className="panel report"><summary>Nova revisão nutricional</summary>
-      <p>Registre o planejamento discutido com o ChatGPT, com contexto dos períodos anteriores e das próximas atividades.</p>
-      {unavailable ? <p role="alert">O planejamento está temporariamente indisponível.</p> : <form action={action}>
-        <label className="field">Mês<input name="month" type="month" defaultValue={month} required /></label>
-        <label className="field">Contexto e comparação com períodos anteriores<textarea name="context" maxLength={6000} /></label>
-        <label className="field">Orientações alimentares<textarea name="guidelines" maxLength={6000} required /></label>
-        <label className="field">Estratégias por tipo de treinamento<textarea name="strategy" maxLength={6000} required /></label>
-        <button className="primary" disabled={pending}>Salvar para aprovação</button>
-        {message && <p role="status">{message}</p>}
-      </form>}
-    </details>
-  </div>;
-}
 
 const kinds = {activity:'Atividade',competition:'Competição',assessment:'Avaliação antropométrica',goal:'Meta esportiva',nutrition:'Revisão nutricional'};
 
