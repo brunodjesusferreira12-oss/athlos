@@ -105,3 +105,7 @@
 - Escopo visual isolado da preparação operacional. Documentação em [REDESIGN_ATHLOS.md](docs/REDESIGN_ATHLOS.md) e [DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
 - Validação do redesign em Node 22 com 42 testes, sete suítes SQL, TypeScript, build e auditoria sem vulnerabilidades reportadas. Chromium verificou 88 combinações de largura e tela com dados sintéticos e executou os fluxos de login, sessão, leitura de relatório, registro de avaliação e diário.
 - [Galeria com 34 capturas](docs/redesign/GALERIA.md) e [resultado de aceite](docs/REDESIGN_ACCEPTANCE.md). [Preview protegido para avaliação](https://athlos-git-feature-pr-264570-brunodjesusferreira12-oss-projects.vercel.app/login). Aceite visual e validação física no iPhone pendentes.
+
+## Candidata visual ATHLOS 1.0
+
+- Dez critérios aprovados pelo proprietário. Relatórios e Nutrição receberam o refinamento solicitado no commit `2e11bf0`. A [galeria comparativa](docs/redesign/refinamento/README.md) e o [aceite visual](docs/REDESIGN_ACCEPTANCE.md#refinamento-para-a-candidata-athlos-10) registram a candidata e os critérios finais.

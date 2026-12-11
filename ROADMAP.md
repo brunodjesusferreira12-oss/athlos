@@ -41,3 +41,5 @@ A integração de dados reais depende da homologação de segurança.
 - Início, performance, recuperação, evolução, medidas, relatórios, nutrição, calendário e configurações reorganizados.
 - Avaliação visual e validação física em iPhone antes de reunir a branch operacional com o redesign. [Critérios](docs/REDESIGN_ACCEPTANCE.md)
 - Evidências entregues na [galeria comparativa](docs/redesign/GALERIA.md). Após aceite visual, repetir o roteiro físico de PWA e Push com a configuração de homologação antes de consolidar as branches.
+
+- Candidata ATHLOS 1.0 preparada em `feature/premium-redesign`. Antes de liberar, obter o aceite de Relatórios e Nutrição e concluir as verificações do [roteiro operacional](docs/PREPARACAO-PRODUCAO.md).
