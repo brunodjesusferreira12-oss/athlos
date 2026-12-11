@@ -29,3 +29,12 @@
 - A área privada exibe histórico de peso e energia, caixa de entrada com revisões e marcação de leitura, planos nutricionais mensais com aprovação explícita e calendário com metas, avaliações, compromissos e resultados.
 - Migrations de ingestão e planejamento aplicadas ao Supabase ATHLOS após testes transacionais sintéticos. O Security Advisor sinalizou proteção de senhas vazadas desativada. Nenhuma configuração paga foi ativada.
 - O Vercel bloqueou o deploy automático inicial por configuração de colaboração. Um Preview manual do primeiro commit chegou a READY. As variáveis publicáveis do Supabase foram configuradas apenas para Preview da branch de desenvolvimento.
+
+## Evidências de homologação
+
+- Checkout limpo de `e60bfb0` com Node.js 22.24.0. `npm ci`, auditoria npm com zero vulnerabilidades, 21 testes Node, TypeScript e build completos.
+- Cinco suítes SQL transacionais cobrindo isolamento, proveniência antropométrica, ingestão de saúde, relatórios e planejamento. Os receptores HTTP passaram testes de autenticação, integridade e recibo com banco simulado; as transações foram exercitadas separadamente no Supabase.
+- Teste Chromium em viewport iPhone 13 com conta sintética. Login, logout, perfil, avaliação, relatório, nutrição, calendário, manifesto e service worker passaram. O cache do service worker permaneceu vazio.
+- Preview manual do commit `e60bfb0` em [Vercel](https://athlos-5c22r44yd-brunodjesusferreira12-oss-projects.vercel.app/login), estado READY. Login HTTP 200 e rota privada sem sessão encaminhada ao login. `main` permanece no commit inicial.
+- Sessão sintética encerrada e conta bloqueada por tempo indeterminado. A confirmação do Supabase para exclusão definitiva expirou, portanto os registros de teste permanecem até a remoção manual.
+- Pendente a validação de instalação e Web Push no iPhone, homologação real de Apps Script e automações, ampliação de métricas e painéis, processamento de exportações do Hypertro e validação científica do YMCA.
