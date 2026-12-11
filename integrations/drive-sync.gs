@@ -181,6 +181,6 @@ function configureAthlosReportPreview() {
     ATHLOS_REPORTS_FOLDER:'1cuNjKls-ofjb7yDx6X4KvI3SagX271Eh',
     ATHLOS_REPORTS_RECEIVED:'1wHcbIaG3mNApNGqjrAzs4YrrF4C6IhqX',
     ATHLOS_REPORTS_FAILURES:'1SuNSDoTVm0k0rAKM0lbNqzVhfaZiYnyA',
-    ATHLOS_REPORTS_RECEIVER:'https://athlos-o3pzn5yft-brunodjesusferreira12-oss-projects.vercel.app/api/integrations/reports',
+    ATHLOS_REPORTS_RECEIVER:'https://athlos-46di72g7h-brunodjesusferreira12-oss-projects.vercel.app/api/integrations/reports',
   },false);
 }

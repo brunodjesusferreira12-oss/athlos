@@ -22,3 +22,8 @@ A integração de dados reais depende da homologação de segurança.
 
 - Preparado no código — contratos ChatGPT, proposta nutricional, exportação privada revisável, simulação em lote, HRV pontual, recebimento de relatório com notificação deduplicada e central de sincronização.
 - Liberação condicionada — desativar cadastro público e anonimato, validar recuperação, credenciais segregadas, recibo remoto Apps Script e teste físico no iPhone. Consulte [homologação operacional](docs/HOMOLOGACAO-CICLO-03.md).
+
+## Aceite operacional
+
+- Confirmado: quatro receptores no Preview protegido, persistência sintética remota, replay sem duplicação, RLS por UID e ensaio local de backup e restauração.
+- Para liberação: fechar o percurso Google Apps Script e a interface, validar PWA e notificações no iPhone, verificar recuperação e política de senha, definir a conta definitiva e confirmar backup gerenciado. Ativar automações e histórico por etapas após o aceite. Consulte [ACEITE-OPERACIONAL.md](docs/ACEITE-OPERACIONAL.md).

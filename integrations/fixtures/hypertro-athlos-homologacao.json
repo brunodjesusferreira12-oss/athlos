@@ -1,0 +1,37 @@
+{
+  "source": "hypertro",
+  "schema_version": "1.0",
+  "status": "completed",
+  "revision": 1,
+  "session_id": "athlos-synthetic-homologation",
+  "date": "2026-01-14",
+  "timezone": "UTC",
+  "started_at": "2026-01-14T09:00:00Z",
+  "ended_at": "2026-01-14T09:30:00Z",
+  "updated_at": "2026-01-14T10:00:00Z",
+  "duration_seconds": 1800,
+  "workout": {
+    "id": "fixture-workout",
+    "name": "Treino sintético de homologação"
+  },
+  "summary": {
+    "recorded_load_volume_kg": 240,
+    "total_sets": 1,
+    "known_volume_sets": 1
+  },
+  "exercises": [
+    {
+      "exercise_id": "fixture-exercise",
+      "occurrence_id": "fixture-occurrence",
+      "name": "Agachamento sintético",
+      "sets": [
+        {
+          "id": "fixture-set",
+          "set_type": "work",
+          "weight_kg": 30,
+          "reps": 8
+        }
+      ]
+    }
+  ]
+}

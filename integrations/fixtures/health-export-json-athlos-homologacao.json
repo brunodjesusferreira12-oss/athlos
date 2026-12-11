@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "app": "Health Export Kit",
+    "schemaVersion": 2,
+    "exportedAt": "2026-01-14T20:00:00Z",
+    "timeZone": "UTC"
+  },
+  "activity": {
+    "daily": [
+      {
+        "date": "2026-01-14",
+        "steps": 123,
+        "distanceKm": 4,
+        "activeEnergyKcal": 350
+      }
+    ],
+    "workouts": [
+      {
+        "type": "Running",
+        "start": "2026-01-14T08:00:00Z",
+        "end": "2026-01-14T08:20:00Z",
+        "durationSec": 1200,
+        "distanceKm": 4
+      }
+    ]
+  }
+}

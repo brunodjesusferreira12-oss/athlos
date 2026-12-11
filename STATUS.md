@@ -78,3 +78,10 @@
 - Novo Preview protegido `athlos-o3pzn5yft-brunodjesusferreira12-oss-projects.vercel.app` com vínculo da conta e token de relatórios restritos à branch. Bypass de automação criado e testado: HTTP 401 sem bypass e HTTP 503 `integration_disabled` com bypass. A chave de servidor do Supabase é a configuração de execução restante nesse receptor.
 - Apps Script tem manifesto, configuração da fila existente, diagnóstico e replay controlado do recibo. A fixture permanece em Pendentes, sem relatórios e recibos remotos. Autorização do Apps Script, prova remota, recuperação e teste físico de iPhone permanecem pendentes.
 - [Evidências e intervenções do proprietário](docs/CONTINUIDADE-HOMOLOGACAO.md).
+
+## Aceite operacional — prova remota parcial
+
+- Preview protegido READY com chave sensível do Supabase e quatro receptores ativos. Apple Saúde, Hypertro, proposta nutricional e relatório diário sintéticos foram validados por POST direto e reenvio idempotente. Os quatro recibos, hashes e o isolamento por UID foram comprovados no Supabase remoto.
+- O relatório original ainda está em Pendentes. A execução do Apps Script, o arquivamento e a confirmação visual pelo proprietário permanecem pendentes. O Preview novo já consta no configurador do Apps Script.
+- Foram executados 7 testes SQL, backup lógico e restauração local de um relatório e recibo sintéticos. As políticas RLS e duas suítes SQL foram verificadas após restaurar.
+- [Evidências, próximos passos e formatos definitivos](docs/ACEITE-OPERACIONAL.md).
