@@ -4,3 +4,7 @@ node_modules/
 !.env.example
 *.log
 coverage/
+
+next-env.d.ts
+*.tsbuildinfo
+supabase/.temp/

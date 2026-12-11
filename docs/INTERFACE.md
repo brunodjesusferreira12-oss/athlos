@@ -1,2 +1,5 @@
-# Interface v0.3
-Protótipo navegável sem persistência e sem dados reais. Calculadora antropométrica usa o motor de domínio existente. Demais módulos exibem estados vazios, sem simular integração. A autenticação, persistência, importação, Web Push, ícones raster e homologação iPhone são etapas pendentes. Não publicar como aplicação de produção com dados pessoais.
+# Interface
+
+A página inicial encaminha para a área privada. O login usa uma conta previamente provisionada no Supabase. A área do atleta exibe perfil, gestão da sessão e avaliações antropométricas com pesagem sincronizada, resultados estimados e histórico. Relatórios, nutrição e painéis sem integração exibem estados vazios.
+
+O manifesto, ícones e service worker formam a base da instalação no iPhone. O service worker não intercepta solicitações ou armazena dados. A inscrição e entrega de Web Push e a instalação em dispositivo físico ainda precisam de homologação.

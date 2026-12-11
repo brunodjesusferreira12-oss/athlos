@@ -1,0 +1,22 @@
+# ATHLOS — Status de desenvolvimento
+
+## Infraestrutura verificada
+
+- GitHub privado com `main` e `feature/private-area` inicialmente no commit `9119f0e3434f7d9f1a98914b69bab4528f095fbd`.
+- Supabase ATHLOS ativo em São Paulo. Nove tabelas iniciais com RLS por proprietário, grants por operação e sem grants de dados ao papel `anon`. Não foram encontrados views públicos ou funções SECURITY DEFINER no esquema público na auditoria inicial.
+- Vercel `athlos` respondeu em `https://athlos-lake.vercel.app`. O projeto informava Node.js 26 no início do ciclo. O projeto de código requer Node.js 22.
+- Google Drive autorizado para ler a pasta existente. Um JSON real foi inspecionado somente pela estrutura, sem copiar dados pessoais para o Git ou banco. Health Export Kit v2 tem `activity.daily/workouts/hourly`, `additional.body.readings.bodyMass` em kg, `additional.heart` e `sleep.sessions/streams`.
+
+## Implementação
+
+- Login por senha em conta Supabase pré-existente, sessão em cookies protegidos, logout, rota privada e perfil individual.
+- Migração de fundação sincronizada com o histórico remoto. Políticas restritivas de conta permanente e proveniência de peso aplicadas ao Supabase ATHLOS.
+- Avaliações antropométricas persistidas com data e offset, protocolo, medidas originais, resultados versionados e histórico comparável por método. YMCA aguarda revisão científica.
+- Manifesto e ícones para instalação, service worker sem cache de dados e mensagem genérica de push. Inscrição, entrega efetiva e instalação em iPhone dependem de implementação ou validação posterior.
+- Planos mensais, calendário, relatórios de automações, painéis esportivos e sincronização contínua seguem no roadmap. Nenhuma automação ou recurso do Hypertro foi alterado.
+
+## Validação do primeiro ciclo
+
+- Teste de navegador Chromium com viewport iPhone 13 e conta sintética no Supabase ATHLOS. Redirecionamento anônimo, no-store, senha incorreta, login, cookies protegidos, recarga, perfil, avaliação com pesagem sincronizada, persistência e logout passaram.
+- Testes SQL transacionais para isolamento de proprietário, grants anônimos, sessões anônimas e proveniência de peso.
+- Node.js 22.24.0. Build e TypeScript passaram. Auditoria npm sem vulnerabilidades após atualizar Next/React e corrigir PostCSS por override versionado.

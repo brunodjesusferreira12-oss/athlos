@@ -2,12 +2,12 @@
 
 **A ciência da evolução.**
 
-Central privada de inteligência esportiva integrada. ATHLOS acompanha; Hypertro executa; ChatGPT analisa e planeja.
+Central privada de inteligência esportiva integrada. ATHLOS acompanha, Hypertro executa e ChatGPT analisa e planeja.
 
-## Escopo
-Peso sincronizado, antropometria, energia, recuperação, relatórios, planejamento nutricional mensal, calendário e notificações próprias. Sem WhatsApp, sem API de IA adicional, sem estimativas de gordura da balança.
+## Desenvolvimento
 
-## Estado
-Fundação em desenvolvimento. Nenhum dado real, credencial ou ambiente de produção configurado.
+Use Node.js 22 e npm. Instale com `npm ci`. Copie `.env.example` para `.env.local` e configure a URL e a chave publicável do Supabase ATHLOS. O login usa contas já provisionadas no Supabase. As credenciais administrativas ficam fora do frontend e do Git.
 
-Consulte `docs/DOCUMENTO_MESTRE.md` e `docs/ARQUITETURA.md`.
+Execute `npm test`, `npm audit`, `npm run build` e `npm run typecheck`. Os testes SQL transacionais em `supabase/tests/` usam dados sintéticos e devem rodar com papel administrativo em um banco com as migrations aplicadas.
+
+Veja [STATUS.md](STATUS.md), [ROADMAP.md](ROADMAP.md) e [docs/DOCUMENTO_MESTRE.md](docs/DOCUMENTO_MESTRE.md).

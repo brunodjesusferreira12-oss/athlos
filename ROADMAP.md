@@ -1,0 +1,13 @@
+# Roadmap
+
+| Etapa | Critério de entrega |
+| --- | --- |
+| Conta privada | Login, logout, sessão, perfil, isolamento entre contas e ambiente de homologação. |
+| Antropometria | Persistência append-only, pesagem rastreável, medidas bilaterais e comparação por equação. YMCA depende de validação científica. |
+| Dados esportivos | Auditoria do Health Export Kit, importação histórica, sincronização segura, recibos persistidos, cobertura e conflitos. Painéis por esporte e recuperação. |
+| Relatórios ChatGPT | Contrato JSON, receptor autenticado, revisões, leitura e verificação da entrega das três automações no Drive. |
+| Nutrição | Plano mensal, revisões, aprovação explícita, estratégias por treino e comparação entre períodos. |
+| Calendário e Hypertro | Compromissos, metas e leitura de exportações já disponíveis do Hypertro. |
+| PWA | Manifesto, ícones e service worker, preferências de Web Push e teste de instalação, sessão e notificações em iPhone. |
+
+A integração de dados reais depende da homologação de segurança.

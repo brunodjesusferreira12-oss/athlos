@@ -1,0 +1,10 @@
+# ATHLOS — A ciência da evolução
+
+- Trabalhe em branch de desenvolvimento. Preserve o projeto Next.js, TypeScript, React, Node.js 22 e npm. Não promova uma homologação para produção automaticamente.
+- Preserve os fluxos existentes do Hypertro e os arquivos do Drive. Não ative automações novas sobre dados reais antes de homologar o isolamento. Não altere automações do ChatGPT existentes até homologar o novo receptor.
+- Não inclua WhatsApp, serviços pagos ou APIs pagas de IA. Aprovação expressa é necessária para custos adicionais.
+- Use apenas o Supabase do ATHLOS. Preserve RLS por proprietário e valide acesso entre duas contas. Use chaves privilegiadas somente no servidor. Preserve o sigilo de dados pessoais, tokens e credenciais no Git, logs, caches e notificações.
+- Use fixtures sintéticas nos testes. Preserve lacunas como valores ausentes. Controle a cobertura de dados e a proveniência. Não some energia de treino em duplicidade.
+- Use exclusivamente peso da balança inteligente nas avaliações. Preserve dados originais, lateralidade, data e protocolo. Versione as equações, apresente métodos separados e mantenha YMCA bloqueado até validar fonte e protocolo. Massa livre de gordura e massa muscular são medidas distintas.
+- A aprovação do plano nutricional é explícita. Não infira balanço calórico preciso sem dados suficientes de ingestão.
+- Versione migrations e o lockfile. Execute npm ci, npm test, npm audit, npm run build e npm run typecheck. Atualize STATUS.md e registre commits descritivos.
