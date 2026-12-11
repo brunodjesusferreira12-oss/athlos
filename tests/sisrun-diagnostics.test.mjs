@@ -60,3 +60,21 @@ test('staging helper rejects bytes outside the versioned synthetic fixture',()=>
   assert.throws(()=>runInContext('stageSisrunSyntheticFixture()',context),/SYNTHETIC_FIXTURE_REQUIRED/);
   assert.equal(files.length,2);
 });
+
+test('Gmail probe checks DMARC and attachment metadata without downloading attachments or advancing capture',()=>{
+  const capture=readFileSync(new URL('../integrations/sisrun/capture.gs',import.meta.url),'utf8');
+  const observed=[];
+  const now=Date.parse('2026-12-11T13:00:00Z');
+  const context=createContext({
+    PropertiesService:{getScriptProperties:()=>({getProperties:()=>({SISRUN_START_AT:'2026-12-11T00:00:00Z'})})},
+    Gmail:{Users:{Messages:{list:()=>({messages:[{id:'one'},{id:'two'}]}),get:(_account,id)=>({internalDate:String(now),payload:{
+      headers:[{name:'From',value:'SisRUN <naoresponda@sisrun.com.br>'},{name:'Subject',value:'Planilha de Treinos'},
+        {name:'Authentication-Results',value:'mx.google.com; dmarc='+ (id==='one'?'pass':'fail')+' header.from=sisrun.com.br'}],
+      parts:[{filename:'documento.pdf',mimeType:'application/pdf',body:{attachmentId:'syntheticAttachment'}}],
+    }})}}},
+    console:{log:value=>observed.push(JSON.parse(value))},
+  });
+  runInContext(capture+code,context);
+  runInContext('probeSisrunGmailEnvelope()',context);
+  assert.deepEqual(observed,[{checked:2,senderMatches:2,subjectMatches:2,alignedDmarc:1,eligiblePdfMessages:1}]);
+});

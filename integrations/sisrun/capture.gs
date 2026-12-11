@@ -64,6 +64,15 @@ function sisrunArchive(bytes,tracking,properties) {
   }
 }
 
+function sisrunMailEvidence(message) {
+  const raw=message.payload.headers||[];
+  const headers=Object.fromEntries(raw.map(header=>[header.name.toLowerCase(),header.value.trim()]));
+  const from=(headers.from?.match(/<([^<>]+)>$/)?.[1]||headers.from||'').toLowerCase();
+  const authentication=raw.find(header=>header.name.toLowerCase()==='authentication-results'&&/^mx\.google\.com\s*;/i.test(header.value));
+  return {senderMatches:from===SISRUN_SENDER,subjectMatches:headers.subject==='Planilha de Treinos',
+    alignedDmarc:Boolean(authentication&&/\bdmarc=pass(?:\s+\([^)]*\))?\s+header\.from=sisrun\.com\.br\b/i.test(authentication.value))};
+}
+
 function captureSisrun() {
   const store=PropertiesService.getScriptProperties();
   const props=store.getProperties();
@@ -80,12 +89,9 @@ function captureSisrun() {
     const result=Gmail.Users.Messages.list('me',{q:query,maxResults:15,pageToken:cursor.token||undefined});
     for(const entry of result.messages||[]){
       const message=Gmail.Users.Messages.get('me',entry.id,{format:'full'});
-      const headers=Object.fromEntries(message.payload.headers.map(header=>[header.name.toLowerCase(),header.value.trim()]));
-      const from=(headers.from?.match(/<([^<>]+)>$/)?.[1]||headers.from||'').toLowerCase();
+      const {senderMatches,subjectMatches,alignedDmarc}=sisrunMailEvidence(message);
       const when=Number(message.internalDate);
-      const authentication=message.payload.headers.find(header=>header.name.toLowerCase()==='authentication-results'&&/^mx\.google\.com\s*;/i.test(header.value));
-      const aligned=authentication&&/\bdmarc=pass(?:\s+\([^)]*\))?\s+header\.from=sisrun\.com\.br\b/i.test(authentication.value);
-      if(from!==SISRUN_SENDER||!aligned||headers.subject!=='Planilha de Treinos'||when<cutoff||when<cursor.start*1000) continue;
+      if(!senderMatches||!subjectMatches||!alignedDmarc||when<cutoff||when<cursor.start*1000) continue;
       for(const part of sisrunPdfParts(message.payload)) sisrunSave(message,part,props);
     }
     store.setProperty('SISRUN_SCAN',JSON.stringify(result.nextPageToken?{...cursor,token:result.nextPageToken}:

@@ -64,3 +64,24 @@ function stageSisrunSyntheticFixture() {
     return {staged:true};
   } finally {lock.releaseLock();}
 }
+
+function probeSisrunGmailEnvelope() {
+  const props=PropertiesService.getScriptProperties().getProperties();
+  const cutoff=Date.parse(props.SISRUN_START_AT);
+  if(!Number.isFinite(cutoff)) throw Error('SISRUN_CUTOFF_REQUIRED');
+  const query=SISRUN_QUERY+' after:'+Math.floor(cutoff/1000);
+  const messages=Gmail.Users.Messages.list('me',{q:query,maxResults:5}).messages||[];
+  const result={checked:0,senderMatches:0,subjectMatches:0,alignedDmarc:0,eligiblePdfMessages:0};
+  for(const item of messages){
+    const message=Gmail.Users.Messages.get('me',item.id,{format:'full'});
+    if(Number(message.internalDate)<cutoff) continue;
+    result.checked++;
+    const evidence=sisrunMailEvidence(message);
+    for(const key of Object.keys(evidence)) if(evidence[key]) result[key]++;
+    if(evidence.senderMatches&&evidence.subjectMatches&&evidence.alignedDmarc&&sisrunPdfParts(message.payload).length){
+      result.eligiblePdfMessages++;
+    }
+  }
+  console.log(JSON.stringify(result));
+  return result;
+}
