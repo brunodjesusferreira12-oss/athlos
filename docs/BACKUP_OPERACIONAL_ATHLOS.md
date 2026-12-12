@@ -28,3 +28,9 @@ Se a conta Free não oferecer exportação integral e nenhum executor existente 
 ## Janela de migrations após a recuperação
 
 Prepare a janela assim que o backup definitivo passar. Registre o inventário, SHA do ciphertext, resultado da restauração e cenário de reversão. Solicite aprovação específica para aplicar no ATHLOS apenas `20261211220000`, `20261211220100` e `20261211220200`, nessa ordem. Depois, a publicação começa com os dois novos receptores fechados. A prova HTTPS sintética e a primeira semana assistida vêm em janelas posteriores. A homologação Hypertro segue separada. [Plano progressivo](IMPLANTACAO_PROGRESSIVA.md)
+
+## Conferência após a configuração dos canais
+
+A verificação atual do Codex encontrou o executor em execução, sem secrets ou variáveis de runtime vinculados. O único passo de credencial que precisa do proprietário agora é disponibilizar a referência do cofre para a sessão, ou disponibilizar o ciphertext de um dump integral já obtido por meio autorizado. A prova sintética aprovada não foi repetida.
+
+Para a janela de migrations, deixar pré-selecionados os três arquivos versionados, a conferência de inventário e versões em leitura, os receptores inicialmente desligados e a revisão dos resultados após cada aplicação. A autorização de DDL será solicitada somente depois da restauração comprovada do backup definitivo. [Configuração dos canais já conferida](INTEROPERABILIDADE_DRIVE.md#configuração-real-dos-quatro-canais).
