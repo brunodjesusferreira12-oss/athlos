@@ -44,10 +44,26 @@ function sisrunPdfParts(part) {
 }
 
 function sisrunAttachmentBytes(message,part) {
-  if(!part.body.size||part.body.size>2*1024*1024) return null;
+  const size=part.body.size;
+  if(!Number.isInteger(size)||size<5||size>2*1024*1024) return null;
   const content=Gmail.Users.Messages.Attachments.get('me',message.id,part.body.attachmentId);
-  const bytes=Utilities.base64DecodeWebSafe(content.data);
-  return bytes.length===part.body.size&&String.fromCharCode(...bytes.slice(0,5))==='%PDF-'?bytes:null;
+  if(content.size!=null&&content.size!==size) return null;
+  let data=content.data;
+  if(typeof data==='string'){
+    if(data.length>4*Math.ceil(size/3)||!/^[A-Za-z0-9_+/-]+={0,2}$/.test(data)) return null;
+    const raw=data.replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_');
+    const padding=(4-raw.length%4)%4;
+    if(padding===3||data.length-raw.length>padding) return null;
+    try { data=Utilities.base64DecodeWebSafe(raw+'='.repeat(padding)); }
+    catch { return null; }
+  }
+  if(!Array.isArray(data)||data.length!==size) return null;
+  const bytes=[];
+  for(const byte of data){
+    if(!Number.isInteger(byte)||byte< -128||byte>255) return null;
+    bytes.push(byte>127?byte-256:byte);
+  }
+  return String.fromCharCode(...bytes.slice(0,5))==='%PDF-'?bytes:null;
 }
 
 function sisrunSave(message,part,properties) {

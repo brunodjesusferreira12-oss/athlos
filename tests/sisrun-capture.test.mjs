@@ -91,3 +91,31 @@ test('PDF part detection requires the original attachment name and ID for both o
   ]}).map(part=>part.body.attachmentId).join(',')`,context);
   assert.equal(parts,'pdf,generic');
 });
+
+test('SisRUN attachment accepts signed, unsigned and Base64URL bytes with identical binary output',()=>{
+  const expected=[37,80,68,70,45,-1,-128,22];
+  const ordinary=Buffer.from(expected).toString('base64').replace(/=+$/,'');
+  let response;
+  const decoded=[];
+  const context=createContext({
+    Gmail:{Users:{Messages:{Attachments:{get:()=>response}}}},
+    Utilities:{base64DecodeWebSafe:value=>{
+      decoded.push(value);
+      return Array.from(Buffer.from(value,'base64url'));
+    }},
+  });
+  runInContext(script,context);
+  const extract=()=>runInContext('sisrunAttachmentBytes({id:"message"},{body:{attachmentId:"attachment",size:8}})',context);
+  for(const data of [expected,Array.from(Buffer.from(expected)),ordinary,Buffer.from(expected).toString('base64url')]){
+    response={size:8,data};
+    assert.deepEqual(Array.from(extract()),expected);
+  }
+  assert.deepEqual(decoded,Array(2).fill(Buffer.from(expected).toString('base64url')+'='));
+  for(const data of [[...expected.slice(0,7),256],[...expected.slice(0,7),-129],[...expected.slice(0,7),1.5],
+    [...expected.slice(0,7),'1'],expected.slice(0,7),[0,...expected.slice(1)],ordinary+'!',ordinary+'==']){
+    response={size:8,data};
+    assert.equal(extract(),null);
+  }
+  response={size:7,data:expected};
+  assert.equal(extract(),null);
+});
