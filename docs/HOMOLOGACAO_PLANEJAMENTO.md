@@ -175,3 +175,7 @@ A função SQL original `receive_chatgpt_prescription_v1` do Hypertro (`23aa1d0`
 ## Interoperabilidade com arquivo permanente
 
 Após o segundo resultado real de inacessibilidade com `drive.file`, ficou preparado um ensaio manual com arquivo sintético criado no Apps Script, revisão encadeada, verificação de mudança concorrente e snapshots independentes. O controle do conector atualizou os bytes mantendo o ID em duas revisões e o Drive confirmou o SHA-256 final. O [roteiro e as funções](INTEROPERABILIDADE_DRIVE.md) incluem o teste real pendente, limites de concorrência, alternativas de autorização e o preflight para HTTPS no notebook Windows.
+
+## Estratégia atualizada para implantação
+
+A configuração do notebook está suspensa. A [proposta de implantação progressiva](IMPLANTACAO_PROGRESSIVA.md) distingue as pendências do ATHLOS, do transporte Drive e do Hypertro, com janela HTTPS sintética, backup e reversão, sujeita à aprovação do proprietário.

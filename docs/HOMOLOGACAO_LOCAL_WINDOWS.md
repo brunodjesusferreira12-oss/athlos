@@ -50,3 +50,7 @@ No Ubuntu, instale **Node.js 22** em paralelo com o Node Windows, pelo gerenciad
 Depois da prova local, avalie **Tailscale Funnel**, condicionado à elegibilidade gratuita da conta, ou **Cloudflare Tunnel** se já houver domínio compatível disponível sem custo adicional. O túnel termina em um gateway local que permite apenas os dois POSTs de ensaio com bytes sintéticos, limite de payload e bearer separado por rota. A autenticação do gateway é obrigatória mesmo quando o hostname tem TLS. Mantenha o banco, a API administrativa e as demais rotas fora do túnel.
 
 Na janela autorizada, valide HTTP 401 sem bearer, HTTP 422 no diagnóstico autenticado e recibo para a fixture allowlisted. Como o probe Apps Script atual aceita o hostname Vercel, será preciso preparar o probe manual para o hostname exato do túnel antes desse teste. Ao terminar, desligue o túnel e revogue os tokens de ensaio. [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) · [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/)
+
+## Situação
+
+Em 12/12/2026, o proprietário suspendeu a preparação do notebook após erro HTTP 403 na instalação do WSL. O plano atualizado reutiliza as provas locais anteriores e prioriza os projetos existentes. [Implantação progressiva](IMPLANTACAO_PROGRESSIVA.md).
