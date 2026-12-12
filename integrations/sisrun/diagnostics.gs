@@ -85,3 +85,77 @@ function probeSisrunGmailEnvelope() {
   console.log(JSON.stringify(result));
   return result;
 }
+
+function probeAthlosDriveFileVisibility() {
+  const id=PropertiesService.getScriptProperties().getProperty('WEEKLY_VISIBILITY_PROBE_FILE_ID')||'';
+  if(!/^[\w-]{10,120}$/.test(id)) throw Error('DRIVE_PROBE_FILE_REQUIRED');
+  const expected='ab3a729b16ffe69c1c1ca9bda30ac21290f58b861b88a35be4346f5b2b4f5794';
+  let result;
+  try {
+    const file=Drive.Files.get(id,{fields:'name,mimeType,sha256Checksum,trashed'});
+    const matches=file.name==='athlos-drive-visibility-probe.json'&&file.mimeType==='application/json'&&
+      !file.trashed&&file.sha256Checksum===expected;
+    result={accessible:true,approvedFixture:matches};
+  } catch {
+    result={accessible:false,approvedFixture:false};
+  }
+  console.log(JSON.stringify(result));
+  return result;
+}
+
+function probeSisrunPreservePdf() {
+  const props=PropertiesService.getScriptProperties().getProperties();
+  const cutoff=Date.parse(props.SISRUN_START_AT);
+  const folder=props.SISRUN_DRIVE_ONLY_PROBE_FOLDER_ID||'';
+  if(['SISRUN_CAPTURE_ENABLED','SISRUN_DELIVERY_ENABLED','WEEKLY_DELIVERY_ENABLED'].some(key=>props[key]==='true')){
+    throw Error('DRIVE_PROBE_REQUIRES_DISABLED_AUTOMATION');
+  }
+  if(!Number.isFinite(cutoff)||!/^[\w-]{10,120}$/.test(folder)||
+     Object.keys(props).some(key=>/^(SISRUN|WEEKLY)_/.test(key)&&key!=='SISRUN_DRIVE_ONLY_PROBE_FOLDER_ID'&&props[key]===folder)){
+    throw Error('DRIVE_PROBE_REQUIRES_DEDICATED_FOLDER');
+  }
+  const target=Drive.Files.get(folder,{fields:'name,mimeType,trashed,shared'});
+  if(target.name!=='ATHLOS — Ensaio de escrita e visibilidade SisRUN'||target.mimeType!==SISRUN_FOLDER_MIME||
+     target.trashed||target.shared!==false) throw Error('DRIVE_PROBE_REQUIRES_PRIVATE_FOLDER');
+  const lock=LockService.getScriptLock();
+  lock.waitLock(1000);
+  try {
+    const query=SISRUN_QUERY+' after:'+(Math.floor(cutoff/1000)-1);
+    const messages=Gmail.Users.Messages.list('me',{q:query,maxResults:5}).messages||[];
+    for(const item of messages){
+      const message=Gmail.Users.Messages.get('me',item.id,{format:'full'});
+      const evidence=sisrunMailEvidence(message);
+      if(Number(message.internalDate)<cutoff||!evidence.senderMatches||!evidence.subjectMatches||!evidence.alignedDmarc) continue;
+      for(const part of sisrunPdfParts(message.payload)){
+        const bytes=sisrunAttachmentBytes(message,part);
+        if(!bytes) continue;
+        const digest=sisrunHash(bytes);
+        const fileName='sisrun-preservation-probe-'+digest+'.pdf';
+        const existing=(Drive.Files.list({q:"trashed=false and '"+folder+"' in parents and name='"+fileName+"'",
+          fields:'files(id,sha256Checksum)',pageSize:2}).files||[])[0];
+        const archived=existing||Drive.Files.create({name:fileName,parents:[folder],mimeType:'application/pdf'},
+          Utilities.newBlob(bytes,'application/pdf','documento.pdf'),{fields:'id,sha256Checksum'});
+        const result={preserved:archived.sha256Checksum===digest,reused:Boolean(existing),deliveryAttempted:false};
+        console.log(JSON.stringify(result));
+        return result;
+      }
+    }
+    const result={preserved:false,reused:false,deliveryAttempted:false};
+    console.log(JSON.stringify(result));
+    return result;
+  } finally {lock.releaseLock();}
+}
+
+function configureSisrunDriveOnlyProbeFolder() {
+  const props=PropertiesService.getScriptProperties();
+  const lock=LockService.getScriptLock();
+  lock.waitLock(1000);
+  try {
+    if(props.getProperty('SISRUN_DRIVE_ONLY_PROBE_FOLDER_ID')) return {configured:true};
+    const folder=Drive.Files.create({name:'ATHLOS — Ensaio de escrita e visibilidade SisRUN',mimeType:SISRUN_FOLDER_MIME});
+    props.setProperty('SISRUN_DRIVE_ONLY_PROBE_FOLDER_ID',folder.id);
+    return {configured:true};
+  } finally {
+    lock.releaseLock();
+  }
+}

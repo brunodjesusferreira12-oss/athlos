@@ -78,3 +78,46 @@ test('Gmail probe checks DMARC and attachment metadata without downloading attac
   runInContext('probeSisrunGmailEnvelope()',context);
   assert.deepEqual(observed,[{checked:2,senderMatches:2,subjectMatches:2,alignedDmarc:1,eligiblePdfMessages:1}]);
 });
+
+test('drive-only preservation verifies the stored digest, deduplicates, and never calls a receiver',()=>{
+  const capture=readFileSync(new URL('../integrations/sisrun/capture.gs',import.meta.url),'utf8');
+  const bytes=Buffer.from('%PDF-1.7 synthetic');
+  const digest=createHash('sha256').update(bytes).digest('hex');
+  const props={SISRUN_START_AT:'2026-12-11T00:00:00Z',SISRUN_DRIVE_ONLY_PROBE_FOLDER_ID:'privateFolder1',
+    WEEKLY_VISIBILITY_PROBE_FILE_ID:'probeFile1234'};
+  const archived=[];
+  const message={id:'syntheticMessage',internalDate:String(Date.parse('2026-12-11T01:00:00Z')),payload:{
+    headers:[{name:'From',value:'SisRUN <naoresponda@sisrun.com.br>'},{name:'Subject',value:'Planilha de Treinos'},
+      {name:'Authentication-Results',value:'mx.google.com; dmarc=pass header.from=sisrun.com.br'}],
+    parts:[{filename:'documento.pdf',mimeType:'application/octet-stream',body:{attachmentId:'syntheticAttachment',size:bytes.length}}],
+  }};
+  const context=createContext({
+    PropertiesService:{getScriptProperties:()=>({getProperties:()=>props,getProperty:key=>props[key]})},
+    LockService:{getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{}})},
+    Gmail:{Users:{Messages:{list:()=>({messages:[{id:message.id}]}),get:()=>message,Attachments:{get:()=>({data:bytes.toString('base64url')})}}}},
+    Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(_algo,data)=>Array.from(createHash('sha256').update(Buffer.from(data)).digest()),
+      base64DecodeWebSafe:value=>Array.from(Buffer.from(value,'base64url')),newBlob:value=>({bytes:value})},
+    Drive:{Files:{
+      get:id=>id===props.WEEKLY_VISIBILITY_PROBE_FILE_ID?{
+        name:'athlos-drive-visibility-probe.json',mimeType:'application/json',
+        sha256Checksum:'ab3a729b16ffe69c1c1ca9bda30ac21290f58b861b88a35be4346f5b2b4f5794',
+      }:{name:'ATHLOS — Ensaio de escrita e visibilidade SisRUN',mimeType:'application/vnd.google-apps.folder',shared:false},
+      list:()=>({files:archived}),
+      create:(metadata,blob)=>{assert.deepEqual(Array.from(metadata.parents),[props.SISRUN_DRIVE_ONLY_PROBE_FOLDER_ID]);
+        assert.deepEqual(Buffer.from(blob.bytes),bytes);
+        const file={id:'archivedPdf',sha256Checksum:digest};archived.push(file);return file;},
+    }},
+    UrlFetchApp:{fetch:()=>{assert.fail('Drive-only probe must never fetch a receiver');}},
+    console:{log:()=>{}},
+  });
+  runInContext(capture+code,context);
+  assert.equal(runInContext('probeAthlosDriveFileVisibility()',context).approvedFixture,true);
+  const first=runInContext('probeSisrunPreservePdf()',context);
+  assert.equal(first.preserved,true);
+  assert.equal(first.deliveryAttempted,false);
+  const repeated=runInContext('probeSisrunPreservePdf()',context);
+  assert.equal(repeated.reused,true);
+  assert.equal(archived.length,1);
+  props.SISRUN_DELIVERY_ENABLED='true';
+  assert.throws(()=>runInContext('probeSisrunPreservePdf()',context),/DRIVE_PROBE_REQUIRES_DISABLED_AUTOMATION/);
+});

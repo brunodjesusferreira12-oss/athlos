@@ -43,11 +43,16 @@ function sisrunPdfParts(part) {
   return matches;
 }
 
-function sisrunSave(message,part,properties) {
-  if(!part.body.size||part.body.size>2*1024*1024) return;
+function sisrunAttachmentBytes(message,part) {
+  if(!part.body.size||part.body.size>2*1024*1024) return null;
   const content=Gmail.Users.Messages.Attachments.get('me',message.id,part.body.attachmentId);
   const bytes=Utilities.base64DecodeWebSafe(content.data);
-  if(bytes.length!==part.body.size||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-') return;
+  return bytes.length===part.body.size&&String.fromCharCode(...bytes.slice(0,5))==='%PDF-'?bytes:null;
+}
+
+function sisrunSave(message,part,properties) {
+  const bytes=sisrunAttachmentBytes(message,part);
+  if(!bytes) return;
   sisrunArchive(bytes,{messageId:message.id,attachmentId:part.body.attachmentId,
     receivedAt:new Date(Number(message.internalDate)).toISOString()},properties);
 }
