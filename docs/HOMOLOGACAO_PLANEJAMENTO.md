@@ -171,3 +171,7 @@ Com `drive.file`, o Google Picker pode conceder acesso a arquivos selecionados e
 Um [contexto semanal v1 sintético](https://drive.google.com/file/d/1FNjtT9tV9LPlxzAc-8v5ohEqA_Vn_9eP/view) foi colocado na mesma pasta e conferido pelo SHA-256. É uma prova preparatória de publicação de uma revisão. A rotina automática só deve ser testada após comprovar a leitura pelo aplicativo consumidor, mantendo revisão humana e exportação autenticada como requisitos para contexto real.
 
 A função SQL original `receive_chatgpt_prescription_v1` do Hypertro (`23aa1d0`) foi executada em PostgreSQL descartável, sem portas abertas. Para a ficha sintética do ATHLOS, devolveu o mesmo recibo no replay, recusou mudança na mesma revisão, deixou uma única entrada pendente e criou zero treinos. A transação foi revertida. Falta a prova do receptor HTTPS do Hypertro em ambiente isolado, sem contato com a operação.
+
+## Interoperabilidade com arquivo permanente
+
+Após o segundo resultado real de inacessibilidade com `drive.file`, ficou preparado um ensaio manual com arquivo sintético criado no Apps Script, revisão encadeada, verificação de mudança concorrente e snapshots independentes. O controle do conector atualizou os bytes mantendo o ID em duas revisões e o Drive confirmou o SHA-256 final. O [roteiro e as funções](INTEROPERABILIDADE_DRIVE.md) incluem o teste real pendente, limites de concorrência, alternativas de autorização e o preflight para HTTPS no notebook Windows.
