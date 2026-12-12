@@ -9,12 +9,12 @@ function configureSisrunFolders() {
   lock.waitLock(1000);
   try {
     const existing=properties.getProperty('SISRUN_ROOT');
-    const root=existing||Drive.Files.create({name:'ATHLOS — SisRUN',mimeType:SISRUN_FOLDER_MIME},{fields:'id'}).id;
+    const root=existing||Drive.Files.create({name:'ATHLOS — SisRUN',mimeType:SISRUN_FOLDER_MIME}).id;
     properties.setProperty('SISRUN_ROOT',root);
     for(const [key,name] of Object.entries(SISRUN_FOLDER_NAMES)){
       const property='SISRUN_'+key;
       if(properties.getProperty(property)) continue;
-      const folder=Drive.Files.create({name,mimeType:SISRUN_FOLDER_MIME,parents:[root]},{fields:'id'});
+      const folder=Drive.Files.create({name,mimeType:SISRUN_FOLDER_MIME,parents:[root]});
       properties.setProperty(property,folder.id);
     }
   } finally { lock.releaseLock(); }
@@ -34,7 +34,9 @@ function sisrunFind(digest,kind) {
 
 function sisrunPdfParts(part) {
   const matches=[];
-  if(part.filename?.toLowerCase()==='documento.pdf'&&part.mimeType?.toLowerCase()==='application/pdf'&&part.body?.attachmentId){
+  const mimeType=part.mimeType?.toLowerCase();
+  if(part.filename?.toLowerCase()==='documento.pdf'&&
+     (mimeType==='application/pdf'||mimeType==='application/octet-stream')&&part.body?.attachmentId){
     matches.push(part);
   }
   for(const child of part.parts||[]) matches.push(...sisrunPdfParts(child));

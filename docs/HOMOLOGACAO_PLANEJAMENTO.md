@@ -101,3 +101,19 @@ Foram observados progressivo, intervalado, longo, rodagem leve, fartlek e prova.
 A próxima etapa é o teste manual em ambiente remoto isolado com fixtures autorizadas, conforme o roteiro anterior. O projeto operacional e os gatilhos continuam fora do ensaio.
 
 Após a adaptação, passaram 59 testes Node, oito suítes SQL, build e TypeScript. A auditoria npm apontou zero vulnerabilidades. O [Preview protegido com o parser tabular](https://athlos-7x8ipqk88-brunodjesusferreira12-oss-projects.vercel.app/login), em `e6ead1f), ficou READY. Verificaram-se HTTP 302 para acesso anônimo e HTTP 200 para o login via acesso autorizado. O diagnóstico Gmail independente foi versionado em `904d63f`. Nenhuma migration remota foi aplicada e nenhum dado real foi persistido.
+
+## Homologação real do Apps Script em 12/12/2026
+
+O proprietário criou, configurou e autorizou o projeto independente **ATHLOS — SisRUN e Planejamento Semanal** na conta Google. Confirmou sucesso de `configureSisrunFolders` e `configureAthlosWeeklyQueue`. O diagnóstico indicou 11 de 11 pastas acessíveis, `cutoffConfigured: true`, `captureEnabled: false`, `deliveryEnabled: false` e `weeklyEnabled: false`.
+
+O diagnóstico Gmail retornou `{"checked":2,"senderMatches":2,"subjectMatches":2,"alignedDmarc":2,"eligiblePdfMessages":2}`. Os anexos reais chegaram como `application/octet-stream`. O código versionado aceita esse MIME e `application/pdf` para `documento.pdf` com `attachmentId`. O fluxo de captura continua exigindo tamanho, assinatura binária `%PDF-`, remetente e DMARC. O SHA-256 continua sendo calculado e conferido na entrega e no recibo.
+
+A revisão da API avançada Drive v3 verificou quatro formas de chamada. Pastas usam `Files.create(metadata)`. PDFs e registros JSON usam `Files.create(metadata, blob, options)`. Alterações de metadados e movimentações usam `Files.update(metadata, id, null, options)`. Leituras usam `Files.get(id, options)` e buscas usam `Files.list(options)`. As regressões locais cobrem as 11 criações sem mídia, nova execução sem duplicação, ambos os MIME e rejeição de remetente, DMARC, tamanho ou assinatura incompatíveis.
+
+### Configuração ainda necessária para o ensaio remoto
+
+A consulta ao conector encontrou o ATHLOS operacional e nenhuma branch de banco desse projeto. O Preview da branch `feature/planejamento-semanal` continua protegido, com configuração própria. O destino de dados do ensaio precisa ser um projeto ATHLOS isolado e sem custo adicional. Não use o ATHLOS operacional nem projetos Hypertro como destino.
+
+1. Identifique o projeto de homologação sem custo adicional e o UID do atleta sintético. Se for necessário criar um projeto, indique a organização Supabase para verificar o custo antes do provisionamento.
+2. Depois da identificação, o executor pode conferir o backup, aplicar as três migrations já ensaiadas, configurar as flags e apontar exclusivamente o Preview da branch para o projeto isolado. Use a referência do projeto, chave pública, chave de servidor e segredos dedicados aos dois receptores no ambiente protegido. Preserve `ATHLOS_REAL_IMPORTS_ENABLED=false` e `ATHLOS_WEEKLY_PUSH_ENABLED=false`.
+3. Sincronize `capture.gs` e `weekly-queue.gs` versionados no projeto autorizado. Preserve as propriedades existentes. Quando o executor informar os endpoints do Preview isolado, configure `SISRUN_RECEIVER`, `WEEKLY_RECEIVER`, os respectivos tokens e, se exigidos pela proteção do Preview, os bypasses. Use o editor de propriedades para os segredos. Execute `probeSisrunReceivers` com as três flags do Apps Script desligadas. Em seguida, siga o roteiro de fixture e confirmação de recibo. A fixture PDF já versionada tem SHA-256 `c9e9efd10238384a62e0e543146c0879b34982d79d7b309b2311e08de02777ea`.

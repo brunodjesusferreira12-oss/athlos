@@ -7,12 +7,12 @@ function configureAthlosWeeklyQueue() {
   try {
     const root=props.getProperty('WEEKLY_ROOT')||Drive.Files.create({
       name:'ATHLOS — Planejamento semanal',mimeType:SISRUN_FOLDER_MIME,
-    },{fields:'id'}).id;
+    }).id;
     props.setProperty('WEEKLY_ROOT',root);
     for(const [key,name] of Object.entries(WEEKLY_QUEUE_FOLDERS)){
       const property='WEEKLY_'+key;
       if(props.getProperty(property)) continue;
-      const created=Drive.Files.create({name,mimeType:SISRUN_FOLDER_MIME,parents:[root]},{fields:'id'});
+      const created=Drive.Files.create({name,mimeType:SISRUN_FOLDER_MIME,parents:[root]});
       props.setProperty(property,created.id);
     }
   } finally { lock.releaseLock(); }

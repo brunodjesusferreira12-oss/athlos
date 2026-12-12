@@ -17,11 +17,12 @@ test('capture preserves originals, validates sender alignment and archives only 
     SISRUN_RECEIVER:'https://example.test/api/integrations/sisrun'});
   const store={getProperties:()=>({...properties}),getProperty:key=>properties[key],setProperty:(key,value)=>{properties[key]=value;}};
   const files=[];
+  let mimeType='application/octet-stream',sender='naoresponda@sisrun.com.br',bytes=pdf,attachmentSize=pdf.length,downloads=0;
   const payload=aligned=>({
     headers:[
-      {name:'From',value:'SisRUN <naoresponda@sisrun.com.br>'},{name:'Subject',value:'Planilha de Treinos'},
+      {name:'From',value:'SisRUN <'+sender+'>'},{name:'Subject',value:'Planilha de Treinos'},
       {name:'Authentication-Results',value:aligned?'mx.google.com; dmarc=pass (p=NONE sp=NONE dis=NONE) header.from=sisrun.com.br':'mx.google.com; dmarc=fail header.from=sisrun.com.br'},
-    ],parts:[{filename:'documento.pdf',mimeType:'application/pdf',body:{size:pdf.length,attachmentId:'attachment1'}}],
+    ],parts:[{filename:'documento.pdf',mimeType,body:{size:attachmentSize,attachmentId:'attachment1'}}],
   });
   let aligned=false,status=503,checksum=digest;
   const context=createContext({
@@ -29,7 +30,7 @@ test('capture preserves originals, validates sender alignment and archives only 
     ScriptApp:{getOAuthToken:()=> 'local-test-token'},
     Gmail:{Users:{Messages:{list:()=>({messages:[{id:'synthetic1'}]}),
       get:()=>({id:'synthetic1',internalDate:String(now),payload:payload(aligned)}),
-      Attachments:{get:()=>({data:pdf.toString('base64url')})}}}},
+      Attachments:{get:()=>{downloads++;return {data:bytes.toString('base64url')};}}}}},
     Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(algo,bytes)=>Array.from(createHash(algo).update(Buffer.from(bytes)).digest()),
       base64DecodeWebSafe:encoded=>Array.from(Buffer.from(encoded,'base64url')),newBlob:(bytes)=>({getBytes:()=>bytes})},
     Drive:{Files:{
@@ -45,10 +46,25 @@ test('capture preserves originals, validates sender alignment and archives only 
   runInContext(script,context);
   runInContext('captureSisrun()',context);
   assert.equal(files.length,0);
+  assert.equal(downloads,0);
   aligned=true;
+  sender='another@example.com';
+  runInContext('captureSisrun()',context);
+  assert.equal(downloads,0);
+  sender='naoresponda@sisrun.com.br';
+  attachmentSize=2*1024*1024+1;
+  runInContext('captureSisrun()',context);
+  assert.equal(downloads,0);
+  attachmentSize=pdf.length;
+  bytes=Buffer.alloc(pdf.length,65);
+  runInContext('captureSisrun()',context);
+  assert.equal(downloads,1);
+  assert.equal(files.length,0);
+  bytes=pdf;
   runInContext('captureSisrun();captureSisrun()',context);
   assert.equal(files.length,2);
   assert.equal(files[0].parents[0],folders.ORIGINALS);
+  assert.equal(files[0].appProperties.athlosHash,digest);
   assert.equal(files[1].parents[0],folders.PENDING);
   runInContext('deliverSisrun()',context);
   assert.equal(files[1].parents[0],folders.PENDING);
@@ -61,4 +77,17 @@ test('capture preserves originals, validates sender alignment and archives only 
   assert.equal(files[1].parents[0],folders.PROCESSED);
   assert.equal(files[0].parents[0],folders.ORIGINALS);
   assert.equal(JSON.parse(files[1].description).receipt.sha256,digest);
+});
+
+test('PDF part detection requires the original attachment name and ID for both observed MIME types',()=>{
+  const context=createContext({});
+  runInContext(script,context);
+  const parts=runInContext(`sisrunPdfParts({parts:[
+    {filename:'documento.pdf',mimeType:'application/pdf',body:{attachmentId:'pdf'}},
+    {filename:'DOCUMENTO.PDF',mimeType:'application/octet-stream',body:{attachmentId:'generic'}},
+    {filename:'other.pdf',mimeType:'application/octet-stream',body:{attachmentId:'wrongName'}},
+    {filename:'documento.pdf',mimeType:'text/plain',body:{attachmentId:'wrongType'}},
+    {filename:'documento.pdf',mimeType:'application/octet-stream',body:{}}
+  ]}).map(part=>part.body.attachmentId).join(',')`,context);
+  assert.equal(parts,'pdf,generic');
 });
