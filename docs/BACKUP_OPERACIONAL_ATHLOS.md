@@ -36,3 +36,7 @@ A verificação atual do Codex encontrou o executor em execução, sem secrets o
 Para a janela de migrations, deixar pré-selecionados os três arquivos versionados, a conferência de inventário e versões em leitura, os receptores inicialmente desligados e a revisão dos resultados após cada aplicação. A autorização de DDL será solicitada somente depois da restauração comprovada do backup definitivo. [Configuração dos canais já conferida](INTEROPERABILIDADE_DRIVE.md#configuração-real-dos-quatro-canais).
 
 O preflight TCP somente leitura não alcançou o host direto na porta 5432 a partir do executor. Para o primeiro vínculo, selecione **Session pooler** em **Connect** no Supabase. A conectividade do pooler ainda precisa ser verificada com o endpoint exato fornecido pelo painel. Não foi tentado login no host direto.
+
+## Evidência complementar do executor e da credencial
+
+A imagem Supabase 17.12 com Vault 0.3.2 foi validada com um backup custom sintético, criptografia assimétrica e restauração isolada. O papel gerenciado `supabase_read_only_user` apresentou cobertura de leitura nos schemas auditados do ATHLOS. Verifique o estado de Database Token Access antes de decidir a credencial da janela. A auditoria também registra a contingência de rotação e a proposta de guarda persistente. [Homologação do backup definitivo](HOMOLOGACAO_BACKUP_DEFINITIVO.md)

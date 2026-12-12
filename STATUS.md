@@ -126,3 +126,8 @@ O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo 
 - Quatro semanas originais SisRUN e um comprovante Gmail conferidos em leitura local. O parser tabular reconheceu 12 treinos prescritos, 12 marcações de musculação, quatro descansos e sete registros sincronizados. Evidências agregadas e fixture de regressão sintética foram versionadas. [Conferência privada](docs/HOMOLOGACAO_PLANEJAMENTO.md#conferência-privada-dos-quatro-pdfs-sisrun-e-do-comprovante-gmail).
 
 - Apps Script independente autorizado pelo proprietário. As 11 pastas e o diagnóstico Gmail com dois anexos elegíveis e DMARC alinhado foram confirmados. As correções na criação de pastas e em `application/octet-stream` agora constam no Git e têm regressão automatizada. O ensaio remoto aguarda a identificação do Supabase isolado e a configuração dos segredos dos receptores.
+
+## Backup definitivo do ATHLOS
+
+- A imagem oficial Supabase 17.12 com Vault 0.3.2 passou na prova sintética complementar de dump custom, criptografia e restauração em rede isolada. O papel `supabase_read_only_user` apresentou leitura de 61 de 61 objetos examinados no projeto, incluindo Auth e sequências.
+- Próxima janela depende do estado de Database Token Access, revogação seletiva e aprovação da guarda persistente do arquivo cifrado. O dump definitivo e sua restauração seguem pendentes. [Evidências e decisão](docs/HOMOLOGACAO_BACKUP_DEFINITIVO.md).
