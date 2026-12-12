@@ -40,3 +40,22 @@ Use contêineres descartáveis e banco sem publicação de portas. Restrinja o g
 ## Revisão 2 no arquivo do Apps Script
 
 Em 12/12/2026, o proprietário confirmou a aceitação e o snapshot da revisão 1. O conector substituiu os bytes pela revisão 2 no mesmo ID. A leitura posterior dos metadados confirmou o ID, a pasta, as permissões e o SHA-256 `f0a36c1e1f7e8167d15ec593397787816f066762832d2a3c8a3961b7fce4998b`. A próxima atualização aguarda `accepted` e `replayed` no Apps Script. [Preparação do notebook Windows](HOMOLOGACAO_LOCAL_WINDOWS.md).
+
+## Aceite definitivo e transporte permanente do planejamento
+
+A revisão 3 retornou `accepted` e `replayed` no Apps Script. O snapshot privado `1RXvuIExL5hT-w_fTjOG2jnFkmtPNHlEc` e o arquivo permanente conservam o SHA-256 `73f69cdbe46369864ee2ac562655bc393f99478ddd01f0df09b28fedeec283f5`. O aceite cobre preservação do ID e das permissões, leitura cruzada, SHA-256, revisões encadeadas, snapshots e replay sob `drive.file`, com um escritor por arquivo e uma revisão por vez.
+
+[weekly-permanent.gs](../integrations/sisrun/weekly-permanent.gs) implementa o transporte na branch de desenvolvimento. No Apps Script autorizado, com as três flags antigas e `ATHLOS_PERMANENT_ENABLED` desligadas, adicionar o arquivo e executar `configureAthlosWeeklyPermanent` para criar os arquivos privados sob a credencial do script. A função informa IDs fixos. A criação é idempotente e não toca as filas anteriores.
+
+| Canal | Finalidade | Escritor da mensagem | Escritor da confirmação |
+| --- | --- | --- | --- |
+| `CONTEXT` | Contexto semanal revisado | Apps Script | ChatGPT |
+| `PLAN` | Plano semanal | ChatGPT | Apps Script |
+| `EXCEPTION` | Exceção de planejamento | ChatGPT | Apps Script |
+| `DISTRIBUTION` | Recibo de distribuição | ChatGPT | Apps Script |
+
+O envelope de mensagem inclui `schema_version=1`, `lane`, `writer`, `revision`, `previous_sha256` e `payload`. O limite do payload é 256 KiB e ele representa o texto JSON original. A revisão 1 usa `previous_sha256:null`. As seguintes usam o SHA-256 do envelope aceito anterior. O arquivo de ACK começa na revisão zero. Para enviar uma nova revisão, leia a mensagem e ACK prévios, confirme revisão e digest iguais, escreva somente no ID de mensagem obtido na configuração e aguarde a confirmação antes da próxima escrita. A regra de escritor único é operacional, pois o conector de escrita binária não oferece precondição de versão. A leitura verifica metadados em duas consultas ao Drive e SHA dos bytes.
+
+O ACK do canal `CONTEXT` requer `schema_version`, `lane`, `revision` e `message_sha256`, escrito pelo ChatGPT após validar e ler os bytes. A publicação confirma o arquivo revisado `athlos-contexto-semanal.json` na pasta `WEEKLY_CONTEXT` pelo ID `ATHLOS_PERMANENT_REVIEWED_CONTEXT_ID` e SHA `ATHLOS_PERMANENT_REVIEWED_CONTEXT_SHA256`. Sem aprovação do hash não há publicação. O arquivo revisado precisa estar autorizado à credencial Apps Script. A cada ensaio, a passagem para uma nova revisão requer ACK da anterior e arquiva o histórico.
+
+Nos canais de entrada, `deliverAthlosPermanentWeekly` usa os endpoints e tokens de planejamento existentes, conserva os bytes do payload e arquiva o envelope e o ACK. O ACK só sai após HTTP 200 com ID de recibo e hash do payload correspondentes. Falhas de transporte e de validação deixam a revisão sem confirmação para inspeção ou reenvio idêntico. O receptor ATHLOS conserva a deduplicação de negócio. O módulo exige flags explícitas e não instala gatilhos. Primeiro execute manualmente no ambiente sintético já autorizado. Use as filas anteriores como alternativa durante a transição.
