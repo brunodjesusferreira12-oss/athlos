@@ -1,14 +1,15 @@
+import {planningIntake} from '../../../../src/integrations/planning-mode';
 import {scheduleWeeklyPush} from '../../../../src/integrations/weekly-push';
-import {boundedBody,hash,hasToken,integrationDatabase,previewAllows,reply} from '../../../../src/integrations/server';
+import {boundedBody,hash,hasToken,integrationDatabase,reply} from '../../../../src/integrations/server';
 import {extractSisrunText} from '../../../../src/integrations/sisrun-pdf';
 import {parseSisrun,semanticSisrun,type SisrunWeek} from '../../../../src/domain/sisrun.mjs';
 
 export const runtime='nodejs';
 
 export async function POST(request:Request) {
-  const {ATHLOS_SISRUN_ENABLED:enabled,ATHLOS_SISRUN_TOKEN:token,ATHLOS_SISRUN_OWNER_ID:owner,
-    ATHLOS_SISRUN_ATHLETE_NAME:athlete,ATHLOS_SUPABASE_SERVER_KEY:key,NEXT_PUBLIC_SUPABASE_URL:url}=process.env;
-  if(enabled!=='true'||!token||token.length<32||!owner||!athlete||!key||!url) return reply(503,{error:'integration_disabled'});
+  const intake=planningIntake('SISRUN');
+  if(!intake||!intake.athlete) return reply(503,{error:'integration_disabled'});
+  const {owner,token,key,url,athlete}=intake;
   if(!hasToken(request,token)) return reply(401,{error:'unauthorized'});
   if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/pdf') return reply(415,{error:'invalid_content_type'});
   const drive=request.headers.get('x-athlos-drive-file')??'';
@@ -22,7 +23,7 @@ export async function POST(request:Request) {
   if(!bytes) return reply(413,{error:'payload_too_large'});
   const digest=hash(bytes).toString('hex');
   if(request.headers.get('x-athlos-sha256')!==digest) return reply(422,{error:'checksum_mismatch'});
-  if(!previewAllows(digest)) return reply(403,{error:'fixture_required'});
+  if(!intake.allows(digest)) return reply(403,{error:'fixture_required'});
   let parsed:SisrunWeek;
   try {
     parsed=parseSisrun(await extractSisrunText(bytes),athlete);
@@ -37,6 +38,6 @@ export async function POST(request:Request) {
     parsed,semantic_digest:hash(JSON.stringify(semanticSisrun(parsed))).toString('hex'),exceptions:parsed.reasons,
   });
   if(result.error||!result.data?.receipt_id) return reply(503,{error:'persistence_unavailable'});
-  if(result.data.status!=='duplicate_prescription') scheduleWeeklyPush(data,owner,result.data.receipt_id,'sisrun');
+  if(intake.mode==='real'&&result.data.status!=='duplicate_prescription') scheduleWeeklyPush(data,owner,result.data.receipt_id,'sisrun');
   return reply(200,result.data);
 }
