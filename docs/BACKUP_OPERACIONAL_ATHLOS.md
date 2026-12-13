@@ -33,7 +33,7 @@ Prepare a janela assim que o backup definitivo passar. Registre o inventário, S
 
 A verificação atual do Codex encontrou o executor em execução, sem secrets ou variáveis de runtime vinculados. O único passo de credencial que precisa do proprietário agora é disponibilizar a referência do cofre para a sessão, ou disponibilizar o ciphertext de um dump integral já obtido por meio autorizado. A prova sintética aprovada não foi repetida.
 
-Para a janela de migrations, deixar pré-selecionados os três arquivos versionados, a conferência de inventário e versões em leitura, os receptores inicialmente desligados e a revisão dos resultados após cada aplicação. A autorização de DDL será solicitada somente depois da restauração comprovada do backup definitivo. [Configuração dos canais já conferida](INTEROPERABILIDADE_DRIVE.md#configuração-real-dos-quatro-canais).
+Para a janela de migrations, deixar pré-selecionados os três arquivos versionados, a conferência de inventário e versões em leitura, os receptores inicialmente desligados e a revisão dos resultados após cada aplicação. A autorização de DDL segue separada e pode ser solicitada pela rota de proteção alternativa definida em 13/12/2026. [Janela aditiva](JANELA_ATHLOS_1_0.md#proteção-antes-da-aplicação). [Configuração dos canais já conferida](INTEROPERABILIDADE_DRIVE.md#configuração-real-dos-quatro-canais).
 
 O preflight TCP somente leitura não alcançou o host direto na porta 5432 a partir do executor. Para o primeiro vínculo, selecione **Session pooler** em **Connect** no Supabase. A conectividade do pooler ainda precisa ser verificada com o endpoint exato fornecido pelo painel. Não foi tentado login no host direto.
 

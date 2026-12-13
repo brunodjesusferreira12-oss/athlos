@@ -92,6 +92,36 @@ test('PDF part detection requires the original attachment name and ID for both o
   assert.equal(parts,'pdf,generic');
 });
 
+test('assisted delivery downloads and sends only the PDF with the approved checksum',()=>{
+  const otherHash='e'.repeat(64);
+  const queueRecord=(id,hash)=>({id,appProperties:{athlosHash:hash,athlosKind:'queue'},
+    description:JSON.stringify({driveId:`originalFile${id}`,messageId:'message1',receivedAt:'2026-12-12T12:00:00Z',sha256:hash})});
+  const files=[queueRecord('other',otherHash),queueRecord('approved',digest)];
+  const options={SISRUN_DELIVERY_ENABLED:'true',SISRUN_PILOT_SHA256:'invalid',SISRUN_TOKEN:'x'.repeat(32),
+    SISRUN_RECEIVER:'https://example.test/api/integrations/sisrun',SISRUN_PENDING:'pending',
+    SISRUN_PROCESSED:'processed',SISRUN_REVIEW:'review'};
+  const calls=[];
+  const context=createContext({
+    PropertiesService:{getScriptProperties:()=>({getProperties:()=>({...options})})},
+    LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})},
+    Drive:{Files:{list:({q})=>{assert.ok(q.includes(digest));return {files};},update:(_body,id)=>calls.push(id)}},
+    Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(algo,bytes)=>Array.from(createHash(algo).update(bytes).digest())},
+    ScriptApp:{getOAuthToken:()=> 'fixture'},
+    UrlFetchApp:{fetch:(url,request)=>{
+      calls.push(url);
+      if(url.startsWith('https://www.googleapis.com/')) return {getBlob:()=>({getBytes:()=>pdf})};
+      assert.equal(request.headers['X-Athlos-Sha256'],digest);
+      return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sha256:digest,receipt_id:'receipt',status:'imported'})};
+    }},
+  });
+  runInContext(script,context);
+  assert.throws(()=>runInContext('deliverSisrun()',context),/SISRUN_INVALID_PILOT_SHA256/);
+  assert.equal(calls.length,0);
+  options.SISRUN_PILOT_SHA256=digest;
+  runInContext('deliverSisrun()',context);
+  assert.deepEqual(calls,[ 'https://www.googleapis.com/drive/v3/files/originalFileapproved?alt=media',options.SISRUN_RECEIVER,'approved' ]);
+});
+
 test('SisRUN attachment accepts signed, unsigned and Base64URL bytes with identical binary output',()=>{
   const expected=[37,80,68,70,45,-1,-128,22];
   const ordinary=Buffer.from(expected).toString('base64').replace(/=+$/,'');

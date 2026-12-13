@@ -125,17 +125,23 @@ function captureSisrun() {
 function deliverSisrun() {
   const props=PropertiesService.getScriptProperties().getProperties();
   if(props.SISRUN_DELIVERY_ENABLED!=='true') return;
+  const approved=props.SISRUN_PILOT_SHA256;
+  if(approved!==undefined&&!/^[a-f0-9]{64}$/.test(approved)) throw Error('SISRUN_INVALID_PILOT_SHA256');
   if(!/^https:\/\/[a-z0-9.-]+\/api\/integrations\/sisrun$/.test(props.SISRUN_RECEIVER||'')||
      (props.SISRUN_TOKEN||'').length<32||!props.SISRUN_PENDING||!props.SISRUN_PROCESSED||!props.SISRUN_REVIEW) throw Error('SISRUN_CONFIGURATION_REQUIRED');
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(1000)) return;
   try {
-    const files=Drive.Files.list({q:"trashed=false and '"+props.SISRUN_PENDING+"' in parents",
+    const pending="trashed=false and '"+props.SISRUN_PENDING+"' in parents";
+    const filter=approved?" and appProperties has { key='athlosHash' and value='"+approved+"' }":'';
+    const files=Drive.Files.list({q:pending+filter,
       fields:'files(id,description,appProperties)',pageSize:10,orderBy:'createdTime'}).files||[];
     for(const file of files){
       if(file.appProperties?.athlosKind!=='queue') continue;
+      if(approved&&file.appProperties.athlosHash!==approved) continue;
       const record=JSON.parse(file.description);
       if(!/^[\w-]{10,120}$/.test(record.driveId)||!(/^[a-f0-9]{64}$/.test(record.sha256))) throw Error('SISRUN_INVALID_QUEUE_RECORD');
+      if(approved&&record.sha256!==approved) throw Error('SISRUN_INVALID_PILOT_QUEUE_RECORD');
       const pdf=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(record.driveId)+'?alt=media',
         {headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},followRedirects:false}).getBlob();
       const sha=sisrunHash(pdf.getBytes());

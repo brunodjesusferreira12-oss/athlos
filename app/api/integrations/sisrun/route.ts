@@ -23,7 +23,7 @@ export async function POST(request:Request) {
   if(!bytes) return reply(413,{error:'payload_too_large'});
   const digest=hash(bytes).toString('hex');
   if(request.headers.get('x-athlos-sha256')!==digest) return reply(422,{error:'checksum_mismatch'});
-  if(!intake.allows(digest)) return reply(403,{error:'fixture_required'});
+  if(!intake.allows(digest)) return reply(403,{error:intake.mode==='pilot'?'pilot_pdf_not_approved':'fixture_required'});
   let parsed:SisrunWeek;
   try {
     parsed=parseSisrun(await extractSisrunText(bytes),athlete);

@@ -60,3 +60,22 @@ test('real planning requires production, explicit enablement, and real credentia
   assert.equal(selected.token,real.ATHLOS_SISRUN_TOKEN);
   assert.ok(selected.allows(another));
 });
+
+test('the assisted pilot accepts one authorized SisRUN file during a production window',()=>{
+  const pilot={VERCEL_ENV:'production',ATHLOS_PLANNING_INGEST_MODE:'pilot',ATHLOS_REAL_IMPORTS_ENABLED:'false',
+    ATHLOS_SISRUN_OWNER_ID:realOwner,ATHLOS_SISRUN_TOKEN:'c'.repeat(32),ATHLOS_SISRUN_ATHLETE_NAME:'Pessoa autorizada',
+    ATHLOS_SISRUN_PILOT_SHA256:fixture,ATHLOS_PLANNING_PILOT_UNTIL:'2026-12-12T16:30:00Z'};
+  const enabled=run(pilot);
+  assert.equal(enabled.mode,'pilot');
+  assert.equal(enabled.owner,realOwner);
+  assert.ok(enabled.allows(fixture));
+  assert.ok(!enabled.allows(another));
+  assert.equal(run({...pilot,VERCEL_ENV:'preview'}),null);
+  assert.equal(run({...pilot,ATHLOS_SISRUN_ENABLED:'false'}),null);
+  assert.equal(run({...pilot,ATHLOS_PLANNING_PILOT_UNTIL:'2026-12-12T16:00:00Z'}),null);
+  assert.equal(run({...pilot,ATHLOS_PLANNING_PILOT_UNTIL:'2026-12-12T18:00:01Z'}),null);
+  assert.equal(run({...pilot,ATHLOS_SISRUN_PILOT_SHA256:`${fixture},${another}`}),null);
+  assert.equal(run({...pilot,ATHLOS_SISRUN_OWNER_ID:owner}),null);
+  assert.equal(run({...pilot,ATHLOS_SISRUN_TOKEN:baseline.ATHLOS_SISRUN_SYNTHETIC_TOKEN}),null);
+  assert.equal(run({...pilot,ATHLOS_WEEKLY_PLAN_OWNER_ID:realOwner,ATHLOS_WEEKLY_PLAN_TOKEN:'d'.repeat(32)},'WEEKLY_PLAN'),null);
+});

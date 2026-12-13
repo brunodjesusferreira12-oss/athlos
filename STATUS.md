@@ -131,3 +131,9 @@ O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo 
 
 - A imagem oficial Supabase 17.12 com Vault 0.3.2 passou na prova sintética complementar de dump custom, criptografia e restauração em rede isolada. O papel `supabase_read_only_user` apresentou leitura de 61 de 61 objetos examinados no projeto, incluindo Auth e sequências.
 - Próxima janela depende do estado de Database Token Access, revogação seletiva e aprovação da guarda persistente do arquivo cifrado. O dump definitivo e sua restauração seguem pendentes. [Evidências e decisão](docs/HOMOLOGACAO_BACKUP_DEFINITIVO.md).
+
+## Janela ATHLOS 1.0
+
+- As três migrations continuam pendentes no ATHLOS. A revisão confirmou referências existentes e cinco tabelas adicionadas. O roteiro prevê reversão de publicação e uma desmontagem excepcional protegida para objetos vazios.
+- O modo assistido SisRUN limita a entrega a um PDF aprovado e à janela temporária. A primeira semana pode ser conferida no ATHLOS antes da ativação de automações e da distribuição ao Hypertro.
+- A cópia integral segue em paralelo. A aplicação antes da recuperação definitiva exige autorização específica, manifesto prévio e risco residual aceito. [Caminho crítico](docs/JANELA_ATHLOS_1_0.md).
