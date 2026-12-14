@@ -10,7 +10,7 @@ A prova ponta a ponta concluiu recebimento, persistência, reenvio idempotente e
 
 ## ATHLOS 1.0 publicado
 
-Em 14/12/2026, o domínio definitivo passou a servir o commit homologado `093e363` de `main`. As seis rotas de ingestão retornaram `integration_disabled`. Login público, proteção sem sessão e manifesto foram verificados. O teste autenticado no domínio definitivo aguarda a sessão do proprietário. A conta está apta para uso e não contém SisRUN sintético, mas ainda mantém quatro recibos de testes legados. A fila não contém o PDF real de 14 a 20/12. [Operação e reversão](docs/JANELA_ATHLOS_1_0.md#publicação-definitiva-em-14122026).
+Em 14/12/2026, o domínio definitivo passou a servir o commit homologado `093e363` de `main`. As seis rotas de ingestão retornaram `integration_disabled`. Login público, proteção sem sessão e manifesto foram verificados. No primeiro acesso, o proprietário encontrou registros legados da homologação e relatou dificuldades com a sessão e a apresentação no iPhone. A fila não contém o PDF real de 14 a 20/12. [Operação e reversão](docs/JANELA_ATHLOS_1_0.md#publicação-definitiva-em-14122026).
 
 ### Correções após o primeiro uso no iPhone
 

@@ -8,6 +8,7 @@ export const metadata:Metadata = {
   manifest:'/manifest.webmanifest',
   robots:{index:false,follow:false},
   appleWebApp:{capable:true,statusBarStyle:'black-translucent',title:'ATHLOS'},
+  other:{'apple-mobile-web-app-capable':'yes'},
   icons:{
     icon:[{url:'/athlos-32.png',sizes:'32x32',type:'image/png'}],
     apple:[{url:'/athlos-home.png',sizes:'180x180',type:'image/png'}],
