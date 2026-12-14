@@ -6,7 +6,11 @@ O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo 
 
 ## Homologação HTTPS SisRUN aprovada
 
-A prova ponta a ponta concluiu recebimento, persistência, reenvio idempotente e arquivamento. O Supabase confirmou um recibo importado e uma semana sintética com quatro sessões. O Drive confirmou o PDF em Originais e o item em Processados. O registro da primeira tentativa em revisão foi preservado. Próximo marco é autorizar a publicação com os receptores fechados e preparar a primeira semana real assistida. [Evidências da prova](docs/JANELA_ATHLOS_1_0.md#aceite-da-prova-https-sintética-sisrun).
+A prova ponta a ponta concluiu recebimento, persistência, reenvio idempotente e arquivamento. O Supabase confirmou um recibo importado e uma semana sintética com quatro sessões. O Drive confirmou o PDF em Originais e o item em Processados. O registro da primeira tentativa em revisão foi preservado. [Evidências da prova](docs/JANELA_ATHLOS_1_0.md#aceite-da-prova-https-sintética-sisrun).
+
+## ATHLOS 1.0 publicado
+
+Em 14/12/2026, o domínio definitivo passou a servir o commit homologado `093e363` de `main`. As seis rotas de ingestão retornaram `integration_disabled`. Login público, proteção sem sessão e manifesto foram verificados. O teste autenticado no domínio definitivo aguarda a sessão do proprietário. A conta está apta para uso e não contém SisRUN sintético, mas ainda mantém quatro recibos de testes legados. A fila não contém o PDF real de 14 a 20/12. [Operação e reversão](docs/JANELA_ATHLOS_1_0.md#publicação-definitiva-em-14122026).
 
 ## Infraestrutura verificada
 
