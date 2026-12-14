@@ -4,6 +4,10 @@
 
 O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo Relatórios e Nutrição, sem observações adicionais. Referências `2e11bf0` e `5e08433`. [Registro formal](docs/REDESIGN_ACCEPTANCE.md#aceite-visual-definitivo--athlos-10).
 
+## Homologação SisRUN — recibo em revisão
+
+O receptor autenticou a entrega sintética e persistiu um recibo em revisão por falha de leitura do PDF. O pacote do receptor foi corrigido para incluir o worker do PDF.js e a nova fixture tem hash próprio para preservar o resultado anterior. O aceite ainda exige recibo importado, replay e arquivamento no Drive pelo Apps Script. [Evidências e instruções](docs/JANELA_ATHLOS_1_0.md#correção-do-pacote-pdf-no-preview).
+
 ## Infraestrutura verificada
 
 - GitHub privado com `main` e `feature/private-area` inicialmente no commit `9119f0e3434f7d9f1a98914b69bab4528f095fbd`.

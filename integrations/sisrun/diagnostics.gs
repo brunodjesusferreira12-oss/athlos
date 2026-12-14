@@ -48,8 +48,8 @@ function probeSisrunReceivers() {
   return result;
 }
 
-// Bytes da fixture versionada integrations/fixtures/sisrun/semana-sintetica.pdf.
-const SISRUN_SYNTHETIC_SHA256='c9e9efd10238384a62e0e543146c0879b34982d79d7b309b2311e08de02777ea';
+// Bytes da fixture versionada integrations/fixtures/sisrun/semana-sintetica-v2.pdf.
+const SISRUN_SYNTHETIC_SHA256='9ad027f445dd488b6637284d48e85a7dfbccb1a8f3f95a284a3e5558e7214f08';
 const SISRUN_SYNTHETIC_PDF=[
   'JVBERi0xLjMKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwK',
   'L0YxIDIgMCBSCj4+CmVuZG9iagoyIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhIC9FbmNvZGluZyAvV2luQW5zaUVu',
@@ -77,7 +77,8 @@ const SISRUN_SYNTHETIC_PDF=[
   'MDQwMiAwMDAwMCBuIAowMDAwMDAwNDcwIDAwMDAwIG4gCjAwMDAwMDA3NzEgMDAwMDAgbiAKMDAwMDAwMDgzMCAwMDAwMCBu',
   'IAp0cmFpbGVyCjw8Ci9JRCAKWzwxMDBmNWFhMzg1ZmNjMzhiMTM3YTc5YmJmNDg0ZTc1OT48MTAwZjVhYTM4NWZjYzM4YjEz',
   'N2E3OWJiZjQ4NGU3NTk+XQolIFJlcG9ydExhYiBnZW5lcmF0ZWQgUERGIGRvY3VtZW50IC0tIGRpZ2VzdCAob3BlbnNvdXJj',
-  'ZSkKCi9JbmZvIDUgMCBSCi9Sb290IDQgMCBSCi9TaXplIDgKPj4Kc3RhcnR4cmVmCjE1NjEKJSVFT0YK'
+  'ZSkKCi9JbmZvIDUgMCBSCi9Sb290IDQgMCBSCi9TaXplIDgKPj4KJSBBVEhMT1Mgc3ludGhldGljIGZpeHR1cmUgcmV2aXNp',
+  'b24gMgpzdGFydHhyZWYKMTU2MQolJUVPRgo='
 ].join('');
 
 function proveSisrunSyntheticPreview() {
@@ -124,8 +125,10 @@ function proveSisrunSyntheticPreview() {
       if(status!==200) throw Error('SISRUN_SYNTHETIC_HTTP_'+status);
       let receipt;
       try {receipt=JSON.parse(response.getContentText());} catch {throw Error('SISRUN_SYNTHETIC_INVALID_RECEIPT');}
-      if(receipt?.sha256!==digest||receipt.status!=='imported'||!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(receipt.receipt_id||''))
+      if(receipt?.sha256!==digest||!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(receipt.receipt_id||''))
         throw Error('SISRUN_SYNTHETIC_INVALID_RECEIPT');
+      if(receipt.status==='review') throw Error('SISRUN_SYNTHETIC_REVIEW_REQUIRED');
+      if(receipt.status!=='imported') throw Error('SISRUN_SYNTHETIC_INVALID_RECEIPT');
       return receipt;
     };
     const first=send();

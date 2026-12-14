@@ -39,7 +39,7 @@ test('diagnostics verify folder access and receptor checks without enabling deli
 });
 
 test('staging helper rejects bytes outside the versioned synthetic fixture',()=>{
-  const fixture=readFileSync(new URL('../integrations/fixtures/sisrun/semana-sintetica.pdf',import.meta.url));
+  const fixture=readFileSync(new URL('../integrations/fixtures/sisrun/semana-sintetica-v2.pdf',import.meta.url));
   const capture=readFileSync(new URL('../integrations/sisrun/capture.gs',import.meta.url),'utf8');
   const props={SISRUN_SYNTHETIC_FILE_ID:'syntheticFile123',SISRUN_ORIGINALS:'syntheticOriginals',SISRUN_PENDING:'syntheticPending'};
   const files=[];
@@ -62,7 +62,7 @@ test('staging helper rejects bytes outside the versioned synthetic fixture',()=>
 });
 
 test('synthetic Preview probe resends the exact PDF and archives only after the same receipt is replayed',()=>{
-  const fixture=readFileSync(new URL('../integrations/fixtures/sisrun/semana-sintetica.pdf',import.meta.url));
+  const fixture=readFileSync(new URL('../integrations/fixtures/sisrun/semana-sintetica-v2.pdf',import.meta.url));
   const capture=readFileSync(new URL('../integrations/sisrun/capture.gs',import.meta.url),'utf8');
   const digest=createHash('sha256').update(fixture).digest('hex');
   const receiptId='00000000-0000-4000-8000-000000000001';
@@ -101,8 +101,8 @@ test('synthetic Preview probe resends the exact PDF and archives only after the 
       assert.equal(request.headers['X-Athlos-Sha256'],digest);
       assert.deepEqual(Buffer.from(request.payload),fixture);
       uploads++;
-      const {status=200,id=receiptId,idempotent=false}=responses.shift();
-      return {getResponseCode:()=>status,getContentText:()=>JSON.stringify({sha256:digest,receipt_id:id,status:'imported',idempotent})};
+      const {status=200,id=receiptId,idempotent=false,receiptStatus='imported'}=responses.shift();
+      return {getResponseCode:()=>status,getContentText:()=>JSON.stringify({sha256:digest,receipt_id:id,status:receiptStatus,idempotent})};
     }},
     console:{log:value=>log.push(value)},
   });
@@ -114,6 +114,9 @@ test('synthetic Preview probe resends the exact PDF and archives only after the 
   assert.equal(uploads,0);
   responses.push({status:503});
   assert.throws(run,/SISRUN_SYNTHETIC_HTTP_503/);
+  responses.push({receiptStatus:'review'});
+  assert.throws(run,/SISRUN_SYNTHETIC_REVIEW_REQUIRED/);
+  assert.equal(moves,0);
   responses.push({idempotent:true},{id:'00000000-0000-4000-8000-000000000002',idempotent:true});
   assert.throws(run,/SISRUN_SYNTHETIC_REPLAY_MISMATCH/);
   assert.equal(moves,0);

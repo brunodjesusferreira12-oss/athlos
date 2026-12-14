@@ -3,6 +3,9 @@ import type {NextConfig} from 'next';
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["pdfjs-dist"],
+  outputFileTracingIncludes: {
+    '/api/integrations/sisrun': ['./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'],
+  },
   async headers() {
     return [
       {
