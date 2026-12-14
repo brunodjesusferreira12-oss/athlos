@@ -47,6 +47,15 @@ test('production synthetic mode requires a current bounded test window',()=>{
   assert.equal(window('2026-12-12T16:30:00Z').mode,'synthetic');
 });
 
+test('a configured synthetic Preview window closes while the same deployment is still live',()=>{
+  const expiry='2026-12-12T16:30:00Z';
+  const preview={...baseline,VERCEL_ENV:'preview',ATHLOS_PLANNING_SYNTHETIC_UNTIL:expiry};
+  assert.equal(planningIntake('SISRUN',preview,now)?.mode,'synthetic');
+  assert.equal(planningIntake('SISRUN',preview,Date.parse(expiry)),null);
+  assert.equal(planningIntake('SISRUN',{...preview,ATHLOS_PLANNING_SYNTHETIC_UNTIL:''},now),null);
+  assert.equal(planningIntake('SISRUN',{...preview,ATHLOS_PLANNING_SYNTHETIC_UNTIL:'2026-12-12T18:00:01Z'},now),null);
+});
+
 test('real planning requires production, explicit enablement, and real credentials independent of allowlists',()=>{
   const real={ATHLOS_PLANNING_INGEST_MODE:'real',ATHLOS_REAL_IMPORTS_ENABLED:'true',
     ATHLOS_SISRUN_OWNER_ID:realOwner,ATHLOS_SISRUN_TOKEN:'c'.repeat(32),ATHLOS_SISRUN_ATHLETE_NAME:'Pessoa autorizada'};
