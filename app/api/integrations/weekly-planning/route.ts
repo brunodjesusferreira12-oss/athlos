@@ -28,6 +28,12 @@ export async function POST(request:Request) {
     return reply(422,{error:'session_outside_week'});
   }
   if(message.kind==='distribution_receipt') {
+    const existing=await database.from('weekly_planning_messages').select('id,sha256').eq('user_id',owner)
+      .eq('kind',message.kind).eq('external_id',message.id).eq('revision',message.revision).maybeSingle();
+    if(existing.error) return reply(503,{error:'persistence_unavailable'});
+    if(existing.data) return existing.data.sha256===digest
+      ?reply(200,{receipt_id:existing.data.id,sha256:digest,idempotent:true})
+      :reply(409,{error:'revision_conflict'});
     if(!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(message.athlos_receipt)) {
       return reply(422,{error:'invalid_athlos_receipt'});
     }
@@ -40,6 +46,10 @@ export async function POST(request:Request) {
     if(!Array.isArray(sessions)||!sessions.some(item=>item?.id===sessionId)) {
       return reply(422,{error:'unconfirmed_athlos_session'});
     }
+    const approval=await database.rpc('weekly_strength_session_is_approved',
+      {p_plan_id:message.athlos_receipt,p_session_id:sessionId});
+    if(approval.error) return reply(503,{error:'approval_unavailable'});
+    if(approval.data!==true) return reply(409,{error:'session_approval_required'});
   }
   const {error,data}=await database.from('weekly_planning_messages').insert({
     user_id:owner,week_id:message.week_id,kind:message.kind,external_id:message.id,revision:message.revision,sha256:digest,document:message,

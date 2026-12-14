@@ -32,7 +32,7 @@ O receptor confere o recibo ATHLOS da distribuição com a ficha realmente persi
 
 ## Ficha compatível com a fila do Hypertro
 
-O contrato de prescrições foi conferido em leitura no Hypertro, branch `feature/chatgpt-prescriptions`, commit `23aa1d0`. Minha Semana oferece o download privado `prescription-<uuid>-r<revisão>.json` para sessões com `estimated_duration_minutes` informada. O UUID permanece estável para o atleta, semana, plano e sessão. A revisão do plano é preservada. Séries, repetições e intervalos incompatíveis com o contrato retornam pendência. RIR e orientação de carga são preservados nas notas. A carga numérica permanece ausente como `null` quando o plano não traz valor verificável, e o catálogo é resolvido pela revisão do Hypertro.
+O contrato de prescrições foi conferido em leitura no Hypertro, branch `feature/chatgpt-prescriptions`, commit `23aa1d0`. Minha Semana oferece o download privado `prescription-<uuid>-r<revisão>.json` para sessões aprovadas com `estimated_duration_minutes` informada. O UUID permanece estável para o atleta, semana, plano e sessão. A revisão do plano é preservada. Séries, repetições e intervalos incompatíveis com o contrato retornam pendência. RIR e orientação de carga são preservados nas notas. A carga numérica permanece ausente como `null` quando o plano não traz valor verificável, e o catálogo é resolvido pela revisão do Hypertro.
 
 O arquivo passou pelo parser original do Hypertro em ensaio local. A publicação na fila privada e a leitura do recibo real ainda aguardam confirmação do ambiente de prescrições e do Apps Script existente. Um recibo da fila Hypertro significa ficha recebida para revisão, conforme o contrato desse sistema.
 
@@ -57,3 +57,11 @@ Use `athlos-report-<tipo>-<início-do-período>-r<revisão>.json`, com `report_i
 Na migração de cada tarefa, preserve seu prompt de análise, seu horário em `America/Fortaleza` e sua saída no ChatGPT. Acrescente a saída JSON para a fila privada Pendentes. Use `athlos-<tipo>-<início-do-período>` como `report_id`. A rotina deve consultar Pendentes e Recebidos pela mesma identidade e revisão e preservar os bytes existentes em caso de reexecução. O Apps Script é responsável por arquivar após confirmação. Se a fila estiver indisponível, conserve a saída normal da tarefa e registre a limitação.
 
 O primeiro lote de fichas da semana de 14/12 está em revisão privada. A verificação encontrou a fila operacional Hypertro Pendentes vazia e o canal PLAN ainda na revisão zero. Após a aprovação, confirme a credencial dedicada do receptor semanal em Production e o recibo ATHLOS da versão aprovada. Confira se a sessão de segunda ainda está pendente antes de incluí-la na entrega. A partir da publicação no Hypertro, acompanhe cada ficha pela sua identidade e revisão até a confirmação externa.
+
+## Revisão e envio por sessão
+
+Em **Minha Semana**, cada ficha começa em revisão. O atleta pode aprovar a ficha selecionada, baixar o arquivo individual para enviá-lo ao Hypertro ou devolver a ficha para revisão. O servidor confere a decisão vigente antes de liberar o arquivo ou registrar uma nova confirmação de distribuição. Repetições de um recibo já registrado preservam o resultado original. Devolver uma ficha para revisão bloqueia novos downloads. Uma ficha já entregue precisa ser revista no destino.
+
+Ajustes diários usam o mesmo ID lógico do plano e da sessão e uma revisão mais alta. Uma revisão parcial pode conter apenas as sessões alteradas. As aprovações de outras sessões continuam válidas enquanto essas fichas e a revisão SisRUN em que se baseiam permanecerem vigentes. Uma nova revisão do treinador exige nova conferência do planejamento complementar.
+
+O contexto protegido da semana contém a prescrição vigente, o histórico das sessões executadas, o diário recente, as datas das últimas observações de recuperação e os objetivos e competições em aberto. A carga observada reúne minutos de treino, distância de corrida e volume de força em janelas de 7 e 28 dias, com contagem das amostras por medida e identificação de cobertura limitada. Use essas evidências e os dados faltantes para revisar cada ficha antes de aprová-la.

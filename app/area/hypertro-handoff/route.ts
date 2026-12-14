@@ -23,6 +23,9 @@ export async function GET(request:Request) {
   if(week.error||!week.data) return Response.json({error:'export_unavailable'},{status:503,headers});
   const result=hypertroHandoff(selected,JSON.stringify([user.id,week.data.starts_on]),message.id,message.revision);
   if(!result.document) return Response.json({error:result.issue},{status:422,headers});
+  const approval=await client.rpc('weekly_strength_session_is_approved',{p_plan_id:plan,p_session_id:session});
+  if(approval.error) return Response.json({error:'approval_unavailable'},{status:503,headers});
+  if(approval.data!==true) return Response.json({error:'session_approval_required'},{status:409,headers});
   const filename='prescription-'+result.document.prescription_id+'-r'+result.document.revision+'.json';
   return Response.json(result.document,{headers:{...headers,'Content-Disposition':'attachment; filename="'+filename+'"'}});
 }

@@ -1,5 +1,9 @@
 # ATHLOS — Status de desenvolvimento
 
+## Aprovação individual de musculação
+
+As três fichas iniciais continuam na pasta privada de revisão. A sessão de segunda foi confirmada como ainda pendente. A branch de desenvolvimento registra decisões por ficha e revisão, exige aprovação para liberar o arquivo individual do Hypertro e inclui recuperação recente, carga observada e objetivos no contexto de planejamento. A ativação em produção depende da autorização específica da migration de revisões e da publicação do aplicativo.
+
 ## Aceite visual definitivo
 
 O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo Relatórios e Nutrição, sem observações adicionais. Referências `2e11bf0` e `5e08433`. [Registro formal](docs/REDESIGN_ACCEPTANCE.md#aceite-visual-definitivo--athlos-10).

@@ -1,9 +1,10 @@
-import {MyWeek,WeekTeaser,type Week,type Update,type PlanningRow,type DocumentState} from './my-week';
+import {MyWeek,WeekTeaser,type Week,type Update,type PlanningRow,type DocumentState,type StrengthReview} from './my-week';
 import {Overview} from './overview';
 import {Evolution} from './evolution';
 import {PushSettings} from './push';
 import {Performance, Recovery, type RecoveryEntry} from './sports';
 import type {SportsRow} from '../../src/domain/sports-summary.mjs';
+import {strengthReviewContext} from '../../src/domain/strength-review-context';
 import {Calendar, Nutrition, type CalendarEvent, type Plan} from './planning';
 import {Reports, type Report} from './reports';
 import {HealthHistory} from './health';
@@ -20,7 +21,7 @@ export const dynamic = 'force-dynamic';
 export default async function PrivateArea({searchParams}:{searchParams: Promise<{session?: string}>}) {
   const {client,user} = await requireAthlete();
   const {session} = await searchParams;
-  const [profile, weights, history, energy, reports, reads, plans, approvals, events, observations, diary, hrvSamples, receipts, weeks, weekUpdates, weekMessages, weekDocuments] = await Promise.all([
+  const [profile, weights, history, energy, reports, reads, plans, approvals, events, observations, diary, hrvSamples, receipts, weeks, weekUpdates, weekMessages, weekDocuments, strengthReviews] = await Promise.all([
     client.from('profiles').select('height_cm,birth_date,equation_sex,timezone').eq('user_id',user.id).maybeSingle<ProfileValues>(),
     client.from('weight_readings').select('id,measured_at,weight_kg').eq('user_id',user.id)
       .eq('source','health_export_kit').order('measured_at',{ascending:false}).limit(100),
@@ -52,6 +53,8 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
       .order('received_at',{ascending:false}).limit(60).returns<PlanningRow[]>(),
     client.from('sisrun_documents').select('imported_at,status,reasons,week_id').eq('user_id',user.id)
       .order('imported_at',{ascending:false}).limit(12).returns<DocumentState[]>(),
+    client.from('weekly_strength_reviews').select('plan_id,session_id,decision').eq('user_id',user.id)
+      .order('id',{ascending:false}).limit(1000).returns<StrengthReview[]>(),
   ]);
   let timezone = profile.data?.timezone ?? 'America/Fortaleza';
   try { new Intl.DateTimeFormat('pt-BR',{timeZone:timezone}); } catch { timezone = 'America/Fortaleza'; }
@@ -71,6 +74,8 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
   const views = {
     week:<MyWeek weeks={weeks.data??[]} updates={weekUpdates.data??[]} messages={weekMessages.data??[]}
       exceptions={weekDocuments.data?.filter(item=>item.status==='review')??[]} today={today} workouts={observations.data??[]}
+      reviews={strengthReviews.data??[]} reviewUnavailable={Boolean(strengthReviews.error)}
+      strengthContext={observations.error||diary.error?null:strengthReviewContext(today,observations.data??[],diary.data??[])}
       competitions={events.data?.filter(event=>event.kind==='competition')??[]}
       unavailable={Boolean(weeks.error||weekUpdates.error||weekMessages.error||weekDocuments.error||observations.error)}/>,
     home:<div className="module-stack">{teaser}<Overview weights={weights.data??[]} energy={energy.data??[]} rows={observations.data??[]} reports={reports.data??[]}
