@@ -132,4 +132,15 @@ Em 14/12/2026 foi selecionado um arquivo de cada exportador. A simulação local
 
 O receptor de cada fonte deve apontar para o domínio definitivo, na rota `/api/integrations/health` ou `/api/integrations/hypertro`. Use a pasta privada correspondente do piloto em `ATHLOS_HEALTH_FOLDER` ou `ATHLOS_HYPERTRO_FOLDER` e o token de produção correspondente nas propriedades protegidas do Apps Script. Execute `syncAthlosHealth` e `syncAthlosHypertro` uma vez, separadamente. A admissão do piloto se limita aos SHA-256 dos arquivos conferidos, com a ingestão geral desligada. Após os recibos, confira a cobertura e só então avance para novos lotes e agendamento.
 
-As quatro amostras privadas do SisRUN cobrem semanas de 16/11 a 13/12. A fila SisRUN ainda não contém a planilha de 14 a 20/12. As três automações esportivas do ChatGPT permanecem ativas no fluxo anterior. Elas passam ao fluxo novo por modalidade de relatório depois do primeiro recibo real e da validação da fila. Fichas complementares aguardam a semana SisRUN recebida e o contexto revisado.
+O deployment `dpl_EsZ9ScAoBjjnDsvtoGbVvWGJcrAr` manteve o código `5c4a931`, vinculou os dois receptores à conta do atleta e aplicou a lista com exatamente os dois hashes do piloto. `ATHLOS_REAL_IMPORTS_ENABLED` continua em `false`. A verificação HTTP confirmou login em 200, Apple Saúde e Hypertro em 401 sem token e os outros quatro receptores fechados. Os backups e a primeira entrega SisRUN continuam independentes deste piloto.
+
+| Propriedade do Apps Script | Valor do piloto |
+| --- | --- |
+| `ATHLOS_HEALTH_FOLDER` | `1D3s4g6flQoNQdawSLg6OVNJKY01O8zja` |
+| `ATHLOS_HEALTH_RECEIVER` | `https://athlos-lake.vercel.app/api/integrations/health` |
+| `ATHLOS_HYPERTRO_FOLDER` | `1JidkNZ_k6YOJRQH0Rl3b-c1YBq2RpsEy` |
+| `ATHLOS_HYPERTRO_RECEIVER` | `https://athlos-lake.vercel.app/api/integrations/hypertro` |
+
+As quatro amostras privadas do SisRUN cobrem semanas de 16/11 a 13/12. O proprietário confirmou que a planilha de 14 a 20/12 chegou no Gmail. A captura manual deve usar `SISRUN_START_AT` imediatamente anterior ao recebimento da mensagem oficial, habilitar `SISRUN_CAPTURE_ENABLED` só para executar `captureSisrun` e manter `SISRUN_DELIVERY_ENABLED=false`. O PDF no Drive será conferido e terá seu hash aprovado antes de abrir a janela de entrega SisRUN.
+
+As três automações esportivas do ChatGPT permanecem ativas no fluxo anterior. Elas passam ao fluxo novo por modalidade de relatório depois do primeiro recibo real e da validação da fila. Fichas complementares aguardam a semana SisRUN recebida e o contexto revisado. O dump integral está pendente do vínculo de `ATHLOS_SOURCE_DATABASE_URL` no cofre deste executor. [Roteiro do backup](BACKUP_OPERACIONAL_ATHLOS.md)
