@@ -2,9 +2,13 @@
 
 ## Fichas base e adaptações de musculação
 
-As três propostas iniciais foram suspensas e os arquivos foram preservados na pasta privada. A branch de desenvolvimento inclui a Central de Fichas Base, histórico de versões, rotina semanal vinculada à previsão do SisRUN e adaptações por solicitação. A aprovação individual libera apenas a adaptação solicitada. A fila privada existente do Hypertro pode receber as adaptações aprovadas pelo Apps Script.
+As três propostas iniciais foram suspensas e os arquivos foram preservados na pasta privada. A Central de Fichas Base do commit `ad1c024` está em produção desde 14/12/2026, deployment `dpl_8pPBRjZTg6BtsS1WfJ6wanyLyATi`. A rotina habitual dispensa aprovação. A aprovação individual libera apenas adaptação solicitada. As funções privilegiadas estão em schema privado e validam os documentos no banco. Em produção, a verificação transacional confirmou validação, isolamento entre proprietários e limpeza das fixtures sintéticas.
 
-As prescrições originais estão no cadastro autenticado do Hypertro. Os JSONs já recebidos em Saúde e Hypertro continuam alimentando o histórico de execução. A exportação das fichas originais depende de sessão válida do atleta. A publicação depende da autorização das duas migrations e da configuração da entrega automatizada. [Operação das fichas base](docs/INTELIGENCIA_ESPORTIVA.md#fichas-base-e-adaptações-temporárias).
+Cinco fichas originais e 53 exercícios foram recuperados do cadastro do Hypertro em transação de leitura vinculada ao proprietário. O JSON validado está no Drive privado para importação pela sessão autenticada do ATHLOS. O receptor semanal e a entrega automática de adaptações aguardam a credencial dedicada no Vercel e no Apps Script.
+
+O Supabase registrou `strength_base_routine` como `20261214202717` e `weekly_strength_reviews` como `20261214202723` ao aplicar os arquivos locais `20261214165900_strength_base_routine.sql` e `20261214170000_weekly_strength_reviews.sql`. A revisão automática recusou a renumeração direta. O conteúdo validado permanece aplicado e a correspondência está registrada para a próxima manutenção de migrations.
+
+O primeiro relatório diário real foi persistido em 14/12 às 14h36 de Brasília e arquivado no Drive. As três automações do ChatGPT passaram a publicar na fila privada, mantendo os horários originais. O primeiro envio de cada tarefa migrada será verificado pelo recibo do ATHLOS. O histórico de Saúde e Hypertro segue com os recibos dos pilotos e sem lotes adicionais confirmados. [Operação das fichas base](docs/INTELIGENCIA_ESPORTIVA.md#fichas-base-e-adaptações-temporárias).
 
 ## Aceite visual definitivo
 
