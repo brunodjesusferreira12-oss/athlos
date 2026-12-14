@@ -17,7 +17,30 @@ declare
 begin
   assert public.save_strength_bases(jsonb_build_array(jsonb_build_object('hypertro_id',source_id,'document',doc)))=1;
   assert public.save_strength_bases(jsonb_build_array(jsonb_build_object('hypertro_id',source_id,'document',doc)))=0;
+  begin
+    perform public.save_strength_bases(jsonb_build_array(
+      jsonb_build_object('document',doc),
+      jsonb_build_object('document','{"name":"Sessão sintética","exercises":[{"name":"Item","sets":"2","rest_seconds":90}]}'::jsonb)
+    ));
+    raise exception 'Malformed exercise accepted';
+  exception when raise_exception then
+    if sqlerrm<>'invalid_prescription' then raise; end if;
+  end;
+  assert (select count(*) from public.strength_base_versions)=1;
+  begin
+    perform public.save_strength_bases(jsonb_build_array(jsonb_build_object('base_id',source_id,'expected_revision',1,
+      'document',jsonb_set(doc,'{exercises,0}', '{"name":"Item","sets":2,"rest_seconds":90,"reps_min":12,"reps_max":8}'))));
+    raise exception 'Reversed repetitions accepted';
+  exception when raise_exception then
+    if sqlerrm<>'invalid_prescription' then raise; end if;
+  end;
   select jsonb_agg(jsonb_build_object('weekday',n,'base_id',source_id)) into slots from generate_series(0,6) n;
+  begin
+    perform public.set_strength_routine(jsonb_set(slots,'{1,weekday}','"1"'));
+    raise exception 'Non-numeric weekday accepted';
+  exception when raise_exception then
+    if sqlerrm<>'invalid_routine' then raise; end if;
+  end;
   perform public.set_strength_routine(slots);
   assert (select count(*) from public.strength_adaptation_requests)=0;
   request_one:=public.request_strength_adaptation(week,0,'Ajuste sintético solicitado');

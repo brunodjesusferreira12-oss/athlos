@@ -1,10 +1,70 @@
+create schema athlos_strength_private;
+revoke all on schema athlos_strength_private from public,anon,authenticated,service_role;
+grant usage on schema athlos_strength_private to authenticated;
+
+create function athlos_strength_private.valid_strength_number(p_value jsonb,p_min numeric,p_max numeric,p_integer boolean,p_required boolean)
+returns boolean language sql immutable security invoker set search_path='' as $$
+  select case jsonb_typeof(p_value)
+    when 'number' then (p_value #>> '{}')::numeric between p_min and p_max
+      and (not p_integer or trunc((p_value #>> '{}')::numeric)=(p_value #>> '{}')::numeric)
+    when 'null' then not p_required
+    else p_value is null and not p_required
+  end;
+$$;
+revoke all on function athlos_strength_private.valid_strength_number(jsonb,numeric,numeric,boolean,boolean) from public,anon,authenticated,service_role;
+
+create function athlos_strength_private.valid_strength_base_document(doc jsonb)
+returns boolean language plpgsql immutable security invoker set search_path='' as $$
+declare
+  row jsonb;
+  field text;
+begin
+  if jsonb_typeof(doc) is distinct from 'object'
+    or doc - array['name','objective','notes','duration_minutes','exercises','source_weekdays']<>'{}'::jsonb
+    or jsonb_typeof(doc->'name') is distinct from 'string' or length(trim(doc->>'name'))<2 or length(doc->>'name')>120
+    or not athlos_strength_private.valid_strength_number(doc->'duration_minutes',1,600,true,false)
+    or jsonb_typeof(doc->'exercises') is distinct from 'array' then return false; end if;
+  foreach field in array array['objective','notes'] loop
+    if doc ? field and doc->field<>'null'::jsonb and
+      (jsonb_typeof(doc->field)<>'string' or length(trim(doc->>field))=0
+        or length(doc->>field)>case when field='objective' then 1000 else 2000 end) then return false; end if;
+  end loop;
+  if doc ? 'source_weekdays' then
+    if jsonb_typeof(doc->'source_weekdays') is distinct from 'array' then return false; end if;
+    if jsonb_array_length(doc->'source_weekdays')>7 or exists(
+      select 1 from jsonb_array_elements(doc->'source_weekdays') d
+        where not athlos_strength_private.valid_strength_number(d,0,6,true,true)
+    ) then return false; end if;
+  end if;
+  if jsonb_array_length(doc->'exercises') not between 1 and 40 then return false; end if;
+  for row in select * from jsonb_array_elements(doc->'exercises') loop
+    if jsonb_typeof(row) is distinct from 'object'
+      or row - array['name','exercise_id','sets','reps_min','reps_max','weight_kg','rest_seconds','notes']<>'{}'::jsonb
+      or jsonb_typeof(row->'name') is distinct from 'string' or length(trim(row->>'name'))=0 or length(row->>'name')>180
+      or (row ? 'exercise_id' and row->'exercise_id'<>'null'::jsonb and
+        (jsonb_typeof(row->'exercise_id')<>'string' or row->>'exercise_id' !~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'))
+      or (row ? 'notes' and row->'notes'<>'null'::jsonb and
+        (jsonb_typeof(row->'notes')<>'string' or length(trim(row->>'notes'))=0 or length(row->>'notes')>2000))
+      or not athlos_strength_private.valid_strength_number(row->'sets',1,20,true,true)
+      or not athlos_strength_private.valid_strength_number(row->'reps_min',1,1000,true,false)
+      or not athlos_strength_private.valid_strength_number(row->'reps_max',1,1000,true,false)
+      or not athlos_strength_private.valid_strength_number(row->'weight_kg',0,99999.99,false,false)
+      or not athlos_strength_private.valid_strength_number(row->'rest_seconds',0,1800,true,true)
+      then return false; end if;
+    if (row->>'reps_min')::numeric>(row->>'reps_max')::numeric then return false; end if;
+  end loop;
+  return true;
+end;
+$$;
+revoke all on function athlos_strength_private.valid_strength_base_document(jsonb) from public,anon,authenticated,service_role;
+
 create table public.strength_base_versions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   base_id uuid not null,
   revision integer not null check (revision>0),
   source text not null check (source in ('manual','hypertro')),
-  document jsonb not null,
+  document jsonb not null check (athlos_strength_private.valid_strength_base_document(document)),
   effective_on date not null,
   unique (user_id,id),
   unique (user_id,base_id,revision)
@@ -49,7 +109,7 @@ create policy own_routine_revisions on public.strength_routine_revisions for sel
 create policy own_adaptation_requests on public.strength_adaptation_requests for select to authenticated using (
   user_id=(select auth.uid()) and (select auth.jwt()->>'is_anonymous')='false');
 
-create function public.save_strength_bases(p_changes jsonb)
+create function athlos_strength_private.save_strength_bases(p_changes jsonb)
 returns integer language plpgsql security definer set search_path='' as $$
 declare
   athlete uuid:=auth.uid();
@@ -67,9 +127,14 @@ begin
   v_day:=(now() at time zone coalesce((select t.name from public.profiles p join pg_catalog.pg_timezone_names t on t.name=p.timezone where p.user_id=athlete),'America/Fortaleza'))::date;
   for item in select * from jsonb_array_elements(p_changes) loop
     v_doc:=item->'document';
-    if jsonb_typeof(v_doc) is distinct from 'object' or length(trim(coalesce(v_doc->>'name',''))) not between 2 and 120
-      or v_doc ?| array['session_id','status','source'] or jsonb_typeof(v_doc->'exercises') is distinct from 'array'
-      or jsonb_array_length(v_doc->'exercises') not between 1 and 40 then raise exception 'invalid_prescription'; end if;
+    if jsonb_typeof(item) is distinct from 'object'
+      or item - array['base_id','hypertro_id','expected_revision','document']<>'{}'::jsonb
+      or (item ? 'base_id' and item ? 'hypertro_id')
+      or ((item ? 'base_id') is distinct from (item ? 'expected_revision'))
+      or (item ? 'base_id' and (jsonb_typeof(item->'base_id') is distinct from 'string'
+        or not athlos_strength_private.valid_strength_number(item->'expected_revision',1,2147483646,true,true)))
+      or (item ? 'hypertro_id' and jsonb_typeof(item->'hypertro_id') is distinct from 'string')
+      or not athlos_strength_private.valid_strength_base_document(v_doc) then raise exception 'invalid_prescription'; end if;
     v_base:=coalesce((item->>'base_id')::uuid,(item->>'hypertro_id')::uuid,gen_random_uuid());
     select * into previous from public.strength_base_versions v where v.user_id=athlete and v.base_id=v_base
       order by v.revision desc limit 1;
@@ -88,10 +153,16 @@ begin
   return saved;
 end;
 $$;
+revoke all on function athlos_strength_private.save_strength_bases(jsonb) from public,anon,service_role;
+grant execute on function athlos_strength_private.save_strength_bases(jsonb) to authenticated;
+create function public.save_strength_bases(p_changes jsonb)
+returns integer language sql security invoker set search_path='' as $$
+  select athlos_strength_private.save_strength_bases(p_changes);
+$$;
 revoke all on function public.save_strength_bases(jsonb) from public,anon,service_role;
 grant execute on function public.save_strength_bases(jsonb) to authenticated;
 
-create function public.set_strength_routine(p_slots jsonb)
+create function athlos_strength_private.set_strength_routine(p_slots jsonb)
 returns void language plpgsql security definer set search_path='' as $$
 declare
   athlete uuid:=auth.uid();
@@ -104,6 +175,11 @@ begin
   if athlete is null or (auth.jwt()->>'is_anonymous') is distinct from 'false' then raise exception 'authentication_required'; end if;
   if jsonb_typeof(p_slots) is distinct from 'array' or jsonb_array_length(p_slots)<>7
     or octet_length(p_slots::text)>4096
+    then raise exception 'invalid_routine'; end if;
+  if exists(select 1 from jsonb_array_elements(p_slots) s where jsonb_typeof(s) is distinct from 'object'
+      or s - array['weekday','base_id']<>'{}'::jsonb
+      or not athlos_strength_private.valid_strength_number(s->'weekday',0,6,true,true)
+      or (s ? 'base_id' and jsonb_typeof(s->'base_id') not in ('string','null')))
     or (select count(distinct (s->>'weekday')::integer) from jsonb_array_elements(p_slots) s)<>7
     then raise exception 'invalid_routine'; end if;
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('strength-base:'||athlete::text,0));
@@ -121,10 +197,16 @@ begin
   end loop;
 end;
 $$;
+revoke all on function athlos_strength_private.set_strength_routine(jsonb) from public,anon,service_role;
+grant execute on function athlos_strength_private.set_strength_routine(jsonb) to authenticated;
+create function public.set_strength_routine(p_slots jsonb)
+returns void language sql security invoker set search_path='' as $$
+  select athlos_strength_private.set_strength_routine(p_slots);
+$$;
 revoke all on function public.set_strength_routine(jsonb) from public,anon,service_role;
 grant execute on function public.set_strength_routine(jsonb) to authenticated;
 
-create function public.request_strength_adaptation(p_week_id uuid,p_index integer,p_reason text,p_suggestion_id uuid default null)
+create function athlos_strength_private.request_strength_adaptation(p_week_id uuid,p_index integer,p_reason text,p_suggestion_id uuid)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare
   athlete uuid:=auth.uid();
@@ -166,6 +248,12 @@ begin
     values(athlete,p_week_id,p_index,v_date,v_version,coalesce(previous.request_number,0)+1,p_suggestion_id,trim(p_reason)) returning id into v_request;
   return v_request;
 end;
+$$;
+revoke all on function athlos_strength_private.request_strength_adaptation(uuid,integer,text,uuid) from public,anon,service_role;
+grant execute on function athlos_strength_private.request_strength_adaptation(uuid,integer,text,uuid) to authenticated;
+create function public.request_strength_adaptation(p_week_id uuid,p_index integer,p_reason text,p_suggestion_id uuid default null)
+returns uuid language sql security invoker set search_path='' as $$
+  select athlos_strength_private.request_strength_adaptation(p_week_id,p_index,p_reason,p_suggestion_id);
 $$;
 revoke all on function public.request_strength_adaptation(uuid,integer,text,uuid) from public,anon,service_role;
 grant execute on function public.request_strength_adaptation(uuid,integer,text,uuid) to authenticated;
