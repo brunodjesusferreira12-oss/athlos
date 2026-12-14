@@ -164,4 +164,12 @@ As duas execuções de 14/12/2026 às 10h17 de Brasília terminaram com um item 
 | `receiver / preview_fixture_required / 403` | O receptor recusou o hash enviado na lista restrita do piloto. |
 | `receiver / persistence_unavailable / 503` | O receptor chegou à camada de persistência e não obteve um recibo. |
 
-A fila do SisRUN ainda não contém a planilha real, embora o proprietário tenha confirmado que ela chegou ao Gmail. O próximo passo dessa frente continua a captura manual, com entrega desligada. A fila de relatórios estava sem pendências na conferência; as automações atuais e os gatilhos novos conservam a configuração anterior enquanto os primeiros recibos reais são verificados.
+#### Restabelecer a autenticação de Apple Saúde e Hypertro
+
+O proprietário executou a versão `2026-12-14.2`. O Apps Script verificou as pastas, as URLs e os hashes nas duas fontes. A sondagem em Production devolveu `unauthorized` com HTTP 401 para ambas. Os tokens `ATHLOS_HEALTH_TOKEN` e `ATHLOS_HYPERTRO_TOKEN` em Production são sensíveis e foram cadastrados antes do deployment do piloto. As entradas de Preview são restritas à branch `feature/private-area`. Essa conferência usa metadados dos ambientes e a resposta do receptor. O valor guardado no Apps Script não está disponível para comparação direta.
+
+1. No projeto Apps Script de Saúde e Hypertro, abra **Configurações do projeto → Propriedades do script**. Atualize somente `ATHLOS_HEALTH_TOKEN` e `ATHLOS_HYPERTRO_TOKEN`, cada um com o respectivo segredo de Production guardado no cofre. Preserve as pastas, os hashes, os destinatários e as demais propriedades.
+2. Execute `syncAthlosRealPilot` uma vez. Em cada fonte, `authentication: authenticated` com HTTP 422 é o resultado esperado da sondagem de checksum. A função então envia o arquivo validado e só grava o recibo local após a confirmação remota. Verifique os recibos no Supabase.
+3. Se o cofre não tiver um dos segredos de Production, rotacione somente a credencial indisponível. Grave o novo valor como Sensitive em Production e copie-o para a propriedade de mesmo nome no Apps Script. Publique um único deployment para carregar os valores atualizados. Se houver uma janela SisRUN ativa, conclua a entrega antes desse deployment para preservar a janela. Os tokens de Preview, SisRUN e das demais integrações permanecem nos seus próprios escopos.
+
+A planilha real do SisRUN já está privada em Originais, com o item correspondente em Pendentes. A entrega usa a janela SisRUN dedicada. A fila de relatórios estava sem pendências na conferência. As automações atuais e os gatilhos novos conservam a configuração anterior enquanto os primeiros recibos reais são verificados.
