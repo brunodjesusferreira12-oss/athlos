@@ -182,6 +182,21 @@ O domínio definitivo voltou ao deployment estável `dpl_EsZ9ScAoBjjnDsvtoGbVvWG
 
 Há uma fixture sintética antiga em Pendentes. O arquivo em Falhas tem o identificador da entrada sintética no nome e foi criado antes do recibo real. Ambos foram preservados. A rotina recorrente preparada exige origem Gmail validada e ignora entradas antigas sem comprovação de origem e fixtures de diagnóstico.
 
+## Aceite dos pilotos reais de Apple Saúde e Hypertro
+
+Em 14/12/2026, o Supabase confirmou o recibo Apple Saúde `186d48ca-4697-4115-af0c-78c8b2107bf4` às 12h44min48s de Brasília e o recibo Hypertro `fb41d0be-c803-4c27-91ad-75f20df149cb` às 12h44min51s. São 61 observações do Apple Saúde e um treino Hypertro. O vínculo dos dois recibos coincide com o proprietário do primeiro documento real SisRUN. As observações Apple Saúde abrangem 02 a 09/12 e incluem sono, movimento, HRV, amostras de HRV, frequência de repouso e treinos. Isso descreve as amostras encontradas. Cada painel continua informando as lacunas do período.
+
+O inventário inicial do Drive encontrou 27 exportações Apple Saúde e 40 exportações Hypertro pelos nomes dos arquivos. Cada execução do histórico tenta até cinco arquivos de cada fonte. A contagem de recibos confirmados pode diferir do inventário por sobreposição, rejeição de arquivos ou revisões. Conflitos são registrados para análise. Preserve os originais e as pastas atuais do piloto.
+
+### Instalação das duas rotinas na conta Google
+
+1. No projeto que já executa `syncAthlosRealPilot`, substitua `Código.gs` por [integrations/drive-sync.gs](../integrations/drive-sync.gs). Preserve as propriedades atuais. Após a publicação das flags de histórico em Production, execute `startAthlosSportsHistory` uma vez. A função verifica pastas e receptores, habilita a rotina e envia o primeiro lote com os tokens atuais.
+2. No projeto **ATHLOS — SisRUN e Planejamento Semanal**, substitua `capture.gs` por [integrations/sisrun/capture.gs](../integrations/sisrun/capture.gs). Preserve o manifesto e o cursor Gmail. Após confirmar o receptor recorrente, execute `startSisrunRecurring`. A função troca a seleção por hash pela seleção de novas entradas marcadas como provenientes de Gmail e faz uma execução.
+3. Em **Gatilhos → Adicionar gatilho**, escolha `syncAthlosSportsHistory` no primeiro projeto e `syncSisrunRecurring` no segundo. Em ambos selecione **Baseado no tempo → Temporizador de hora → A cada hora**. Crie um gatilho por projeto. O painel de gatilhos evita adicionar escopos OAuth aos scripts.
+4. Em **Execuções**, confira o resumo por fonte. No aplicativo, compare **Sincronização**, **Desempenho**, **Recuperação** e **Minha Semana** após a confirmação de novos recibos. Para pausar o histórico, defina `ATHLOS_SPORTS_HISTORY_ENABLED=false`. Para pausar SisRUN, desligue as flags de captura e entrega.
+
+O rollback do deployment preserva os recibos já confirmados. A configuração anterior mantém a ingestão geral desligada.
+
 1. No projeto Apps Script de Saúde e Hypertro, abra **Configurações do projeto → Propriedades do script**. Atualize somente `ATHLOS_HEALTH_TOKEN` e `ATHLOS_HYPERTRO_TOKEN`, cada um com o respectivo segredo de Production guardado no cofre. Preserve as pastas, os hashes, os destinatários e as demais propriedades.
 2. Execute `syncAthlosRealPilot` uma vez. Em cada fonte, `authentication: authenticated` com HTTP 422 é o resultado esperado da sondagem de checksum. A função então envia o arquivo validado e só grava o recibo local após a confirmação remota. Verifique os recibos no Supabase.
 3. Se o cofre não tiver um dos segredos de Production, rotacione somente a credencial indisponível. Grave o novo valor como Sensitive em Production e copie-o para a propriedade de mesmo nome no Apps Script. Publique um único deployment para carregar os valores atualizados. Se houver uma janela SisRUN ativa, conclua a entrega antes desse deployment para preservar a janela. Os tokens de Preview, SisRUN e das demais integrações permanecem nos seus próprios escopos.

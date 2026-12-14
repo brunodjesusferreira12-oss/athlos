@@ -21,7 +21,7 @@ function syncAthlosReports() { syncAthlosDrive_('REPORTS','athlos-report-'); }
 function syncAthlosNutrition() { syncAthlosDrive_('NUTRITION','athlos-nutrition-'); }
 function syncAthlosHypertro() { syncAthlosDrive_('HYPERTRO','hypertro-'); }
 
-const ATHLOS_SYNC_VERSION = '2026-12-14.2';
+const ATHLOS_SYNC_VERSION = '2026-12-14.3';
 const ATHLOS_SYNC_REASONS = new Set([
   'integration_disabled','unauthorized','invalid_export_id','invalid_content_type','invalid_body','payload_too_large',
   'checksum_mismatch','preview_fixture_required','unsupported_export','no_supported_data','source_conflict',
@@ -32,6 +32,10 @@ const ATHLOS_PILOT_SOURCES = {
     sha:'23dad54bccb1921d6216abc7981021bf7c69e4b6f60d6233f0dd5bb7a8b0c2ee'},
   HYPERTRO:{prefix:'hypertro-',folder:'1JidkNZ_k6YOJRQH0Rl3b-c1YBq2RpsEy',file:'1EN6279Yl-ppyyrepOp-RwYgHmbOYYZdj',
     sha:'4f0f0e3e4d836086d7bc0e7c5647ac12647db1c58c130809f099ce9567510618'},
+};
+const ATHLOS_HISTORY_FOLDERS = {
+  HEALTH:'11dalSA4C-zxbJ_R1lnEVjWZRwfdJjVlw',
+  HYPERTRO:'1nChFeNO9T8oonApsFZ06clAxVnf7wcAV',
 };
 
 function athlosProductionReceiver_(kind) {
@@ -57,7 +61,7 @@ function athlosDigest_(bytes) {
     .map(value=>((value+256)%256).toString(16).padStart(2,'0')).join('');
 }
 
-function syncAthlosDrive_(kind,prefix,pilot) {
+function syncAthlosDrive_(kind,prefix,pilot,history=false) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(1000)) {
     athlosSyncNote_(kind,'lock','busy');
@@ -68,7 +72,7 @@ function syncAthlosDrive_(kind,prefix,pilot) {
   try {
     const props = PropertiesService.getScriptProperties();
     const setting = name=>props.getProperty('ATHLOS_'+kind+'_'+name);
-    const folderId = setting('FOLDER');
+    const folderId = history ? ATHLOS_HISTORY_FOLDERS[kind] : setting('FOLDER');
     const receiver = setting('RECEIVER');
     const token = setting('TOKEN');
     const bypass = props.getProperty('ATHLOS_VERCEL_AUTOMATION_BYPASS');
@@ -80,6 +84,10 @@ function syncAthlosDrive_(kind,prefix,pilot) {
     if (pilot && (folderId!==pilot.folder || receiver!==athlosProductionReceiver_(kind))) {
       code='pilot_destination_mismatch';
       throw new Error('Configuração fora do piloto ATHLOS');
+    }
+    if (history && receiver!==athlosProductionReceiver_(kind)) {
+      code='history_destination_mismatch';
+      throw new Error('Destino do histórico fora de Production');
     }
 
     let received = null, failures = null;
@@ -97,12 +105,17 @@ function syncAthlosDrive_(kind,prefix,pilot) {
 
     stage='drive_list';
     code='folder_unavailable';
-    const files = DriveApp.getFolderById(folderId).getFiles();
+    const folder = DriveApp.getFolderById(folderId);
+    if (history && (folder.getSharingAccess()!==DriveApp.Access.PRIVATE || folder.getEditors().length || folder.getViewers().length)) {
+      code='history_folder_not_private';
+      throw new Error('A pasta de origem precisa continuar privada');
+    }
+    const files = folder.getFiles();
     let attempts = 0, eligible = 0, deferred = 0, delivered = 0;
     const rejected=[];
     stage='drive_metadata';
     code='file_metadata_unavailable';
-    while (files.hasNext() && attempts<15) {
+    while (files.hasNext() && attempts<(history?5:15)) {
       const file = files.next();
       const nativeDocument = (kind==='REPORTS' || kind==='NUTRITION') && file.getMimeType()==='application/vnd.google-apps.document';
       if (!file.getName().startsWith(prefix) || (!nativeDocument && !file.getName().endsWith('.json'))) continue;
@@ -117,7 +130,7 @@ function syncAthlosDrive_(kind,prefix,pilot) {
           try { file.moveTo(received); }
           catch { rejected.push(athlosSyncNote_(kind,'archive','archive_error')); }
         }
-        else athlosSyncNote_(kind,'receipt','already_received');
+        else if (!history) athlosSyncNote_(kind,'receipt','already_received');
         continue;
       }
       const retryKey = key+':retry';
@@ -169,8 +182,10 @@ function syncAthlosDrive_(kind,prefix,pilot) {
             JSON.stringify({timestamp:new Date().toISOString(),file_id:fileId,...note}),MimeType.PLAIN_TEXT); }
           catch { athlosSyncNote_(kind,'diagnostics','failure_record_error'); }
         }
+        if (history && (http===401 || http===403 || http===429 || reason==='integration_disabled')) break;
       }
     }
+    if (history) console.log(JSON.stringify({version:ATHLOS_SYNC_VERSION,source:kind,stage:'history_summary',attempts,delivered,deferred,rejected:rejected.length}));
     if (rejected.length) {
       stage='summary';
       const failure=rejected[0];
@@ -257,6 +272,34 @@ function syncAthlosRealPilot() {
   if (failed.length) throw new Error('ATHLOS piloto pendente em '+failed.join(', ')+'. Consulte os registros por etapa.');
 }
 
+function syncAthlosSportsHistory() {
+  if (PropertiesService.getScriptProperties().getProperty('ATHLOS_SPORTS_HISTORY_ENABLED')!=='true') return;
+  const failed=[];
+  for (const [kind,pilot] of Object.entries(ATHLOS_PILOT_SOURCES)) {
+    try { syncAthlosDrive_(kind,pilot.prefix,null,true); }
+    catch { failed.push(kind); }
+  }
+  if (failed.length) throw new Error('ATHLOS histórico pendente em '+failed.join(', ')+'. Consulte o resumo por fonte.');
+}
+
+function startAthlosSportsHistory() {
+  const lock=LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const props=PropertiesService.getScriptProperties();
+    for (const [kind,id] of Object.entries(ATHLOS_HISTORY_FOLDERS)) {
+      const folder=DriveApp.getFolderById(id);
+      if (folder.getSharingAccess()!==DriveApp.Access.PRIVATE || folder.getEditors().length || folder.getViewers().length ||
+          (props.getProperty('ATHLOS_'+kind+'_TOKEN')||'').length<32 ||
+          props.getProperty('ATHLOS_'+kind+'_RECEIVER')!==athlosProductionReceiver_(kind)) {
+        throw new Error('ATHLOS histórico: confira a origem privada e o receptor Production de '+kind);
+      }
+    }
+    props.setProperty('ATHLOS_SPORTS_HISTORY_ENABLED','true');
+  } finally { lock.releaseLock(); }
+  syncAthlosSportsHistory();
+}
+
 function isAthlosQueueChild_(folder,rootId) {
   const root = DriveApp.getFolderById(rootId);
   const parent = folder.getParents();
@@ -339,6 +382,18 @@ function configureAthlosReportPreview() {
     ATHLOS_REPORTS_FAILURES:'1SuNSDoTVm0k0rAKM0lbNqzVhfaZiYnyA',
     ATHLOS_REPORTS_RECEIVER:'https://athlos-46di72g7h-brunodjesusferreira12-oss-projects.vercel.app/api/integrations/reports',
   },false);
+}
+
+function configureAthlosReportsProduction() {
+  const props=PropertiesService.getScriptProperties();
+  const root=props.getProperty('ATHLOS_REPORTS_ROOT');
+  const folders=['ATHLOS_REPORTS_FOLDER','ATHLOS_REPORTS_RECEIVED','ATHLOS_REPORTS_FAILURES']
+    .map(key=>props.getProperty(key));
+  if (!root || folders.some(id=>!id) || new Set(folders).size!==3 ||
+      !folders.every(id=>isAthlosQueueChild_(DriveApp.getFolderById(id),root))) {
+    throw new Error('ATHLOS relatórios: confira a fila privada antes de conectar Production');
+  }
+  props.setProperty('ATHLOS_REPORTS_RECEIVER',athlosProductionReceiver_('REPORTS'));
 }
 
 // Associe um gatilho a esta função somente após a liberação da produção.

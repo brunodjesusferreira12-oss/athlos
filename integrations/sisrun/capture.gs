@@ -176,3 +176,25 @@ function deliverSisrun() {
     }
   } finally { lock.releaseLock(); }
 }
+
+function syncSisrunRecurring() {
+  const props=PropertiesService.getScriptProperties().getProperties();
+  if(props.SISRUN_DELIVERY_MODE!=='recurring'||props.SISRUN_CAPTURE_ENABLED!=='true'||props.SISRUN_DELIVERY_ENABLED!=='true') return;
+  captureSisrun();
+  deliverSisrun();
+}
+
+function startSisrunRecurring() {
+  const store=PropertiesService.getScriptProperties();
+  const lock=LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const props=store.getProperties();
+    if(props.SISRUN_RECEIVER!==SISRUN_PRODUCTION_RECEIVER||(props.SISRUN_TOKEN||'').length<32||
+      !Number.isFinite(Date.parse(props.SISRUN_START_AT))||!props.SISRUN_ORIGINALS||!props.SISRUN_PENDING||
+      !props.SISRUN_PROCESSED||!props.SISRUN_REVIEW||!props.SISRUN_FAILURES) throw Error('SISRUN_CONFIGURATION_REQUIRED');
+    store.deleteProperty('SISRUN_PILOT_SHA256');
+    store.setProperties({SISRUN_DELIVERY_MODE:'recurring',SISRUN_CAPTURE_ENABLED:'true',SISRUN_DELIVERY_ENABLED:'true'},false);
+  } finally {lock.releaseLock();}
+  syncSisrunRecurring();
+}

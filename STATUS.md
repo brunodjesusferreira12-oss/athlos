@@ -29,7 +29,7 @@ Em **Mais → Sincronização → Modo de abertura**, o diagnóstico lê `naviga
 
 ### Primeiro envio real de Apple Saúde e Hypertro
 
-Os dois arquivos do piloto estão nas pastas privadas corretas com os hashes autorizados. As tentativas de 10h17 não deixaram recibos. O proprietário cadastrou tokens exclusivos nas duas pontas. Um único deployment foi publicado com o mesmo código de produção, mantendo a lista de hashes e a ingestão geral desligada. O domínio definitivo já aponta para esse deployment. A execução de `syncAthlosRealPilot` e os recibos autenticados confirmarão a entrega. [Procedimento e diagnóstico](docs/JANELA_ATHLOS_1_0.md#diagnóstico-do-primeiro-envio-de-apple-saúde-e-hypertro).
+**Pilotos reais aprovados.** O Supabase confirmou 61 observações Apple Saúde e um treino Hypertro, ambos na conta da primeira semana real SisRUN. Há 27 exportações do Apple Saúde e 40 do Hypertro no inventário inicial. O histórico usa lotes progressivos de até cinco arquivos por fonte e preserva o controle de duplicação do banco. [Recibos e instalação](docs/JANELA_ATHLOS_1_0.md#aceite-dos-pilotos-reais-de-apple-saúde-e-hypertro).
 
 ### Primeira captura real do SisRUN
 

@@ -63,6 +63,59 @@ test('Drive archives after persisting the verified receipt and retries move with
   assert.deepEqual(journal,['post','move','archive_error','move']);
 });
 
+test('historical sync sends bounded batches from the original private folders and resumes after confirmed receipts',()=>{
+  const sha='ab'.repeat(32),receipt='fed00000-0000-4000-8000-000000000001';
+  const state=new Map();
+  const sources=[
+    ['HEALTH','health-export-json-','11dalSA4C-zxbJ_R1lnEVjWZRwfdJjVlw'],
+    ['HYPERTRO','hypertro-','1nChFeNO9T8oonApsFZ06clAxVnf7wcAV'],
+  ];
+  const folders=new Map();
+  const requests=[];
+  const logs=[];
+  for (const [source,prefix,id] of sources) {
+    state.set('ATHLOS_'+source+'_TOKEN',source.repeat(10));
+    state.set('ATHLOS_'+source+'_RECEIVER','https://athlos-lake.vercel.app/api/integrations/'+source.toLowerCase());
+    state.set('ATHLOS_'+source+'_FOLDER','pilot-folder');
+    folders.set(id,{
+      getSharingAccess:()=>0,getEditors:()=>[],getViewers:()=>[],getFiles:()=>{
+        let i=0;
+        return {hasNext:()=>i<7,next:()=>{
+          const index=++i;
+          return {getName:()=>prefix+index+'.json',getId:()=>source+index,getLastUpdated:()=>new Date(0),
+            getSize:()=>12,getBlob:()=>({getBytes:()=>[1]})};
+        }};
+      },
+    });
+  }
+  const scope={
+    LockService:{getScriptLock:()=>({tryLock:()=>true,waitLock:()=>{},releaseLock:()=>{}})},
+    PropertiesService:{getScriptProperties:()=>({
+      getProperty:key=>state.get(key)??null,setProperty:(key,value)=>state.set(key,value),deleteProperty:key=>state.delete(key),
+    })},
+    DriveApp:{Access:{PRIVATE:0},getFolderById:id=>folders.get(id)},
+    Utilities:{DigestAlgorithm:{SHA_256:0},computeDigest:()=>Array(32).fill(0xab)},
+    UrlFetchApp:{fetch:(_url,opts)=>{
+      const id=opts.headers['X-Athlos-Export-Id'];
+      assert.ok(!requests.includes(id));
+      requests.push(id);
+      return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sha256:sha,receipt_id:receipt})};
+    }},
+    console:{log:entry=>logs.push(JSON.parse(entry))},
+  };
+  runInNewContext(source,scope);
+  scope.syncAthlosSportsHistory();
+  assert.equal(requests.length,0);
+  scope.startAthlosSportsHistory();
+  assert.equal(requests.length,10);
+  scope.syncAthlosSportsHistory();
+  assert.equal(requests.length,14);
+  scope.syncAthlosSportsHistory();
+  assert.equal(requests.length,14);
+  assert.equal(state.get('ATHLOS_HEALTH_FOLDER'),'pilot-folder');
+  assert.deepEqual(logs.filter(log=>log.stage==='history_summary').map(log=>log.delivered),[5,5,2,2,0,0]);
+});
+
 test('Preview diagnostics preserve properties and exercise the bypass without transmitting the report token',()=>{
   const properties = {ATHLOS_REPORTS_TOKEN:'fixture'.repeat(8),ATHLOS_VERCEL_AUTOMATION_BYPASS:'fixture-bypass'};
   let request;

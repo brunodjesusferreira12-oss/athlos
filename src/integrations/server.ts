@@ -37,11 +37,16 @@ export function integrationDatabase(url: string, key: string) {
   });
 }
 
-export function previewAllows(digest:string) {
-  const allowlist = process.env.ATHLOS_PREVIEW_APPROVED_SHA256;
-  if (process.env.VERCEL_ENV==='preview' || allowlist!==undefined) {
+export function previewAllows(digest:string,env=process.env) {
+  const allowlist = env.ATHLOS_PREVIEW_APPROVED_SHA256;
+  if (env.VERCEL_ENV==='preview' || allowlist!==undefined) {
     return (allowlist ?? '').split(',').map(item=>item.trim()).includes(digest);
   }
-  return process.env.VERCEL!=='1' ||
-    (process.env.VERCEL_ENV==='production' && process.env.ATHLOS_REAL_IMPORTS_ENABLED==='true');
+  return env.VERCEL!=='1' ||
+    (env.VERCEL_ENV==='production' && env.ATHLOS_REAL_IMPORTS_ENABLED==='true');
+}
+
+export function sourceAllows(digest:string,source:'HEALTH'|'HYPERTRO'|'REPORTS',env=process.env) {
+  return (env.VERCEL_ENV==='production' && env['ATHLOS_'+source+'_PRODUCTION_ENABLED']==='true') ||
+    previewAllows(digest,env);
 }

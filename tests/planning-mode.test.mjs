@@ -100,4 +100,8 @@ test('recurring SisRUN is isolated from weekly and legacy intake and rejects sha
   assert.equal(run({...recurring,ATHLOS_SISRUN_ENABLED:'false'}),null);
   assert.equal(run({...recurring,ATHLOS_SISRUN_OWNER_ID:owner}),null);
   assert.equal(run({...recurring,ATHLOS_HEALTH_TOKEN:recurring.ATHLOS_SISRUN_TOKEN}),null);
+  const weekly={...recurring,ATHLOS_WEEKLY_PLAN_PRODUCTION_ENABLED:'true'};
+  assert.equal(run(weekly,'WEEKLY_PLAN')?.mode,'weekly_production');
+  assert.equal(run({...weekly,VERCEL_ENV:'preview'},'WEEKLY_PLAN'),null);
+  assert.equal(run({...weekly,ATHLOS_WEEKLY_PLAN_TOKEN:weekly.ATHLOS_SISRUN_TOKEN},'WEEKLY_PLAN'),null);
 });

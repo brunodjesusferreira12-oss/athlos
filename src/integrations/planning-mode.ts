@@ -9,8 +9,10 @@ function withinIntakeWindow(limit:string|undefined,now:number) {
 
 export function planningIntake(receiver:Receiver,env:Environment=process.env,now=Date.now()) {
   const prefix='ATHLOS_'+receiver;
-  const mode=env.ATHLOS_PLANNING_INGEST_MODE;
-  if(env[prefix+'_ENABLED']!=='true'||(mode!=='synthetic'&&mode!=='real'&&mode!=='pilot'&&mode!=='sisrun_recurring')) return null;
+  const mode=receiver==='WEEKLY_PLAN'&&env.ATHLOS_WEEKLY_PLAN_PRODUCTION_ENABLED==='true'&&env.VERCEL_ENV==='production'
+    ?'weekly_production':env.ATHLOS_PLANNING_INGEST_MODE;
+  if(env[prefix+'_ENABLED']!=='true'||(mode!=='synthetic'&&mode!=='real'&&mode!=='pilot'&&
+    mode!=='sisrun_recurring'&&mode!=='weekly_production')) return null;
   const synthetic=mode==='synthetic';
   const suffix=synthetic?'_SYNTHETIC':'';
   const owner=env[prefix+suffix+'_OWNER_ID'];
@@ -30,9 +32,10 @@ export function planningIntake(receiver:Receiver,env:Environment=process.env,now
       [env.ATHLOS_SISRUN_SYNTHETIC_OWNER_ID,env.ATHLOS_WEEKLY_PLAN_SYNTHETIC_OWNER_ID].some(id=>id?.toLowerCase()===owner.toLowerCase())) return null;
     return {mode,owner,token,athlete,key,url,allows:(digest:string)=>digest===approved};
   }
-  if(mode==='sisrun_recurring') {
-    if(receiver!=='SISRUN'||!production||
-      [env.ATHLOS_HEALTH_TOKEN,env.ATHLOS_HYPERTRO_TOKEN,env.ATHLOS_REPORTS_TOKEN,env.ATHLOS_NUTRITION_TOKEN,env.ATHLOS_WEEKLY_PLAN_TOKEN,
+  if(mode==='sisrun_recurring'||mode==='weekly_production') {
+    if((mode==='sisrun_recurring'&&receiver!=='SISRUN')||!production||
+      [env.ATHLOS_HEALTH_TOKEN,env.ATHLOS_HYPERTRO_TOKEN,env.ATHLOS_REPORTS_TOKEN,env.ATHLOS_NUTRITION_TOKEN,
+        receiver==='SISRUN'?env.ATHLOS_WEEKLY_PLAN_TOKEN:env.ATHLOS_SISRUN_TOKEN,
         env.ATHLOS_SISRUN_SYNTHETIC_TOKEN,env.ATHLOS_WEEKLY_PLAN_SYNTHETIC_TOKEN].includes(token)||
       [env.ATHLOS_SISRUN_SYNTHETIC_OWNER_ID,env.ATHLOS_WEEKLY_PLAN_SYNTHETIC_OWNER_ID].some(id=>id?.toLowerCase()===owner.toLowerCase())) return null;
     return {mode,owner,token,athlete,key,url,allows:(_digest:string)=>true};

@@ -1,4 +1,4 @@
-import {boundedBody, hash, hasToken, integrationDatabase, previewAllows, reply} from '../../../../src/integrations/server';
+import {boundedBody, hash, hasToken, integrationDatabase, sourceAllows, reply} from '../../../../src/integrations/server';
 import {parseHealthExport} from '../../../../src/domain/health-import.mjs';
 
 export const runtime = 'nodejs';
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   if (!bytes) return reply(413,{error:'payload_too_large'});
   const digest = hash(bytes).toString('hex');
   if (request.headers.get('x-athlos-sha256') !== digest) return reply(422,{error:'checksum_mismatch'});
-  if (!previewAllows(digest)) return reply(403,{error:"preview_fixture_required"});
+  if (!sourceAllows(digest,'HEALTH')) return reply(403,{error:"preview_fixture_required"});
 
   let exported: ReturnType<typeof parseHealthExport>;
   try {
