@@ -27,6 +27,10 @@ Em **Mais → Sincronização → Modo de abertura**, o diagnóstico lê `naviga
 
 **Aceite físico registrado em 14/12/2026.** O proprietário abriu o ATHLOS na janela que ainda mostrava as barras, usou **Compartilhar → Adicionar à Tela de Início** e abriu o novo ícone. O aplicativo passou a abrir sem as barras superior e inferior do navegador. A persistência do login já estava aprovada. A investigação foi encerrada com a solução confirmada no aparelho. [Procedimento operacional](docs/JANELA_ATHLOS_1_0.md#instalação-do-athlos-no-iphone).
 
+### Primeiro envio real de Apple Saúde e Hypertro
+
+Os dois arquivos do piloto estão nas pastas privadas corretas com os hashes autorizados. As tentativas de 10h17 não deixaram recibos. O Apps Script agora oferece configuração conjunta, teste de autenticação sem persistência e reenvio restrito aos dois arquivos. A primeira entrega aguarda a execução da versão atual no projeto Google autorizado. [Procedimento e diagnóstico](docs/JANELA_ATHLOS_1_0.md#diagnóstico-do-primeiro-envio-de-apple-saúde-e-hypertro).
+
 ## Infraestrutura verificada
 
 - GitHub privado com `main` e `feature/private-area` inicialmente no commit `9119f0e3434f7d9f1a98914b69bab4528f095fbd`.

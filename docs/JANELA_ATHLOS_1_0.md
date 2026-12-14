@@ -144,3 +144,24 @@ O deployment `dpl_EsZ9ScAoBjjnDsvtoGbVvWGJcrAr` manteve o código `5c4a931`, vin
 As quatro amostras privadas do SisRUN cobrem semanas de 16/11 a 13/12. O proprietário confirmou que a planilha de 14 a 20/12 chegou no Gmail. A captura manual deve usar `SISRUN_START_AT` imediatamente anterior ao recebimento da mensagem oficial, habilitar `SISRUN_CAPTURE_ENABLED` só para executar `captureSisrun` e manter `SISRUN_DELIVERY_ENABLED=false`. O PDF no Drive será conferido e terá seu hash aprovado antes de abrir a janela de entrega SisRUN.
 
 As três automações esportivas do ChatGPT permanecem ativas no fluxo anterior. Elas passam ao fluxo novo por modalidade de relatório depois do primeiro recibo real e da validação da fila. Fichas complementares aguardam a semana SisRUN recebida e o contexto revisado. O dump integral está pendente do vínculo de `ATHLOS_SOURCE_DATABASE_URL` no cofre deste executor. [Roteiro do backup](BACKUP_OPERACIONAL_ATHLOS.md)
+
+#### Diagnóstico do primeiro envio de Apple Saúde e Hypertro
+
+As duas execuções de 14/12/2026 às 10h17 de Brasília terminaram com um item pendente. Os números de linha correspondem à versão anterior do script, que registrava HTTP e arquivamento apenas quando existia a pasta de falhas de Relatórios ou Nutrição. Ambos os arquivos do piloto continuam privados, cada um em sua pasta e com o SHA-256 aprovado. Os proprietários de produção e os dois hashes foram reconferidos. Os tokens sensíveis de produção continuam cadastrados, e os logs disponíveis da Vercel no intervalo não contêm registros que identifiquem a rejeição. A presença do token na Vercel não verifica o valor que o Apps Script utilizou.
+
+1. No projeto **Apps Script do ATHLOS** que contém `syncAthlosHealth` e `syncAthlosHypertro`, substitua o conteúdo de `Código.gs` pelo [script versionado](../integrations/drive-sync.gs). A versão aparece no registro como `2026-12-14.2`. O projeto SisRUN é separado.
+2. Execute `configureAthlosRealPilot` uma vez. A função aplica somente as pastas e URLs verificadas de Saúde e Hypertro. As propriedades sensíveis e os gatilhos permanecem com os valores existentes.
+3. Execute `syncAthlosRealPilot` uma vez. Primeiro ele lê ambos os arquivos no Drive, confere os hashes e testa cada bearer com um corpo vazio e um checksum propositalmente inválido. Só envia os bytes reais da fonte que retornar o diagnóstico esperado. O reenvio explícito supera a espera anterior apenas para os dois arquivos aprovados e usa o mesmo identificador de exportação. Para diagnosticar sem enviar, use `checkAthlosRealPilot`.
+4. Consulte **Registro de execução**. Cada linha contém versão, fonte, etapa, código e status HTTP. Os arquivos de Saúde e Hypertro ficam em suas pastas. O script só salva o recibo local depois de conferir o UUID e o hash retornados.
+
+| Resultado | Leitura |
+| --- | --- |
+| `authentication / authenticated / 422` | O checksum incorreto da sondagem foi rejeitado após o bearer ser aceito. A sondagem não persistiu dados. |
+| `authentication / unauthorized / 401` | O bearer do Apps Script divergiu do valor ativo no receptor. Confira somente a propriedade da fonte e o token Production no canal seguro. |
+| `drive_read / file_unreadable` | O projeto Apps Script não conseguiu ler o arquivo. Confira a conta que executa o script e seu acesso à pasta privada. |
+| `checksum / pilot_hash_mismatch` | O arquivo lido divergiu da cópia aprovada. Preserve o arquivo original e confira a pasta do piloto antes de repetir. |
+| `transport / transport_error` | A solicitação não produziu resposta HTTP interpretável. Confira a autorização de solicitações externas do projeto Apps Script e a URL. |
+| `receiver / preview_fixture_required / 403` | O receptor recusou o hash enviado na lista restrita do piloto. |
+| `receiver / persistence_unavailable / 503` | O receptor chegou à camada de persistência e não obteve um recibo. |
+
+A fila do SisRUN ainda não contém a planilha real, embora o proprietário tenha confirmado que ela chegou ao Gmail. O próximo passo dessa frente continua a captura manual, com entrega desligada. A fila de relatórios estava sem pendências na conferência; as automações atuais e os gatilhos novos conservam a configuração anterior enquanto os primeiros recibos reais são verificados.

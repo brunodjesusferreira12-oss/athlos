@@ -21,9 +21,50 @@ function syncAthlosReports() { syncAthlosDrive_('REPORTS','athlos-report-'); }
 function syncAthlosNutrition() { syncAthlosDrive_('NUTRITION','athlos-nutrition-'); }
 function syncAthlosHypertro() { syncAthlosDrive_('HYPERTRO','hypertro-'); }
 
-function syncAthlosDrive_(kind,prefix) {
+const ATHLOS_SYNC_VERSION = '2026-12-14.2';
+const ATHLOS_SYNC_REASONS = new Set([
+  'integration_disabled','unauthorized','invalid_export_id','invalid_content_type','invalid_body','payload_too_large',
+  'checksum_mismatch','preview_fixture_required','unsupported_export','no_supported_data','source_conflict',
+  'persistence_unavailable','invalid_report','invalid_proposal',
+]);
+const ATHLOS_PILOT_SOURCES = {
+  HEALTH:{prefix:'health-export-json-',folder:'1D3s4g6flQoNQdawSLg6OVNJKY01O8zja',file:'1lPqL_MD_j-AuOUJEKuDBuC1Jy9Zkf34L',
+    sha:'23dad54bccb1921d6216abc7981021bf7c69e4b6f60d6233f0dd5bb7a8b0c2ee'},
+  HYPERTRO:{prefix:'hypertro-',folder:'1JidkNZ_k6YOJRQH0Rl3b-c1YBq2RpsEy',file:'1EN6279Yl-ppyyrepOp-RwYgHmbOYYZdj',
+    sha:'4f0f0e3e4d836086d7bc0e7c5647ac12647db1c58c130809f099ce9567510618'},
+};
+
+function athlosProductionReceiver_(kind) {
+  return 'https://athlos-lake.vercel.app/api/integrations/'+kind.toLowerCase();
+}
+
+function athlosSyncNote_(kind,stage,code,http=null) {
+  const note={version:ATHLOS_SYNC_VERSION,source:kind,stage,code,http};
+  console.log(JSON.stringify(note));
+  return note;
+}
+
+function athlosResponseReason_(response,http) {
+  try {
+    const code=JSON.parse(response.getContentText())?.error;
+    if (ATHLOS_SYNC_REASONS.has(code)) return code;
+  } catch {}
+  return http>=300&&http<400?'redirect_blocked':'http_'+http;
+}
+
+function athlosDigest_(bytes) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes)
+    .map(value=>((value+256)%256).toString(16).padStart(2,'0')).join('');
+}
+
+function syncAthlosDrive_(kind,prefix,pilot) {
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(1000)) return;
+  if (!lock.tryLock(1000)) {
+    athlosSyncNote_(kind,'lock','busy');
+    return false;
+  }
+  let stage='configuration';
+  let code='properties_unavailable';
   try {
     const props = PropertiesService.getScriptProperties();
     const setting = name=>props.getProperty('ATHLOS_'+kind+'_'+name);
@@ -32,12 +73,18 @@ function syncAthlosDrive_(kind,prefix) {
     const token = setting('TOKEN');
     const bypass = props.getProperty('ATHLOS_VERCEL_AUTOMATION_BYPASS');
     if (!folderId || !receiver || !/^https:\/\/[^/]+\/api\/integrations\/(?:health|reports|hypertro|nutrition)$/.test(receiver) ||
-        !receiver.endsWith('/'+kind.toLowerCase()) || !token || token.length<32) {
+        !receiver.endsWith('/'+kind.toLowerCase()) || !token || token.length<32 || token!==token.trim()) {
+      code='invalid_receiver_or_token_configuration';
       throw new Error('Configuração da sincronização incompleta');
+    }
+    if (pilot && (folderId!==pilot.folder || receiver!==athlosProductionReceiver_(kind))) {
+      code='pilot_destination_mismatch';
+      throw new Error('Configuração fora do piloto ATHLOS');
     }
 
     let received = null, failures = null;
     if (kind==='REPORTS' || kind==='NUTRITION') {
+      code='queue_unavailable';
       if (!setting('ROOT') || !setting('RECEIVED') || !setting('FAILURES')) throw new Error('Fila privada incompleta');
       const ids = [folderId,setting('RECEIVED'),setting('FAILURES')];
       if (new Set(ids).size!==3 || ids.includes(setting('ROOT')) ||
@@ -48,57 +95,166 @@ function syncAthlosDrive_(kind,prefix) {
       failures = DriveApp.getFolderById(setting('FAILURES'));
     }
 
+    stage='drive_list';
+    code='folder_unavailable';
     const files = DriveApp.getFolderById(folderId).getFiles();
-    let attempts = 0, rejected = 0;
+    let attempts = 0, eligible = 0, deferred = 0, delivered = 0;
+    const rejected=[];
+    stage='drive_metadata';
+    code='file_metadata_unavailable';
     while (files.hasNext() && attempts<15) {
       const file = files.next();
       const nativeDocument = (kind==='REPORTS' || kind==='NUTRITION') && file.getMimeType()==='application/vnd.google-apps.document';
       if (!file.getName().startsWith(prefix) || (!nativeDocument && !file.getName().endsWith('.json'))) continue;
       const fileId = file.getId(), modified = String(file.getLastUpdated().getTime());
+      if (pilot && fileId!==pilot.file) continue;
+      eligible++;
       const key = 'athlos:'+kind+':'+fileId;
       const previous = props.getProperty(key);
       if (previous && previous.startsWith(modified+':')) {
         if (received) {
           attempts++;
-          try { file.moveTo(received); } catch { rejected++; }
+          try { file.moveTo(received); }
+          catch { rejected.push(athlosSyncNote_(kind,'archive','archive_error')); }
         }
+        else athlosSyncNote_(kind,'receipt','already_received');
         continue;
       }
       const retryKey = key+':retry';
-      if (Number(props.getProperty(retryKey))>Date.now()) continue;
+      if (!pilot && Number(props.getProperty(retryKey))>Date.now()) { deferred++; continue; }
       attempts++;
-      let code = 'transport_error';
+      let fileStage='drive_read', reason='file_unreadable', http=null;
       try {
-        if (file.getSize()>2*1024*1024) { code='payload_too_large'; throw new Error(); }
+        if (file.getSize()>2*1024*1024) { reason='payload_too_large'; throw new Error(); }
         const bytes = nativeDocument
           ? Utilities.newBlob(DocumentApp.openById(fileId).getBody().getText().trim(),'application/json').getBytes()
           : file.getBlob().getBytes();
-        if (bytes.length>2*1024*1024) { code='payload_too_large'; throw new Error(); }
-        const sha = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes)
-          .map(value=>((value+256)%256).toString(16).padStart(2,'0')).join('');
+        if (!bytes.length || bytes.length>2*1024*1024) { reason=bytes.length?'payload_too_large':'empty_file'; throw new Error(); }
+        fileStage='checksum';
+        reason='digest_unavailable';
+        const sha=athlosDigest_(bytes);
+        if (pilot && sha!==pilot.sha) { reason='pilot_hash_mismatch'; throw new Error(); }
         const headers = {Authorization:'Bearer '+token,'X-Athlos-Export-Id':fileId+'_'+modified,'X-Athlos-Sha256':sha};
-        if (bypass) headers['x-vercel-protection-bypass']=bypass;
+        if (bypass && receiver!==athlosProductionReceiver_(kind)) headers['x-vercel-protection-bypass']=bypass;
+        fileStage='transport';
+        reason='transport_error';
         const response = UrlFetchApp.fetch(receiver,{
           method:'post',contentType:'application/json',payload:bytes,followRedirects:false,headers,muteHttpExceptions:true,
         });
-        if (response.getResponseCode()!==200) { code='http_'+response.getResponseCode(); throw new Error(); }
-        code='invalid_receipt';
+        http=response.getResponseCode();
+        if (http!==200) {
+          fileStage='receiver';
+          reason=athlosResponseReason_(response,http);
+          throw new Error();
+        }
+        fileStage='receipt_validation';
+        reason='invalid_receipt';
         const receipt = JSON.parse(response.getContentText());
-        if (receipt.sha256!==sha || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(receipt.receipt_id ?? '')) throw new Error();
-        code='receipt_storage_error';
+        if (receipt?.sha256!==sha || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(receipt.receipt_id ?? '')) throw new Error();
+        fileStage='receipt_storage';
+        reason='receipt_storage_error';
         props.setProperty(key,modified+':'+receipt.receipt_id);
         props.deleteProperty(retryKey);
-        code='archive_error';
+        fileStage='archive';
+        reason='archive_error';
         if (received) file.moveTo(received);
+        delivered++;
       } catch {
-        props.setProperty(retryKey,String(Date.now()+3600000));
-        if (failures) failures.createFile('falha-'+fileId+'-'+Date.now()+'.json',
-          JSON.stringify({timestamp:new Date().toISOString(),file_id:fileId,code}),MimeType.PLAIN_TEXT);
-        rejected++;
+        const note=athlosSyncNote_(kind,fileStage,reason,http);
+        rejected.push(note);
+        try { props.setProperty(retryKey,String(Date.now()+3600000)); }
+        catch { athlosSyncNote_(kind,'retry','retry_storage_error'); }
+        if (failures) {
+          try { failures.createFile('falha-'+fileId+'-'+Date.now()+'.json',
+            JSON.stringify({timestamp:new Date().toISOString(),file_id:fileId,...note}),MimeType.PLAIN_TEXT); }
+          catch { athlosSyncNote_(kind,'diagnostics','failure_record_error'); }
+        }
       }
     }
-    if (rejected) throw new Error('ATHLOS: sincronizações ou arquivamentos pendentes: '+rejected);
+    if (rejected.length) {
+      stage='summary';
+      const failure=rejected[0];
+      throw new Error('ATHLOS '+kind+': pendentes '+rejected.length+' · '+failure.stage+' · '+failure.code+
+        (failure.http===null?'':' · HTTP '+failure.http));
+    }
+    if (!eligible || deferred || delivered) {
+      athlosSyncNote_(kind,'summary',!eligible?'no_eligible_files':deferred?'retry_deferred':'received');
+    }
+    return eligible>0 && deferred===0;
+  } catch (error) {
+    if (stage==='summary') throw error;
+    athlosSyncNote_(kind,stage,code);
+    throw new Error('ATHLOS '+kind+': '+stage+' · '+code);
   } finally { lock.releaseLock(); }
+}
+
+// Os segredos existentes e os gatilhos são preservados.
+function configureAthlosRealPilot() {
+  const properties={};
+  for (const [kind,pilot] of Object.entries(ATHLOS_PILOT_SOURCES)) {
+    properties['ATHLOS_'+kind+'_FOLDER']=pilot.folder;
+    properties['ATHLOS_'+kind+'_RECEIVER']=athlosProductionReceiver_(kind);
+  }
+  PropertiesService.getScriptProperties().setProperties(properties,false);
+  console.log(JSON.stringify({version:ATHLOS_SYNC_VERSION,configuration:'real_pilot'}));
+}
+
+// O teste de transporte usa um checksum propositalmente inválido. Não envia arquivos nem grava recibos.
+function checkAthlosRealPilot() {
+  const props=PropertiesService.getScriptProperties();
+  const results={};
+  for (const [kind,pilot] of Object.entries(ATHLOS_PILOT_SOURCES)) {
+    const setting=name=>props.getProperty('ATHLOS_'+kind+'_'+name);
+    const receiver=athlosProductionReceiver_(kind);
+    const token=setting('TOKEN');
+    const configured=setting('FOLDER')===pilot.folder && setting('RECEIVER')===receiver;
+    athlosSyncNote_(kind,'configuration',configured?'pilot_destination_verified':'pilot_destination_mismatch');
+
+    let drive='file_unreadable';
+    let stage='drive_read';
+    try {
+      const file=DriveApp.getFileById(pilot.file);
+      const parents=file.getParents();
+      if (!parents.hasNext() || parents.next().getId()!==pilot.folder || parents.hasNext()) drive='pilot_file_wrong_folder';
+      else if (file.getSize()>2*1024*1024) drive='payload_too_large';
+      else {
+        const bytes=file.getBlob().getBytes();
+        stage='checksum';
+        drive='digest_unavailable';
+        drive=athlosDigest_(bytes)===pilot.sha?'pilot_hash_verified':'pilot_hash_mismatch';
+      }
+    } catch {}
+    athlosSyncNote_(kind,stage,drive);
+
+    let authentication='token_missing_or_invalid', http=null;
+    if (token && token.length>=32 && token===token.trim()) {
+      try {
+        const response=UrlFetchApp.fetch(receiver,{
+          method:'post',contentType:'application/json',payload:'{}',followRedirects:false,muteHttpExceptions:true,
+          headers:{Authorization:'Bearer '+token,'X-Athlos-Export-Id':'athlos-real-pilot-probe','X-Athlos-Sha256':'invalid-probe'},
+        });
+        http=response.getResponseCode();
+        const reason=athlosResponseReason_(response,http);
+        authentication=http===422 && reason==='checksum_mismatch'?'authenticated':reason;
+      } catch { authentication='transport_error'; }
+    }
+    athlosSyncNote_(kind,http===null&&authentication==='transport_error'?'transport':'authentication',authentication,http);
+    results[kind]={ready:configured&&drive==='pilot_hash_verified'&&authentication==='authenticated'};
+  }
+  return results;
+}
+
+// Reenvio explícito limitado aos arquivos do piloto. Outras fontes conservam o intervalo de retentativa.
+function syncAthlosRealPilot() {
+  const checked=checkAthlosRealPilot();
+  const failed=[];
+  for (const [kind,pilot] of Object.entries(ATHLOS_PILOT_SOURCES)) {
+    if (!checked[kind].ready) { failed.push(kind); continue; }
+    try {
+      if (!syncAthlosDrive_(kind,pilot.prefix,pilot)) failed.push(kind);
+    } catch { failed.push(kind); }
+  }
+  if (failed.length) throw new Error('ATHLOS piloto pendente em '+failed.join(', ')+'. Consulte os registros por etapa.');
 }
 
 function isAthlosQueueChild_(folder,rootId) {

@@ -132,6 +132,116 @@ test('fixture replay requires prior archived receipt and keeps Drive and script 
   assert.equal(properties['athlos:REPORTS:'+fixture],'100:'+receiptId);
 });
 
+function pilotScenario() {
+  const now=Date.now();
+  const state=new Map([['ATHLOS_HEALTH_TOKEN','health-secret-fixture-'.repeat(2)],
+    ['ATHLOS_HYPERTRO_TOKEN','hypertro-secret-fixture-'.repeat(2)],
+    ['ATHLOS_VERCEL_AUTOMATION_BYPASS','preview-secret-fixture']]);
+  const logs=[],requests=[],sources={};
+  const iter=items=>{let i=0;return {hasNext:()=>i<items.length,next:()=>items[i++]};};
+  const options={invalidHealthToken:false,unreadableHypertro:false,alteredHealth:false,rejectHealth:null};
+  const scope={
+    LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})},
+    PropertiesService:{getScriptProperties:()=>({
+      getProperty:key=>state.get(key)??null,
+      setProperty:(key,value)=>state.set(key,value),
+      deleteProperty:key=>state.delete(key),
+      setProperties:(values,removeAll)=>{assert.equal(removeAll,false);Object.entries(values).forEach(([k,v])=>state.set(k,v));},
+    })},
+    DriveApp:{
+      getFolderById:id=>({getFiles:()=>iter([...Object.values(sources).filter(x=>x.folder===id).map(x=>x.file),
+        {getName:()=> 'health-export-json-outro.json',getMimeType:()=> 'application/json',getId:()=> 'unrelated',
+          getLastUpdated:()=>new Date(now),getBlob:()=>{throw new Error('Must not read unrelated file');}}])}),
+      getFileById:id=>Object.values(sources).find(x=>x.id===id)?.file,
+    },
+    Utilities:{DigestAlgorithm:{SHA_256:0},computeDigest:(_algorithm,bytes)=>[...Buffer.from(
+      bytes[0]===1&&!options.alteredHealth?sources.HEALTH.sha:bytes[0]===2?sources.HYPERTRO.sha:'09'.repeat(32),'hex')]},
+    UrlFetchApp:{fetch:(url,config)=>{
+      const kind=url.endsWith('/health')?'HEALTH':'HYPERTRO';
+      const isProbe=config.headers['X-Athlos-Export-Id']==='athlos-real-pilot-probe';
+      requests.push({kind,isProbe,config,url});
+      assert.equal(config.headers['x-vercel-protection-bypass'],undefined);
+      assert.equal(config.followRedirects,false);
+      if (isProbe) {
+        assert.equal(config.payload,'{}');
+        assert.equal(config.headers['X-Athlos-Sha256'],'invalid-probe');
+      } else {
+        assert.equal(config.headers['X-Athlos-Sha256'],sources[kind].sha);
+        assert.equal(config.headers['X-Athlos-Export-Id'],sources[kind].id+'_'+now);
+      }
+      const failure=kind==='HEALTH'&&options.invalidHealthToken?[401,'unauthorized']:
+        isProbe?[422,'checksum_mismatch']:kind==='HEALTH'?options.rejectHealth:null;
+      return {getResponseCode:()=>failure?.[0]??200,getContentText:()=>JSON.stringify(failure?
+        {error:failure[1],details:'Never expose athlete data or bearer secret'}:
+        {sha256:sources[kind].sha,receipt_id:'fed00000-0000-4000-8000-000000000001'})};
+    }},
+    console:{log:value=>logs.push(JSON.parse(value))},
+  };
+  runInNewContext(source,scope);
+  const configured=runInNewContext('ATHLOS_PILOT_SOURCES',scope);
+  for (const [kind,data] of Object.entries(configured)) {
+    const file={getName:()=>data.prefix+'piloto.json',getMimeType:()=> 'text/plain',getId:()=>data.file,
+      getLastUpdated:()=>new Date(now),getSize:()=>10,
+      getParents:()=>iter([{getId:()=>data.folder}]),getBlob:()=>{
+        if (kind==='HYPERTRO'&&options.unreadableHypertro) throw new Error('Private Drive error');
+        return {getBytes:()=>[kind==='HEALTH'?1:2]};
+      },
+      moveTo:()=>assert.fail('Pilot files must stay in their folders'),
+    };
+    sources[kind]={id:data.file,folder:data.folder,file,sha:data.sha,prop:'athlos:'+kind+':'+data.file};
+  }
+  return {scope,state,options,logs,requests,sources};
+}
+
+test('real pilot probe checks both private files and diagnoses authentication without persisting or sending data',()=>{
+  const {scope,state,options,logs,requests,sources}=pilotScenario();
+  scope.configureAthlosRealPilot();
+  assert.equal(state.get('ATHLOS_HEALTH_TOKEN'),'health-secret-fixture-'.repeat(2));
+  assert.equal(state.has('ATHLOS_AUTOMATIC_SYNC_ENABLED'),false);
+  options.invalidHealthToken=true;
+  options.unreadableHypertro=true;
+  const checked=scope.checkAthlosRealPilot();
+  assert.equal(checked.HEALTH.ready,false);
+  assert.equal(checked.HYPERTRO.ready,false);
+  assert.equal(requests.length,2);
+  assert(requests.every(q=>q.isProbe));
+  assert(logs.some(x=>x.source==='HEALTH'&&x.stage==='authentication'&&x.http===401&&x.code==='unauthorized'));
+  assert(logs.some(x=>x.source==='HYPERTRO'&&x.stage==='drive_read'&&x.code==='file_unreadable'));
+  assert(logs.some(x=>x.source==='HYPERTRO'&&x.stage==='authentication'&&x.http===422&&x.code==='authenticated'));
+  assert(!JSON.stringify(logs).includes('secret'));
+  assert(!JSON.stringify(logs).includes(sources.HEALTH.id));
+  assert.equal(state.has(sources.HEALTH.prop),false);
+});
+
+test('explicit pilot retry ignores old backoff only for the two approved files and records a safe HTTP rejection',()=>{
+  const {scope,state,options,logs,requests,sources}=pilotScenario();
+  scope.configureAthlosRealPilot();
+  const tomorrow=String(Date.now()+86400000);
+  state.set(sources.HEALTH.prop+':retry',tomorrow);
+  state.set(sources.HYPERTRO.prop+':retry',tomorrow);
+  state.set('athlos:HEALTH:unrelated:retry',tomorrow);
+  scope.syncAthlosHealth();
+  assert.equal(requests.length,0);
+  options.rejectHealth=[403,'preview_fixture_required'];
+  assert.throws(()=>scope.syncAthlosRealPilot(),/piloto pendente em HEALTH/);
+  assert.equal(requests.filter(q=>!q.isProbe).length,2);
+  assert(logs.some(x=>x.source==='HEALTH'&&x.stage==='receiver'&&x.http===403&&x.code==='preview_fixture_required'));
+  assert.equal(state.has(sources.HEALTH.prop),false);
+  assert.equal(state.has(sources.HYPERTRO.prop),true);
+  assert.equal(state.has(sources.HYPERTRO.prop+':retry'),false);
+  assert.equal(state.get('athlos:HEALTH:unrelated:retry'),tomorrow);
+  assert(!JSON.stringify(logs).includes('Never expose'));
+});
+
+test('pilot keeps changed bytes out of production and continues the other source',()=>{
+  const {scope,options,logs,requests}=pilotScenario();
+  scope.configureAthlosRealPilot();
+  options.alteredHealth=true;
+  assert.throws(()=>scope.syncAthlosRealPilot(),/piloto pendente em HEALTH/);
+  assert.deepEqual(requests.filter(r=>!r.isProbe).map(r=>r.kind),['HYPERTRO']);
+  assert(logs.some(x=>x.source==='HEALTH'&&x.stage==='checksum'&&x.code==='pilot_hash_mismatch'));
+});
+
 test('scheduled sync requires explicit global and per-source opt-in',()=>{
   const enabled=new Set(['ATHLOS_HEALTH_AUTO_ENABLED']);
   const calls=[];
