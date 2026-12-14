@@ -10,7 +10,7 @@ import {HealthHistory} from './health';
 import {type DailyEnergy} from '../../src/domain/health-import.mjs';
 import {Assessment, type Evaluation} from './assessment';
 import {requireAthlete} from '../../src/auth/server';
-import {InstallInstructions} from '../install';
+import {InstallDiagnosis,InstallInstructions} from '../install';
 import {logout} from './actions';
 import Dashboard from './dashboard';
 import {Profile, type ProfileValues} from './profile';
@@ -96,6 +96,7 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
         {latest&&<p>Semana de {latest.starts_on.split('-').reverse().join('/')} · Revisão {latest.revision}</p>}
         <p>O recibo indica a última entrega confirmada pelo ATHLOS.</p>
         <a href="/area/context" download>Baixar contexto privado para revisar antes do envio ao Drive</a>
+        <InstallDiagnosis/>
       </section>,
     settings:<div className="module-stack">
       <details className="panel report" open><summary>Perfil do atleta</summary>

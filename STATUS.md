@@ -19,6 +19,12 @@ Em 14/12/2026, o domínio definitivo passou a servir o commit homologado `093e36
 - Chromium com autenticação sintética validou persistência em perfil reaberto, renovação com token expirado, retorno ao primeiro plano, falha transitória e logout. Foram conferidas 108 combinações de tela e largura, incluindo retrato a partir de 320 px e paisagem com margens seguras simuladas. A validação de instalação, bloqueio e retorno no iPhone físico permanece com o proprietário.
 - A limpeza autorizada excluiu somente as quatro fixtures legadas identificadas por origem e hash, seus registros vinculados e a leitura do relatório de teste. A cópia seletiva foi cifrada e a recuperação dos bytes foi conferida por SHA-256 antes da transação. A verificação pós-limpeza retornou zero registros correspondentes na conta do proprietário e confirmou o recibo SisRUN preservado no UID sintético.
 
+### Diagnóstico de abertura no iPhone
+
+O proprietário aprovou a persistência do login e relatou que o ícone ainda abre com as barras do navegador. Em produção, o manifesto foi servido com `id: /`, `start_url: /area`, `scope: /` e `display: standalone`. O login inclui `apple-mobile-web-app-capable=yes`, e as rotas de autenticação permanecem na origem do ATHLOS. A navegação interna usa fragmentos, caminhos do mesmo domínio e links de download.
+
+Em **Mais → Sincronização → Modo de abertura**, o diagnóstico lê `navigator.standalone` e `matchMedia('(display-mode: standalone)')` no dispositivo. Se qualquer sinal indicar standalone, a tela mostra modo instalado e exibe os dois valores. A origem exibida ajuda a distinguir o domínio definitivo de um ícone de Preview. A escolha de abrir um ícone como app ou como favorito é do iOS. Um ícone antigo que ainda abre no navegador precisa ser conferido e, se necessário, adicionado novamente pelo Safari com **Abrir como App da Web**, quando disponível. A ativação pode ser conferida pelo novo ícone antes de remover o anterior. [Comportamento no Safari](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/#every-site-can-be-a-web-app-on-ios-and-ipados)
+
 ## Infraestrutura verificada
 
 - GitHub privado com `main` e `feature/private-area` inicialmente no commit `9119f0e3434f7d9f1a98914b69bab4528f095fbd`.
