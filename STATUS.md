@@ -8,6 +8,8 @@ O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo 
 
 O receptor autenticou a entrega sintética e persistiu um recibo em revisão por falha de leitura do PDF. O pacote do receptor foi corrigido para incluir o worker do PDF.js e a nova fixture tem hash próprio para preservar o resultado anterior. O aceite ainda exige recibo importado, replay e arquivamento no Drive pelo Apps Script. [Evidências e instruções](docs/JANELA_ATHLOS_1_0.md#correção-do-pacote-pdf-no-preview).
 
+A tentativa das 23h38 recebeu HTTP 503 porque a janela sintética estava configurada com milissegundos. Uma nova janela protegida foi publicada com a expiração no formato aceito pelo receptor. [Registro da correção e instruções](docs/JANELA_ATHLOS_1_0.md#expiração-da-janela-e-http-503).
+
 ## Infraestrutura verificada
 
 - GitHub privado com `main` e `feature/private-area` inicialmente no commit `9119f0e3434f7d9f1a98914b69bab4528f095fbd`.
