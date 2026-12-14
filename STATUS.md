@@ -4,11 +4,9 @@
 
 O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo Relatórios e Nutrição, sem observações adicionais. Referências `2e11bf0` e `5e08433`. [Registro formal](docs/REDESIGN_ACCEPTANCE.md#aceite-visual-definitivo--athlos-10).
 
-## Homologação SisRUN — recibo em revisão
+## Homologação HTTPS SisRUN aprovada
 
-O receptor autenticou a entrega sintética e persistiu um recibo em revisão por falha de leitura do PDF. O pacote do receptor foi corrigido para incluir o worker do PDF.js e a nova fixture tem hash próprio para preservar o resultado anterior. O aceite ainda exige recibo importado, replay e arquivamento no Drive pelo Apps Script. [Evidências e instruções](docs/JANELA_ATHLOS_1_0.md#correção-do-pacote-pdf-no-preview).
-
-A tentativa das 23h38 recebeu HTTP 503 porque a janela sintética estava configurada com milissegundos. Uma nova janela protegida foi publicada com a expiração no formato aceito pelo receptor. [Registro da correção e instruções](docs/JANELA_ATHLOS_1_0.md#expiração-da-janela-e-http-503).
+A prova ponta a ponta concluiu recebimento, persistência, reenvio idempotente e arquivamento. O Supabase confirmou um recibo importado e uma semana sintética com quatro sessões. O Drive confirmou o PDF em Originais e o item em Processados. O registro da primeira tentativa em revisão foi preservado. Próximo marco é autorizar a publicação com os receptores fechados e preparar a primeira semana real assistida. [Evidências da prova](docs/JANELA_ATHLOS_1_0.md#aceite-da-prova-https-sintética-sisrun).
 
 ## Infraestrutura verificada
 

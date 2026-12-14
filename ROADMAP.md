@@ -53,4 +53,4 @@ A integração de dados reais depende da homologação de segurança.
 - Captura SisRUN isolada, importação PDF conservadora, revisões, Minha Semana, contexto privado e receptor complementar de planejamento em `feature/planejamento-semanal`.
 - Próximos marcos são leitura de amostras reais autorizadas, homologação Google, distribuição e reconciliação com Hypertro e integração das rotinas ChatGPT. [Critérios](docs/HOMOLOGACAO_PLANEJAMENTO.md).
 
-- Para fechar PL-06, conferir PDFs privados de semanas distintas e homologar em ambiente isolado a captura Google, a escrita do ChatGPT, o receptor de prescrições do Hypertro e os recibos dos dois destinos antes de decidir a ativação.
+- A prova HTTPS sintética do SisRUN passou, com recibo no Supabase, reenvio idempotente e arquivamento no Drive. Próximo marco é publicar a versão autorizada com os receptores fechados e operar uma primeira semana assistida com um único PDF aprovado. A distribuição Hypertro e as automações têm homologação e liberação próprias. [Janela do ATHLOS 1.0](docs/JANELA_ATHLOS_1_0.md#aceite-da-prova-https-sintética-sisrun).
