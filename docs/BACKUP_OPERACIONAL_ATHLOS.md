@@ -25,9 +25,9 @@ Se o dashboard do projeto já oferecer exportação integral autorizada no plano
 
 Se a conta Free não oferecer exportação integral e nenhum executor existente tiver credencial segura, a cópia definitiva fica bloqueada. Inventário e exportações parciais por API não substituem o backup para liberar migrations.
 
-## Janela de migrations após a recuperação
+## Relação entre a recuperação e a janela de migrations
 
-Prepare a janela assim que o backup definitivo passar. Registre o inventário, SHA do ciphertext, resultado da restauração e cenário de reversão. Solicite aprovação específica para aplicar no ATHLOS apenas `20261211220000`, `20261211220100` e `20261211220200`, nessa ordem. Depois, a publicação começa com os dois novos receptores fechados. A prova HTTPS sintética e a primeira semana assistida vêm em janelas posteriores. A homologação Hypertro segue separada. [Plano progressivo](IMPLANTACAO_PROGRESSIVA.md)
+Em 14/12/2026 o proprietário autorizou a janela aditiva com o manifesto prévio, enquanto a recuperação definitiva seguia em preparação. O Supabase registrou as três migrations e a verificação posterior confirmou as relações anteriores. Registre o inventário, SHA do ciphertext e resultado da restauração quando a cópia definitiva estiver disponível. A publicação com receptores fechados, a prova HTTPS sintética e a primeira semana assistida seguem o [roteiro de implantação](JANELA_ATHLOS_1_0.md).
 
 ## Conferência após a configuração dos canais
 

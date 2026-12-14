@@ -134,6 +134,6 @@ O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo 
 
 ## Janela ATHLOS 1.0
 
-- As três migrations continuam pendentes no ATHLOS. A revisão confirmou referências existentes e cinco tabelas adicionadas. O roteiro prevê reversão de publicação e uma desmontagem excepcional protegida para objetos vazios.
+- Em 14/12/2026, as três migrations de planejamento foram aplicadas no ATHLOS e registradas como `20261214001847`, `20261214001919` e `20261214001945`. As cinco tabelas novas estavam vazias e com RLS. A comparação do manifesto confirmou as contagens, definições e permissões das 17 relações anteriores inventariadas.
 - O modo assistido SisRUN limita a entrega a um PDF aprovado e à janela temporária. A primeira semana pode ser conferida no ATHLOS antes da ativação de automações e da distribuição ao Hypertro.
-- A cópia integral segue em paralelo. A aplicação antes da recuperação definitiva exige autorização específica, manifesto prévio e risco residual aceito. [Caminho crítico](docs/JANELA_ATHLOS_1_0.md).
+- A cópia integral segue em paralelo. A janela aditiva foi autorizada e concluída. Preview controlado, recibo HTTPS sintético e primeira semana assistida são os próximos marcos. [Caminho crítico](docs/JANELA_ATHLOS_1_0.md).
