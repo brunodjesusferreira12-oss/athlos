@@ -25,6 +25,8 @@ O proprietário aprovou a persistência do login e relatou que o ícone ainda ab
 
 Em **Mais → Sincronização → Modo de abertura**, o diagnóstico lê `navigator.standalone` e `matchMedia('(display-mode: standalone)')` no dispositivo. Se qualquer sinal indicar standalone, a tela mostra modo instalado e exibe os dois valores. A origem exibida ajuda a distinguir o domínio definitivo de um ícone de Preview. A escolha de abrir um ícone como app ou como favorito é do iOS. Um ícone antigo que ainda abre no navegador precisa ser conferido e, se necessário, adicionado novamente pelo Safari com **Abrir como App da Web**, quando disponível. A ativação pode ser conferida pelo novo ícone antes de remover o anterior. [Comportamento no Safari](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/#every-site-can-be-a-web-app-on-ios-and-ipados)
 
+**Aceite físico registrado em 14/12/2026.** O proprietário abriu o ATHLOS na janela que ainda mostrava as barras, usou **Compartilhar → Adicionar à Tela de Início** e abriu o novo ícone. O aplicativo passou a abrir sem as barras superior e inferior do navegador. A persistência do login já estava aprovada. A investigação foi encerrada com a solução confirmada no aparelho. [Procedimento operacional](docs/JANELA_ATHLOS_1_0.md#instalação-do-athlos-no-iphone).
+
 ## Infraestrutura verificada
 
 - GitHub privado com `main` e `feature/private-area` inicialmente no commit `9119f0e3434f7d9f1a98914b69bab4528f095fbd`.
