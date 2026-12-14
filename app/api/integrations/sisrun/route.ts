@@ -11,6 +11,9 @@ export async function POST(request:Request) {
   if(!intake||!intake.athlete) return reply(503,{error:'integration_disabled'});
   const {owner,token,key,url,athlete}=intake;
   if(!hasToken(request,token)) return reply(401,{error:'unauthorized'});
+  if(intake.mode==='sisrun_recurring'&&request.headers.get('x-athlos-sisrun-source')!=='gmail') {
+    return reply(422,{error:'gmail_source_required'});
+  }
   if(request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/pdf') return reply(415,{error:'invalid_content_type'});
   const drive=request.headers.get('x-athlos-drive-file')??'';
   const message=request.headers.get('x-athlos-gmail-message')??'';

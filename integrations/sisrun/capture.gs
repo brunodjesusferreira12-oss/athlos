@@ -1,4 +1,5 @@
 const SISRUN_SENDER='naoresponda@sisrun.com.br';
+const SISRUN_PRODUCTION_RECEIVER='https://athlos-lake.vercel.app/api/integrations/sisrun';
 const SISRUN_QUERY='from:'+SISRUN_SENDER+' subject:"Planilha de Treinos" has:attachment filename:pdf';
 const SISRUN_FOLDER_NAMES={ORIGINALS:'Originais',PENDING:'Pendentes',PROCESSED:'Processados',REVIEW:'Revisão necessária',FAILURES:'Falhas'};
 const SISRUN_FOLDER_MIME='application/vnd.google-apps.folder';
@@ -69,7 +70,7 @@ function sisrunAttachmentBytes(message,part) {
 function sisrunSave(message,part,properties) {
   const bytes=sisrunAttachmentBytes(message,part);
   if(!bytes) return;
-  sisrunArchive(bytes,{messageId:message.id,attachmentId:part.body.attachmentId,
+  sisrunArchive(bytes,{source:'gmail',messageId:message.id,attachmentId:part.body.attachmentId,
     receivedAt:new Date(Number(message.internalDate)).toISOString()},properties);
 }
 
@@ -80,8 +81,9 @@ function sisrunArchive(bytes,tracking,properties) {
     appProperties:{athlosHash:digest,athlosKind:'original'},description:JSON.stringify(tracking),
   },Utilities.newBlob(bytes,'application/pdf','documento.pdf'),{fields:'id'});
   if(!sisrunFind(digest,'queue')){
+    const source=tracking.source==='gmail'?'gmail':'diagnostic';
     Drive.Files.create({name:digest+'.json',parents:[properties.SISRUN_PENDING],
-      appProperties:{athlosHash:digest,athlosKind:'queue'},
+      appProperties:{athlosHash:digest,athlosKind:'queue',athlosSource:source},
       description:JSON.stringify({...tracking,driveId:original.id,sha256:digest}),
     },Utilities.newBlob('{}','application/json'),{fields:'id'});
   }
@@ -126,20 +128,27 @@ function deliverSisrun() {
   const props=PropertiesService.getScriptProperties().getProperties();
   if(props.SISRUN_DELIVERY_ENABLED!=='true') return;
   const approved=props.SISRUN_PILOT_SHA256;
+  const recurring=props.SISRUN_DELIVERY_MODE==='recurring';
   if(approved!==undefined&&!/^[a-f0-9]{64}$/.test(approved)) throw Error('SISRUN_INVALID_PILOT_SHA256');
   if(!/^https:\/\/[a-z0-9.-]+\/api\/integrations\/sisrun$/.test(props.SISRUN_RECEIVER||'')||
      (props.SISRUN_TOKEN||'').length<32||!props.SISRUN_PENDING||!props.SISRUN_PROCESSED||!props.SISRUN_REVIEW) throw Error('SISRUN_CONFIGURATION_REQUIRED');
+  if(recurring&&(approved||props.SISRUN_RECEIVER!==SISRUN_PRODUCTION_RECEIVER)) throw Error('SISRUN_INVALID_RECURRING_CONFIGURATION');
+  if(props.SISRUN_RECEIVER===SISRUN_PRODUCTION_RECEIVER&&!approved&&!recurring) throw Error('SISRUN_PRODUCTION_MODE_REQUIRED');
   const lock=LockService.getScriptLock();
   if(!lock.tryLock(1000)) return;
   try {
     const pending="trashed=false and '"+props.SISRUN_PENDING+"' in parents";
-    const filter=approved?" and appProperties has { key='athlosHash' and value='"+approved+"' }":'';
+    const filter=recurring?" and appProperties has { key='athlosSource' and value='gmail' }":
+      approved?" and appProperties has { key='athlosHash' and value='"+approved+"' }":'';
     const files=Drive.Files.list({q:pending+filter,
       fields:'files(id,description,appProperties)',pageSize:10,orderBy:'createdTime'}).files||[];
     for(const file of files){
       if(file.appProperties?.athlosKind!=='queue') continue;
       if(approved&&file.appProperties.athlosHash!==approved) continue;
+      if(recurring&&file.appProperties.athlosSource!=='gmail') continue;
       const record=JSON.parse(file.description);
+      if(file.appProperties.athlosSource==='diagnostic'||record.messageId==='syntheticSisrunFixture'||
+        record.attachmentId==='syntheticPdf'||(recurring&&(record.source!=='gmail'||!record.attachmentId))) continue;
       if(!/^[\w-]{10,120}$/.test(record.driveId)||!(/^[a-f0-9]{64}$/.test(record.sha256))) throw Error('SISRUN_INVALID_QUEUE_RECORD');
       if(approved&&record.sha256!==approved) throw Error('SISRUN_INVALID_PILOT_QUEUE_RECORD');
       const pdf=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(record.driveId)+'?alt=media',
@@ -148,6 +157,7 @@ function deliverSisrun() {
       if(sha!==record.sha256) throw Error('SISRUN_ARCHIVE_CHECKSUM_MISMATCH');
       const headers={Authorization:'Bearer '+props.SISRUN_TOKEN,'X-Athlos-Sha256':sha,
         'X-Athlos-Drive-File':record.driveId,'X-Athlos-Gmail-Message':record.messageId,'X-Athlos-Received-At':record.receivedAt};
+      if(recurring) headers['X-Athlos-Sisrun-Source']='gmail';
       if(props.SISRUN_VERCEL_BYPASS) headers['x-vercel-protection-bypass']=props.SISRUN_VERCEL_BYPASS;
       const result=UrlFetchApp.fetch(props.SISRUN_RECEIVER,{method:'post',contentType:'application/pdf',payload:pdf.getBytes(),
         headers,followRedirects:false,muteHttpExceptions:true});

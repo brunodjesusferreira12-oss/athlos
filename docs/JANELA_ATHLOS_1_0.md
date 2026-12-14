@@ -170,6 +170,18 @@ As duas execuções de 14/12/2026 às 10h17 de Brasília terminaram com um item 
 
 O proprietário executou a versão `2026-12-14.2`. O Apps Script verificou as pastas, as URLs e os hashes nas duas fontes. A sondagem em Production devolveu `unauthorized` com HTTP 401 para ambas. Os tokens `ATHLOS_HEALTH_TOKEN` e `ATHLOS_HYPERTRO_TOKEN` em Production são sensíveis e foram cadastrados antes do deployment do piloto. As entradas de Preview são restritas à branch `feature/private-area`. Essa conferência usa metadados dos ambientes e a resposta do receptor. O valor guardado no Apps Script não está disponível para comparação direta.
 
+### Republicação após a atualização dos tokens
+
+O proprietário cadastrou tokens exclusivos para Saúde e Hypertro na Vercel Production e no Apps Script. A Vercel confirmou as duas atualizações como Sensitive. O único novo deployment, `dpl_GBWqArqSn8tJueHJfUA7JuBeUWTn`, foi criado após as alterações e promoveu o mesmo commit `5c4a931` ao domínio definitivo. As configurações de proprietário e dos hashes do piloto foram preservadas. A verificação no domínio confirmou login em HTTP 200, Saúde e Hypertro em HTTP 401 sem bearer e SisRUN, planejamento semanal, relatórios e nutrição em HTTP 503 com `integration_disabled`. A entrega autenticada e a persistência dependem da execução de `syncAthlosRealPilot` pelo proprietário.
+
+## Aceite da primeira importação real SisRUN
+
+Em 14/12/2026, às 12h25min57s de Brasília, o Supabase persistiu o recibo `2706afed-ab09-44a7-921c-2f4872fd51cb` com status `imported`. Semana de 14 a 20/12/2026, revisão 1, sete atividades, nenhuma ressalva e SHA-256 correspondente ao PDF autorizado. A conferência no Google Drive encontrou a entrada em Processados, com acesso privado. O PDF original foi preservado.
+
+O domínio definitivo voltou ao deployment estável `dpl_EsZ9ScAoBjjnDsvtoGbVvWGJcrAr` para fechar a janela `dpl_HwaLjzAYNw3Ze4Xr5R3DSrRLVayM`. A publicação seguinte, destinada aos tokens de Saúde e Hypertro, manteve SisRUN fechado. O proprietário confirmou `SISRUN_DELIVERY_ENABLED=false` no Apps Script. A semana já persistida permanece acessível em Minha Semana.
+
+Há uma fixture sintética antiga em Pendentes. O arquivo em Falhas tem o identificador da entrada sintética no nome e foi criado antes do recibo real. Ambos foram preservados. A rotina recorrente preparada exige origem Gmail validada e ignora entradas antigas sem comprovação de origem e fixtures de diagnóstico.
+
 1. No projeto Apps Script de Saúde e Hypertro, abra **Configurações do projeto → Propriedades do script**. Atualize somente `ATHLOS_HEALTH_TOKEN` e `ATHLOS_HYPERTRO_TOKEN`, cada um com o respectivo segredo de Production guardado no cofre. Preserve as pastas, os hashes, os destinatários e as demais propriedades.
 2. Execute `syncAthlosRealPilot` uma vez. Em cada fonte, `authentication: authenticated` com HTTP 422 é o resultado esperado da sondagem de checksum. A função então envia o arquivo validado e só grava o recibo local após a confirmação remota. Verifique os recibos no Supabase.
 3. Se o cofre não tiver um dos segredos de Production, rotacione somente a credencial indisponível. Grave o novo valor como Sensitive em Production e copie-o para a propriedade de mesmo nome no Apps Script. Publique um único deployment para carregar os valores atualizados. Se houver uma janela SisRUN ativa, conclua a entrega antes desse deployment para preservar a janela. Os tokens de Preview, SisRUN e das demais integrações permanecem nos seus próprios escopos.

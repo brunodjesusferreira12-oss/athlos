@@ -35,3 +35,21 @@ O receptor confere o recibo ATHLOS da distribuição com a ficha realmente persi
 O contrato de prescrições foi conferido em leitura no Hypertro, branch `feature/chatgpt-prescriptions`, commit `23aa1d0`. Minha Semana oferece o download privado `prescription-<uuid>-r<revisão>.json` para sessões com `estimated_duration_minutes` informada. O UUID permanece estável para o atleta, semana, plano e sessão. A revisão do plano é preservada. Séries, repetições e intervalos incompatíveis com o contrato retornam pendência. RIR e orientação de carga são preservados nas notas. A carga numérica permanece ausente como `null` quando o plano não traz valor verificável, e o catálogo é resolvido pela revisão do Hypertro.
 
 O arquivo passou pelo parser original do Hypertro em ensaio local. A publicação na fila privada e a leitura do recibo real ainda aguardam confirmação do ambiente de prescrições e do Apps Script existente. Um recibo da fila Hypertro significa ficha recebida para revisão, conforme o contrato desse sistema.
+
+## Primeira semana real e transição das rotinas do ChatGPT
+
+A semana SisRUN de 14 a 20/12/2026 está disponível em Minha Semana. A primeira proposta complementar usa as datas reservadas para força e pode ser conferida contra as exportações privadas do Hypertro. Confirme a disponibilidade e as sessões já executadas antes de persistir a proposta. As lacunas de recuperação devem acompanhar o contexto da semana. Use o canal permanente CONTEXT para um contexto revisado pelo atleta e o canal PLAN para a resposta, em vez de depender da visibilidade de um novo arquivo criado pelo conector. Avance uma revisão de cada vez, com SHA-256 e confirmação no arquivo de recibo.
+
+1. Registre a proposta revisada no ATHLOS e verifique o recibo para a mesma semana e revisão. Mantenha o receptor complementar fechado até configurar o token e o proprietário dedicados e preparar a liberação restrita.
+2. Para cada sessão futura confirmada, derive o JSON Hypertro a partir da revisão persistida. Envie pela fila privada de prescrições já usada pelo Hypertro, uma ficha por identificador estável de sessão. Registre o recibo externo no canal DISTRIBUTION e compare com o recibo ATHLOS. Se falhar, reenvie apenas a ficha pendente com a mesma identidade e revisão. Preserve fichas já executadas.
+3. Use o canal EXCEPTION para recomendações justificadas. A recomendação preserva o plano confirmado até a revisão pelo atleta.
+
+As três rotinas existentes mantêm o horário e a finalidade. Na transição, cada uma produzirá um JSON conforme o [contrato de relatórios](../integrations/schemas/report-v1.schema.json), sem publicar prescrições na fila de relatórios.
+
+| Rotina | JSON | Insumos para a execução |
+| --- | --- | --- |
+| Análise diária, 9h | `daily` | Contexto semanal revisado, sessão prevista, sessões associadas à execução, recuperação observada e lacunas. |
+| Corrida, segunda às 9h | `weekly` | Semana encerrada, revisão do treinador, execução registrada e próximos treinos quando disponíveis. |
+| Evolução, primeiro dia do mês às 9h | `monthly` | Mês encerrado, objetivos, progressão observada, antropometria registrada e nutrição aprovada. |
+
+Use `athlos-report-<tipo>-<início-do-período>-r<revisão>.json`, com `report_id` estável por tipo e período. Preencha proveniência e lacunas com os dados de fato disponíveis. Confirme primeiro a publicação privada de contexto e a ingestão autorizada de um relatório com recibo. Se a rotina não puder escrever um arquivo legível pelo Apps Script com o escopo atual, use o mesmo desenho de arquivo permanente por finalidade e confirme o SHA do payload. Troque a saída das rotinas uma por vez, começando pela diária, e confirme recibo e revisão antes de passar à semanal e à mensal.

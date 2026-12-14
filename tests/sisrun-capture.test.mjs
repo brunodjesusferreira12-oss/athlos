@@ -66,6 +66,8 @@ test('capture preserves originals, validates sender alignment and archives only 
   assert.equal(files[0].parents[0],folders.ORIGINALS);
   assert.equal(files[0].appProperties.athlosHash,digest);
   assert.equal(files[1].parents[0],folders.PENDING);
+  assert.equal(files[1].appProperties.athlosSource,'gmail');
+  assert.equal(JSON.parse(files[1].description).source,'gmail');
   runInContext('deliverSisrun()',context);
   assert.equal(files[1].parents[0],folders.PENDING);
   assert.equal(files[2].parents[0],folders.FAILURES);
@@ -120,6 +122,46 @@ test('assisted delivery downloads and sends only the PDF with the approved check
   options.SISRUN_PILOT_SHA256=digest;
   runInContext('deliverSisrun()',context);
   assert.deepEqual(calls,[ 'https://www.googleapis.com/drive/v3/files/originalFileapproved?alt=media',options.SISRUN_RECEIVER,'approved' ]);
+});
+
+test('recurring delivery requires explicit production configuration and skips diagnostic or unmarked files',()=>{
+  const receiver='https://athlos-lake.vercel.app/api/integrations/sisrun';
+  const options={SISRUN_DELIVERY_ENABLED:'true',SISRUN_RECEIVER:receiver,SISRUN_TOKEN:'x'.repeat(32),
+    SISRUN_PENDING:'pending',SISRUN_PROCESSED:'processed',SISRUN_REVIEW:'review'};
+  const queue=(id,source,messageId='officialMessage')=>({id,
+    appProperties:{athlosHash:digest,athlosKind:'queue',athlosSource:source},
+    description:JSON.stringify({driveId:'original'+id,source,messageId,attachmentId:'attachment1',
+      receivedAt:'2026-12-14T15:00:00Z',sha256:digest})});
+  const files=[queue('diagnostic','diagnostic'),queue('legacy',undefined),
+    queue('markedFixture','gmail','syntheticSisrunFixture'),queue('official','gmail')];
+  const calls=[];
+  const context=createContext({
+    PropertiesService:{getScriptProperties:()=>({getProperties:()=>({...options})})},
+    LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})},
+    Drive:{Files:{list:({q})=>{assert.match(q,/key='athlosSource' and value='gmail'/);return {files};},
+      update:(_body,id)=>calls.push(id)}},
+    Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(algo,bytes)=>Array.from(createHash(algo).update(bytes).digest())},
+    ScriptApp:{getOAuthToken:()=> 'fixture'},
+    UrlFetchApp:{fetch:(url,request)=>{
+      calls.push(url);
+      if(url.startsWith('https://www.googleapis.com/')) return {getBlob:()=>({getBytes:()=>pdf})};
+      assert.equal(request.headers['X-Athlos-Sisrun-Source'],'gmail');
+      return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({sha256:digest,receipt_id:'receipt',status:'imported'})};
+    }},
+  });
+  runInContext(script,context);
+  const deliver=()=>runInContext('deliverSisrun()',context);
+  assert.throws(deliver,/SISRUN_PRODUCTION_MODE_REQUIRED/);
+  options.SISRUN_DELIVERY_MODE='recurring';
+  options.SISRUN_PILOT_SHA256=digest;
+  assert.throws(deliver,/SISRUN_INVALID_RECURRING_CONFIGURATION/);
+  delete options.SISRUN_PILOT_SHA256;
+  options.SISRUN_RECEIVER='https://example.test/api/integrations/sisrun';
+  assert.throws(deliver,/SISRUN_INVALID_RECURRING_CONFIGURATION/);
+  options.SISRUN_RECEIVER=receiver;
+  assert.equal(calls.length,0);
+  deliver();
+  assert.deepEqual(calls,['https://www.googleapis.com/drive/v3/files/originalofficial?alt=media',receiver,'official']);
 });
 
 test('SisRUN attachment accepts signed, unsigned and Base64URL bytes with identical binary output',()=>{

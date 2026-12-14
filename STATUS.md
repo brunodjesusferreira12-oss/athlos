@@ -29,11 +29,11 @@ Em **Mais → Sincronização → Modo de abertura**, o diagnóstico lê `naviga
 
 ### Primeiro envio real de Apple Saúde e Hypertro
 
-Os dois arquivos do piloto estão nas pastas privadas corretas com os hashes autorizados. As tentativas de 10h17 não deixaram recibos. O Apps Script agora oferece configuração conjunta, teste de autenticação sem persistência e reenvio restrito aos dois arquivos. A primeira entrega aguarda a execução da versão atual no projeto Google autorizado. [Procedimento e diagnóstico](docs/JANELA_ATHLOS_1_0.md#diagnóstico-do-primeiro-envio-de-apple-saúde-e-hypertro).
+Os dois arquivos do piloto estão nas pastas privadas corretas com os hashes autorizados. As tentativas de 10h17 não deixaram recibos. O proprietário cadastrou tokens exclusivos nas duas pontas. Um único deployment foi publicado com o mesmo código de produção, mantendo a lista de hashes e a ingestão geral desligada. O domínio definitivo já aponta para esse deployment. A execução de `syncAthlosRealPilot` e os recibos autenticados confirmarão a entrega. [Procedimento e diagnóstico](docs/JANELA_ATHLOS_1_0.md#diagnóstico-do-primeiro-envio-de-apple-saúde-e-hypertro).
 
 ### Primeira captura real do SisRUN
 
-O PDF privado da semana de 14 a 20/12/2026 foi capturado e conferido. O parser aceitou sete registros sem ressalvas. A configuração do piloto foi preparada para o atleta e o SHA-256 autorizados. O recebimento depende da janela publicada com o novo token real e de uma execução manual de `deliverSisrun`. A musculação complementar começa após o recibo remoto. [Primeira semana assistida](docs/JANELA_ATHLOS_1_0.md#primeira-semana-assistida-de-14-a-20122026).
+**Primeira importação real aprovada.** O Supabase confirmou a semana de 14 a 20/12/2026, revisão 1, sete registros sem ressalvas e o recibo `2706afed-ab09-44a7-921c-2f4872fd51cb`. A entrada está em Processados. A janela temporária foi encerrada no domínio definitivo e o proprietário desligou a entrega no Apps Script. A entrega recorrente está preparada na branch de desenvolvimento e depende da primeira execução assistida com uma nova mensagem autenticada. [Primeira semana assistida](docs/JANELA_ATHLOS_1_0.md#aceite-da-primeira-importação-real-sisrun) · [Ativação recorrente](docs/INTEGRACAO_SISRUN.md#entrega-recorrente).
 
 ## Infraestrutura verificada
 

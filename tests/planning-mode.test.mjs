@@ -88,3 +88,16 @@ test('the assisted pilot accepts one authorized SisRUN file during a production 
   assert.equal(run({...pilot,ATHLOS_SISRUN_TOKEN:baseline.ATHLOS_SISRUN_SYNTHETIC_TOKEN}),null);
   assert.equal(run({...pilot,ATHLOS_WEEKLY_PLAN_OWNER_ID:realOwner,ATHLOS_WEEKLY_PLAN_TOKEN:'d'.repeat(32)},'WEEKLY_PLAN'),null);
 });
+
+test('recurring SisRUN is isolated from weekly and legacy intake and rejects shared credentials',()=>{
+  const recurring={VERCEL_ENV:'production',ATHLOS_PLANNING_INGEST_MODE:'sisrun_recurring',
+    ATHLOS_REAL_IMPORTS_ENABLED:'false',ATHLOS_SISRUN_OWNER_ID:realOwner,ATHLOS_SISRUN_TOKEN:'c'.repeat(32),
+    ATHLOS_SISRUN_ATHLETE_NAME:'Pessoa autorizada',ATHLOS_WEEKLY_PLAN_OWNER_ID:realOwner,ATHLOS_WEEKLY_PLAN_TOKEN:'d'.repeat(32)};
+  assert.equal(run(recurring)?.mode,'sisrun_recurring');
+  assert.ok(run(recurring)?.allows(another));
+  assert.equal(run(recurring,'WEEKLY_PLAN'),null);
+  assert.equal(run({...recurring,VERCEL_ENV:'preview'}),null);
+  assert.equal(run({...recurring,ATHLOS_SISRUN_ENABLED:'false'}),null);
+  assert.equal(run({...recurring,ATHLOS_SISRUN_OWNER_ID:owner}),null);
+  assert.equal(run({...recurring,ATHLOS_HEALTH_TOKEN:recurring.ATHLOS_SISRUN_TOKEN}),null);
+});
