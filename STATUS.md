@@ -137,3 +137,8 @@ O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo 
 - Em 14/12/2026, as três migrations de planejamento foram aplicadas no ATHLOS e registradas como `20261214001847`, `20261214001919` e `20261214001945`. As cinco tabelas novas estavam vazias e com RLS. A comparação do manifesto confirmou as contagens, definições e permissões das 17 relações anteriores inventariadas.
 - O modo assistido SisRUN limita a entrega a um PDF aprovado e à janela temporária. A primeira semana pode ser conferida no ATHLOS antes da ativação de automações e da distribuição ao Hypertro.
 - A cópia integral segue em paralelo. A janela aditiva foi autorizada e concluída. Preview controlado, recibo HTTPS sintético e primeira semana assistida são os próximos marcos. [Caminho crítico](docs/JANELA_ATHLOS_1_0.md).
+
+### Preview da candidata
+
+- Preview protegido `dpl_MW4fWLWvKddbcFZcZ1Sj1jCmRRSJ` em `cdd3dd5`, com build aprovado, login e manifesto disponíveis e redirecionamento da área privada conferido. Acesso anônimo foi direcionado à autenticação Vercel.
+- Os parâmetros públicos da fixture SisRUN estão configurados na branch de Preview. A chave de servidor, o UID sintético autorizado e o token exclusivo estão pendentes para a prova de recibo. [Operação do Preview](docs/JANELA_ATHLOS_1_0.md#preview-protegido-em-14122026).
