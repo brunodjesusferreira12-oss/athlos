@@ -31,6 +31,10 @@ Em **Mais → Sincronização → Modo de abertura**, o diagnóstico lê `naviga
 
 Os dois arquivos do piloto estão nas pastas privadas corretas com os hashes autorizados. As tentativas de 10h17 não deixaram recibos. O Apps Script agora oferece configuração conjunta, teste de autenticação sem persistência e reenvio restrito aos dois arquivos. A primeira entrega aguarda a execução da versão atual no projeto Google autorizado. [Procedimento e diagnóstico](docs/JANELA_ATHLOS_1_0.md#diagnóstico-do-primeiro-envio-de-apple-saúde-e-hypertro).
 
+### Primeira captura real do SisRUN
+
+O PDF privado da semana de 14 a 20/12/2026 foi capturado e conferido. O parser aceitou sete registros sem ressalvas. A configuração do piloto foi preparada para o atleta e o SHA-256 autorizados. O recebimento depende da janela publicada com o novo token real e de uma execução manual de `deliverSisrun`. A musculação complementar começa após o recibo remoto. [Primeira semana assistida](docs/JANELA_ATHLOS_1_0.md#primeira-semana-assistida-de-14-a-20122026).
+
 ## Infraestrutura verificada
 
 - GitHub privado com `main` e `feature/private-area` inicialmente no commit `9119f0e3434f7d9f1a98914b69bab4528f095fbd`.
