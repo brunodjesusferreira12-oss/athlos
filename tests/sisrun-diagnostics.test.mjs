@@ -61,6 +61,75 @@ test('staging helper rejects bytes outside the versioned synthetic fixture',()=>
   assert.equal(files.length,2);
 });
 
+test('synthetic Preview probe resends the exact PDF and archives only after the same receipt is replayed',()=>{
+  const fixture=readFileSync(new URL('../integrations/fixtures/sisrun/semana-sintetica.pdf',import.meta.url));
+  const capture=readFileSync(new URL('../integrations/sisrun/capture.gs',import.meta.url),'utf8');
+  const digest=createHash('sha256').update(fixture).digest('hex');
+  const receiptId='00000000-0000-4000-8000-000000000001';
+  const token='fixture-secret-'.repeat(3);
+  const props={SISRUN_ORIGINALS:'syntheticOriginals',SISRUN_PENDING:'syntheticPending',SISRUN_PROCESSED:'syntheticProcessed',
+    SISRUN_SYNTHETIC_RECEIVER:'https://athlos-fixture123-brunodjesusferreira12-oss-projects.vercel.app/api/integrations/sisrun',
+    SISRUN_SYNTHETIC_TOKEN:token,SISRUN_SYNTHETIC_VERCEL_BYPASS:'fixture-bypass'};
+  const stored=[];
+  const log=[];
+  const responses=[];
+  let uploads=0,moves=0;
+  const context=createContext({
+    PropertiesService:{getScriptProperties:()=>({getProperties:()=>({...props})})},
+    LockService:{getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{}})},
+    ScriptApp:{getOAuthToken:()=> 'fixture-oauth'},
+    Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest:(_algo,bytes)=>Array.from(createHash('sha256').update(Buffer.from(bytes)).digest()),
+      base64Decode:value=>Array.from(Buffer.from(value,'base64')),newBlob:bytes=>({getBytes:()=>bytes})},
+    Drive:{Files:{
+      list:({q})=>({files:stored.filter(file=>q.includes(`value='${file.appProperties.athlosHash}'`)&&q.includes(`value='${file.appProperties.athlosKind}'`))}),
+      create:(metadata,blob)=>{
+        const file={...metadata,id:'syntheticFile'+stored.length,blob};stored.push(file);return file;
+      },
+      get:id=>stored.find(file=>file.id===id),
+      update:(metadata,id,_media,{addParents,removeParents})=>{
+        const file=stored.find(item=>item.id===id);
+        assert.equal(file.parents[0],removeParents);
+        Object.assign(file,metadata,{parents:[addParents]});moves++;
+      },
+    }},
+    UrlFetchApp:{fetch:(url,request)=>{
+      if(url.startsWith('https://www.googleapis.com/')) return {getBlob:()=>stored[0].blob};
+      assert.equal(url,props.SISRUN_SYNTHETIC_RECEIVER);
+      assert.equal(request.headers.Authorization,'Bearer '+token);
+      assert.equal(request.headers['x-vercel-protection-bypass'],'fixture-bypass');
+      assert.equal(request.followRedirects,false);
+      assert.equal(request.headers['X-Athlos-Sha256'],digest);
+      assert.deepEqual(Buffer.from(request.payload),fixture);
+      uploads++;
+      const {status=200,id=receiptId,idempotent=false}=responses.shift();
+      return {getResponseCode:()=>status,getContentText:()=>JSON.stringify({sha256:digest,receipt_id:id,status:'imported',idempotent})};
+    }},
+    console:{log:value=>log.push(value)},
+  });
+  runInContext(capture+code,context);
+  const run=()=>runInContext('proveSisrunSyntheticPreview()',context);
+  props.SISRUN_DELIVERY_ENABLED='true';
+  assert.throws(run,/SISRUN_PROOF_REQUIRES_DISABLED_AUTOMATION/);
+  props.SISRUN_DELIVERY_ENABLED='false';
+  assert.equal(uploads,0);
+  responses.push({status:503});
+  assert.throws(run,/SISRUN_SYNTHETIC_HTTP_503/);
+  responses.push({idempotent:true},{id:'00000000-0000-4000-8000-000000000002',idempotent:true});
+  assert.throws(run,/SISRUN_SYNTHETIC_REPLAY_MISMATCH/);
+  assert.equal(moves,0);
+  assert.equal(stored[1].parents[0],props.SISRUN_PENDING);
+  responses.push({idempotent:true},{idempotent:true});
+  assert.equal(run().receiptId,receiptId);
+  assert.equal(stored[0].parents[0],props.SISRUN_ORIGINALS);
+  assert.equal(stored[1].parents[0],props.SISRUN_PROCESSED);
+  responses.push({idempotent:true},{idempotent:true});
+  assert.equal(run().archived,true);
+  assert.equal(moves,1);
+  assert.equal(stored.length,2);
+  assert.ok(!log.join('').includes(token));
+  assert.ok(!log.join('').includes('fixture-bypass'));
+});
+
 test('Gmail probe checks DMARC and attachment metadata without downloading attachments or advancing capture',()=>{
   const capture=readFileSync(new URL('../integrations/sisrun/capture.gs',import.meta.url),'utf8');
   const observed=[];

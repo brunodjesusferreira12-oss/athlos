@@ -141,4 +141,4 @@ O proprietário aprovou os 12 critérios do ATHLOS 1.0 em 11/12/2026, incluindo 
 ### Preview da candidata
 
 - Preview protegido `dpl_MW4fWLWvKddbcFZcZ1Sj1jCmRRSJ` em `cdd3dd5`, com build aprovado, login e manifesto disponíveis e redirecionamento da área privada conferido. Acesso anônimo foi direcionado à autenticação Vercel.
-- Os parâmetros públicos da fixture SisRUN estão configurados na branch de Preview. A chave de servidor, o UID sintético autorizado e o token exclusivo estão pendentes para a prova de recibo. [Operação do Preview](docs/JANELA_ATHLOS_1_0.md#preview-protegido-em-14122026).
+- Os parâmetros públicos da fixture e o UID exclusivo da conta sintética estão configurados na branch de Preview. O ensaio manual preserva a fixture e confere replay antes de arquivar. A chave de servidor e o token exclusivo estão pendentes para a prova remota. [Operação do Preview](docs/JANELA_ATHLOS_1_0.md#preview-protegido-em-14122026).

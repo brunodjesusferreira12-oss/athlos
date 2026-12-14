@@ -48,6 +48,104 @@ function probeSisrunReceivers() {
   return result;
 }
 
+// Bytes da fixture versionada integrations/fixtures/sisrun/semana-sintetica.pdf.
+const SISRUN_SYNTHETIC_SHA256='c9e9efd10238384a62e0e543146c0879b34982d79d7b309b2311e08de02777ea';
+const SISRUN_SYNTHETIC_PDF=[
+  'JVBERi0xLjMKJZOMi54gUmVwb3J0TGFiIEdlbmVyYXRlZCBQREYgZG9jdW1lbnQgKG9wZW5zb3VyY2UpCjEgMCBvYmoKPDwK',
+  'L0YxIDIgMCBSCj4+CmVuZG9iagoyIDAgb2JqCjw8Ci9CYXNlRm9udCAvSGVsdmV0aWNhIC9FbmNvZGluZyAvV2luQW5zaUVu',
+  'Y29kaW5nIC9OYW1lIC9GMSAvU3VidHlwZSAvVHlwZTEgL1R5cGUgL0ZvbnQKPj4KZW5kb2JqCjMgMCBvYmoKPDwKL0NvbnRl',
+  'bnRzIDcgMCBSIC9NZWRpYUJveCBbIDAgMCA1OTUuMjc1NiA4NDEuODg5OCBdIC9QYXJlbnQgNiAwIFIgL1Jlc291cmNlcyA8',
+  'PAovRm9udCAxIDAgUiAvUHJvY1NldCBbIC9QREYgL1RleHQgL0ltYWdlQiAvSW1hZ2VDIC9JbWFnZUkgXQo+PiAvUm90YXRl',
+  'IDAgL1RyYW5zIDw8Cgo+PiAKICAvVHlwZSAvUGFnZQo+PgplbmRvYmoKNCAwIG9iago8PAovUGFnZU1vZGUgL1VzZU5vbmUg',
+  'L1BhZ2VzIDYgMCBSIC9UeXBlIC9DYXRhbG9nCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9BdXRob3IgKGFub255bW91cykgL0Ny',
+  'ZWF0aW9uRGF0ZSAoRDoyMDAwMDEwMTAwMDAwMCswMCcwMCcpIC9DcmVhdG9yIChhbm9ueW1vdXMpIC9LZXl3b3JkcyAoKSAv',
+  'TW9kRGF0ZSAoRDoyMDAwMDEwMTAwMDAwMCswMCcwMCcpIC9Qcm9kdWNlciAoUmVwb3J0TGFiIFBERiBMaWJyYXJ5IC0gXChv',
+  'cGVuc291cmNlXCkpIAogIC9TdWJqZWN0ICh1bnNwZWNpZmllZCkgL1RpdGxlIChGaXh0dXJlIHNpbnRcMzUxdGljYSBkZSBo',
+  'b21vbG9nYVwzNDdcMzQzbyBBVEhMT1MpIC9UcmFwcGVkIC9GYWxzZQo+PgplbmRvYmoKNiAwIG9iago8PAovQ291bnQgMSAv',
+  'S2lkcyBbIDMgMCBSIF0gL1R5cGUgL1BhZ2VzCj4+CmVuZG9iago3IDAgb2JqCjw8Ci9GaWx0ZXIgWyAvQVNDSUk4NURlY29k',
+  'ZSAvRmxhdGVEZWNvZGUgXSAvTGVuZ3RoIDY0MQo+PgpzdHJlYW0KR2F0PShfL0BhViZBQGZnanA3cFBnNV9gIkhSZmUqJ1dR',
+  'I1tUTyVpQzkrP2BrZlpAbVlZQGVKZGVPPFhwJnJJO15haDBSKDJmSG9rZERiOkhtSykwJVlsKVJuJFlWSDZqWyk8KiNzTDBe',
+  'b1VSJ2onbmBNdWQuSGhtaFQjNj9jYGEmPCQtZXFRQEIsZDZtUSxIdUhVTU5WMXIzO1dAaWVSaSk6TUVIcDhCJ0E0aD8idGtC',
+  'JDpnZCRYbzlFK2BZUCNrdW1aQiE8MltecDorQSJmPWRbNVZBQy4vLVFcNSs6Ll09UC9pbyhgWk8wcl9MIUFWRCVXWjNAPj5s',
+  'M0IvVW1POVE0TSVuNSlbN1pwY1pnWVdcW1w6Z1MwPjg2Kk8xNSM5InUnI2JdTC1uO2U5Jixla2hQVHVWMydGSzBQYG8ybTNs',
+  'RGN0aytvLVRMT1MtQEtXWm5rKCI/aE0nVz07ZyteMyQzN0hgaGpaN2JjZTBfLCZBNyRjWCVVQWRDU1BsL0EsUTFQZlNDW0Zu',
+  'SEkhc21QSS1QS1IsISknSkBtTFozLixqaCprQWw1a3JMR1g+NFJVXm5ccic7LWwyMW9Sa04zNT4xU0VEPiRvJWY6XnB0dDJW',
+  'LCs3b0NwR2h0IkQ2JFZdIThRU3A0biohWU49WEwxTTsvW2w6dFplcEhcPzVpXTtcKVNIaWZuYGFqbE5jRG9cZnNtUjtkW1x1',
+  'OmZHSCRQKD9KaTEsYSMjdXV0byc0Ll1GXzU6Vzg9QkNCTlldRl1DP2xuS1smIV1uMyNyLWNiUV0lUlpxXmtwbSplVE5Hb1s3',
+  'LjooNkJZbG5IWF4uUEwrZjw6XUskS284MVtdaklLfj5lbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA4CjAwMDAwMDAwMDAgNjU1',
+  'MzUgZiAKMDAwMDAwMDA2MSAwMDAwMCBuIAowMDAwMDAwMDkyIDAwMDAwIG4gCjAwMDAwMDAxOTkgMDAwMDAgbiAKMDAwMDAw',
+  'MDQwMiAwMDAwMCBuIAowMDAwMDAwNDcwIDAwMDAwIG4gCjAwMDAwMDA3NzEgMDAwMDAgbiAKMDAwMDAwMDgzMCAwMDAwMCBu',
+  'IAp0cmFpbGVyCjw8Ci9JRCAKWzwxMDBmNWFhMzg1ZmNjMzhiMTM3YTc5YmJmNDg0ZTc1OT48MTAwZjVhYTM4NWZjYzM4YjEz',
+  'N2E3OWJiZjQ4NGU3NTk+XQolIFJlcG9ydExhYiBnZW5lcmF0ZWQgUERGIGRvY3VtZW50IC0tIGRpZ2VzdCAob3BlbnNvdXJj',
+  'ZSkKCi9JbmZvIDUgMCBSCi9Sb290IDQgMCBSCi9TaXplIDgKPj4Kc3RhcnR4cmVmCjE1NjEKJSVFT0YK'
+].join('');
+
+function proveSisrunSyntheticPreview() {
+  const props=PropertiesService.getScriptProperties().getProperties();
+  const receiver=props.SISRUN_SYNTHETIC_RECEIVER||'';
+  const token=props.SISRUN_SYNTHETIC_TOKEN||'';
+  const folders=[props.SISRUN_ORIGINALS,props.SISRUN_PENDING,props.SISRUN_PROCESSED];
+  if(['SISRUN_CAPTURE_ENABLED','SISRUN_DELIVERY_ENABLED','WEEKLY_DELIVERY_ENABLED','ATHLOS_PERMANENT_ENABLED']
+    .some(key=>props[key]==='true')) throw Error('SISRUN_PROOF_REQUIRES_DISABLED_AUTOMATION');
+  if(!/^https:\/\/athlos-[a-z0-9]+-brunodjesusferreira12-oss-projects\.vercel\.app\/api\/integrations\/sisrun$/.test(receiver)||
+    token.length<32||folders.some(id=>!/^[-\w]{10,120}$/.test(id||''))||new Set(folders).size!==folders.length) {
+    throw Error('SISRUN_SYNTHETIC_CONFIGURATION_REQUIRED');
+  }
+  const lock=LockService.getScriptLock();
+  lock.waitLock(1000);
+  try {
+    const fixture=Utilities.base64Decode(SISRUN_SYNTHETIC_PDF);
+    const digest=SISRUN_SYNTHETIC_SHA256;
+    if(sisrunHash(fixture)!==digest) throw Error('SYNTHETIC_FIXTURE_REQUIRED');
+    sisrunArchive(fixture,{messageId:'syntheticSisrunFixture',attachmentId:'syntheticPdf',receivedAt:new Date().toISOString()},props);
+    const queue=sisrunFind(digest,'queue');
+    const record=queue?.description?JSON.parse(queue.description):null;
+    const parent=queue?.parents?.length===1?queue.parents[0]:null;
+    if((parent!==props.SISRUN_PENDING&&parent!==props.SISRUN_PROCESSED)||
+      record?.sha256!==digest||record.messageId!=='syntheticSisrunFixture'||!/^[-\w]{10,120}$/.test(record.driveId||'')) {
+      throw Error('SISRUN_INVALID_SYNTHETIC_QUEUE');
+    }
+    const original=Drive.Files.get(record.driveId,{fields:'parents,trashed,appProperties'});
+    if(original.trashed||!original.parents?.includes(props.SISRUN_ORIGINALS)||
+       original.appProperties?.athlosHash!==digest||original.appProperties?.athlosKind!=='original') {
+      throw Error('SISRUN_INVALID_SYNTHETIC_ORIGINAL');
+    }
+    const pdf=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(record.driveId)+'?alt=media',
+      {headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},followRedirects:false}).getBlob().getBytes();
+    if(sisrunHash(pdf)!==digest) throw Error('SISRUN_ARCHIVE_CHECKSUM_MISMATCH');
+    const headers={Authorization:'Bearer '+token,'X-Athlos-Sha256':digest,'X-Athlos-Drive-File':record.driveId,
+      'X-Athlos-Gmail-Message':record.messageId,'X-Athlos-Received-At':record.receivedAt};
+    if(props.SISRUN_SYNTHETIC_VERCEL_BYPASS) headers['x-vercel-protection-bypass']=props.SISRUN_SYNTHETIC_VERCEL_BYPASS;
+    const send=()=>{
+      let response;
+      try {response=UrlFetchApp.fetch(receiver,{method:'post',contentType:'application/pdf',payload:pdf,headers,
+        followRedirects:false,muteHttpExceptions:true});} catch {throw Error('SISRUN_SYNTHETIC_TRANSPORT_UNAVAILABLE');}
+      const status=response.getResponseCode();
+      if(status!==200) throw Error('SISRUN_SYNTHETIC_HTTP_'+status);
+      let receipt;
+      try {receipt=JSON.parse(response.getContentText());} catch {throw Error('SISRUN_SYNTHETIC_INVALID_RECEIPT');}
+      if(receipt?.sha256!==digest||receipt.status!=='imported'||!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(receipt.receipt_id||''))
+        throw Error('SISRUN_SYNTHETIC_INVALID_RECEIPT');
+      return receipt;
+    };
+    const first=send();
+    if(parent===props.SISRUN_PROCESSED&&(record.receipt?.receipt_id!==first.receipt_id||first.idempotent!==true))
+      throw Error('SISRUN_SYNTHETIC_ARCHIVED_RECEIPT_MISMATCH');
+    const replay=send();
+    if(replay.receipt_id!==first.receipt_id||replay.idempotent!==true) throw Error('SISRUN_SYNTHETIC_REPLAY_MISMATCH');
+    if(parent===props.SISRUN_PENDING) {
+      Drive.Files.update({description:JSON.stringify({...record,receipt:first})},queue.id,null,
+        {addParents:props.SISRUN_PROCESSED,removeParents:props.SISRUN_PENDING,fields:'id,parents'});
+    }
+    const saved=Drive.Files.get(queue.id,{fields:'parents,description'});
+    if(saved.parents?.length!==1||saved.parents[0]!==props.SISRUN_PROCESSED||
+      JSON.parse(saved.description).receipt?.receipt_id!==first.receipt_id) throw Error('SISRUN_SYNTHETIC_ARCHIVE_UNCONFIRMED');
+    const result={sha256:digest,receiptId:first.receipt_id,idempotent:true,archived:true};
+    console.log(JSON.stringify(result));
+    return result;
+  } finally {lock.releaseLock();}
+}
+
 function stageSisrunSyntheticFixture() {
   const props=PropertiesService.getScriptProperties().getProperties();
   const id=props.SISRUN_SYNTHETIC_FILE_ID||'';
@@ -58,8 +156,7 @@ function stageSisrunSyntheticFixture() {
     const response=UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id)+'?alt=media',
       {headers:{Authorization:'Bearer '+ScriptApp.getOAuthToken()},followRedirects:false});
     const bytes=response.getBlob().getBytes();
-    const expected='c9e9efd10238384a62e0e543146c0879b34982d79d7b309b2311e08de02777ea';
-    if(bytes.length>2*1024*1024||sisrunHash(bytes)!==expected) throw Error('SYNTHETIC_FIXTURE_REQUIRED');
+    if(bytes.length>2*1024*1024||sisrunHash(bytes)!==SISRUN_SYNTHETIC_SHA256) throw Error('SYNTHETIC_FIXTURE_REQUIRED');
     sisrunArchive(bytes,{messageId:'syntheticSisrunFixture',attachmentId:'syntheticPdf',receivedAt:new Date().toISOString()},props);
     return {staged:true};
   } finally {lock.releaseLock();}
