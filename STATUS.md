@@ -29,7 +29,7 @@ Em **Mais → Sincronização → Modo de abertura**, o diagnóstico lê `naviga
 
 ### Primeiro envio real de Apple Saúde e Hypertro
 
-**Pilotos reais aprovados.** O Supabase confirmou 61 observações Apple Saúde e um treino Hypertro, ambos na conta da primeira semana real SisRUN. Há 27 exportações do Apple Saúde e 40 do Hypertro no inventário inicial. O histórico usa lotes progressivos de até cinco arquivos por fonte e preserva o controle de duplicação do banco. [Recibos e instalação](docs/JANELA_ATHLOS_1_0.md#aceite-dos-pilotos-reais-de-apple-saúde-e-hypertro).
+**Pilotos reais aprovados.** O Supabase confirmou 61 observações Apple Saúde e um treino Hypertro, ambos na conta da primeira semana real SisRUN. A simulação pós-correção aceitou 27 exportações do Apple Saúde e 40 do Hypertro. O acionador histórico está configurado na conta Google, com lotes de até cinco arquivos por fonte. A primeira verificação após a configuração ainda não encontrou recibos adicionais. [Recibos e instalação](docs/JANELA_ATHLOS_1_0.md#aceite-dos-pilotos-reais-de-apple-saúde-e-hypertro).
 
 ### Primeira captura real do SisRUN
 

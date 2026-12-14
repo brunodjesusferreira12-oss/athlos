@@ -94,6 +94,24 @@ test('PDF part detection requires the original attachment name and ID for both o
   assert.equal(parts,'pdf,generic');
 });
 
+test('recurring trigger processes permanent planning only when enabled and isolates a SisRUN failure',()=>{
+  const props={SISRUN_DELIVERY_MODE:'recurring',SISRUN_CAPTURE_ENABLED:'true',SISRUN_DELIVERY_ENABLED:'true'};
+  const context=createContext({
+    PropertiesService:{getScriptProperties:()=>({getProperties:()=>({...props})})},
+  });
+  runInContext(script,context);
+  const calls=[];
+  context.captureSisrun=()=>{calls.push('capture');};
+  context.deliverSisrun=()=>{calls.push('sisrun');};
+  context.deliverAthlosPermanentWeekly=()=>{calls.push('weekly');};
+  context.syncSisrunRecurring();
+  props.ATHLOS_PERMANENT_ENABLED='true';
+  props.WEEKLY_DELIVERY_ENABLED='true';
+  context.captureSisrun=()=>{throw Error('capture fixture');};
+  assert.throws(()=>context.syncSisrunRecurring(),/capture fixture/);
+  assert.deepEqual(calls,['capture','sisrun','weekly']);
+});
+
 test('assisted delivery downloads and sends only the PDF with the approved checksum',()=>{
   const otherHash='e'.repeat(64);
   const queueRecord=(id,hash)=>({id,appProperties:{athlosHash:hash,athlosKind:'queue'},

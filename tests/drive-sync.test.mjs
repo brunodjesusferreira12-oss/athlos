@@ -114,6 +114,16 @@ test('historical sync sends bounded batches from the original private folders an
   assert.equal(requests.length,14);
   assert.equal(state.get('ATHLOS_HEALTH_FOLDER'),'pilot-folder');
   assert.deepEqual(logs.filter(log=>log.stage==='history_summary').map(log=>log.delivered),[5,5,2,2,0,0]);
+
+  let reports=0;
+  scope.syncAthlosReports=()=>{reports++; throw new Error('fixture');};
+  state.set('ATHLOS_REPORTS_RECEIVER','https://preview.example/api/integrations/reports');
+  scope.syncAthlosSportsHistory();
+  assert.equal(reports,0);
+  state.set('ATHLOS_REPORTS_RECEIVER','https://athlos-lake.vercel.app/api/integrations/reports');
+  assert.throws(()=>scope.syncAthlosSportsHistory(),/REPORTS/);
+  assert.equal(reports,1);
+  assert.equal(requests.length,14);
 });
 
 test('Preview diagnostics preserve properties and exercise the bypass without transmitting the report token',()=>{

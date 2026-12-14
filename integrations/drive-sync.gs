@@ -21,7 +21,7 @@ function syncAthlosReports() { syncAthlosDrive_('REPORTS','athlos-report-'); }
 function syncAthlosNutrition() { syncAthlosDrive_('NUTRITION','athlos-nutrition-'); }
 function syncAthlosHypertro() { syncAthlosDrive_('HYPERTRO','hypertro-'); }
 
-const ATHLOS_SYNC_VERSION = '2026-12-14.3';
+const ATHLOS_SYNC_VERSION = '2026-12-14.4';
 const ATHLOS_SYNC_REASONS = new Set([
   'integration_disabled','unauthorized','invalid_export_id','invalid_content_type','invalid_body','payload_too_large',
   'checksum_mismatch','preview_fixture_required','unsupported_export','no_supported_data','source_conflict',
@@ -185,7 +185,8 @@ function syncAthlosDrive_(kind,prefix,pilot,history=false) {
         if (history && (http===401 || http===403 || http===429 || reason==='integration_disabled')) break;
       }
     }
-    if (history) console.log(JSON.stringify({version:ATHLOS_SYNC_VERSION,source:kind,stage:'history_summary',attempts,delivered,deferred,rejected:rejected.length}));
+    if (history) console.log(JSON.stringify({version:ATHLOS_SYNC_VERSION,source:kind,stage:'history_summary',
+      eligible,attempts,delivered,deferred,rejected:rejected.length}));
     if (rejected.length) {
       stage='summary';
       const failure=rejected[0];
@@ -273,13 +274,19 @@ function syncAthlosRealPilot() {
 }
 
 function syncAthlosSportsHistory() {
-  if (PropertiesService.getScriptProperties().getProperty('ATHLOS_SPORTS_HISTORY_ENABLED')!=='true') return;
+  const props=PropertiesService.getScriptProperties();
   const failed=[];
-  for (const [kind,pilot] of Object.entries(ATHLOS_PILOT_SOURCES)) {
-    try { syncAthlosDrive_(kind,pilot.prefix,null,true); }
-    catch { failed.push(kind); }
+  if (props.getProperty('ATHLOS_SPORTS_HISTORY_ENABLED')==='true') {
+    for (const [kind,pilot] of Object.entries(ATHLOS_PILOT_SOURCES)) {
+      try { syncAthlosDrive_(kind,pilot.prefix,null,true); }
+      catch { failed.push(kind); }
+    }
   }
-  if (failed.length) throw new Error('ATHLOS histórico pendente em '+failed.join(', ')+'. Consulte o resumo por fonte.');
+  if (props.getProperty('ATHLOS_REPORTS_RECEIVER')===athlosProductionReceiver_('REPORTS')) {
+    try { syncAthlosReports(); }
+    catch { failed.push('REPORTS'); }
+  }
+  if (failed.length) throw new Error('ATHLOS sincronização pendente em '+failed.join(', ')+'. Consulte os registros por fonte.');
 }
 
 function startAthlosSportsHistory() {

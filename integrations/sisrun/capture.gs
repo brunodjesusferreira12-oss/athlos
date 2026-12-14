@@ -179,9 +179,17 @@ function deliverSisrun() {
 
 function syncSisrunRecurring() {
   const props=PropertiesService.getScriptProperties().getProperties();
-  if(props.SISRUN_DELIVERY_MODE!=='recurring'||props.SISRUN_CAPTURE_ENABLED!=='true'||props.SISRUN_DELIVERY_ENABLED!=='true') return;
-  captureSisrun();
-  deliverSisrun();
+  const failed=[];
+  if(props.SISRUN_DELIVERY_MODE==='recurring'&&props.SISRUN_CAPTURE_ENABLED==='true'&&props.SISRUN_DELIVERY_ENABLED==='true') {
+    try { captureSisrun(); deliverSisrun(); }
+    catch(error) { failed.push(error); }
+  }
+  if(props.ATHLOS_PERMANENT_ENABLED==='true'&&props.WEEKLY_DELIVERY_ENABLED==='true') {
+    try { deliverAthlosPermanentWeekly(); }
+    catch(error) { failed.push(error); }
+  }
+  if(failed.length===1) throw failed[0];
+  if(failed.length>1) throw Error('SISRUN_CAPTURE_AND_WEEKLY_DELIVERY_FAILED');
 }
 
 function startSisrunRecurring() {
