@@ -10,6 +10,7 @@ import {HealthHistory} from './health';
 import {type DailyEnergy} from '../../src/domain/health-import.mjs';
 import {Assessment, type Evaluation} from './assessment';
 import {requireAthlete} from '../../src/auth/server';
+import {InstallInstructions} from '../install';
 import {logout} from './actions';
 import Dashboard from './dashboard';
 import {Profile, type ProfileValues} from './profile';
@@ -111,6 +112,7 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
       </section>
       <section className="panel"><h2>Sobre o ATHLOS</h2><p>A ciência da evolução. · v{process.env.npm_package_version ?? '0.3.0'}</p>
         <a href="#sync">Ver conexões e sincronização</a>
+        <InstallInstructions/>
       </section>
     </div>,
   };

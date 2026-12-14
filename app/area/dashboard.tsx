@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {useRouter} from 'next/navigation';
 import {Brand,Icon,type IconName} from '../ui/premium';
 
 const principal = [
@@ -29,10 +30,30 @@ const descriptions:Partial<Record<Tab,string>> = {
 const validTab = (value:string): value is Tab => tabs.some(tab=>tab[0]===value);
 
 export default function Dashboard({views,today,unread}:{views:Views;today:string;unread:number|null}) {
+  const router=useRouter();
   const [tab,setTab]=useState<Tab>('home');
   const heading=useRef<HTMLHeadingElement>(null);
   const initial=useRef(true);
 
+  useEffect(()=>{
+    let lastCheck=0;
+    function refreshSession(){
+      if(document.visibilityState!=='visible'||!navigator.onLine||Date.now()-lastCheck<5000) return;
+      lastCheck=Date.now();
+      router.refresh();
+    }
+    function restorePage(event:PageTransitionEvent){
+      if(event.persisted) refreshSession();
+    }
+    document.addEventListener('visibilitychange',refreshSession);
+    window.addEventListener('pageshow',restorePage);
+    window.addEventListener('online',refreshSession);
+    return ()=>{
+      document.removeEventListener('visibilitychange',refreshSession);
+      window.removeEventListener('pageshow',restorePage);
+      window.removeEventListener('online',refreshSession);
+    };
+  },[router]);
   useEffect(()=>{
     function restore() {
       const next=window.location.hash.slice(1);

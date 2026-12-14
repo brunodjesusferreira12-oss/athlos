@@ -12,6 +12,13 @@ A prova ponta a ponta concluiu recebimento, persistência, reenvio idempotente e
 
 Em 14/12/2026, o domínio definitivo passou a servir o commit homologado `093e363` de `main`. As seis rotas de ingestão retornaram `integration_disabled`. Login público, proteção sem sessão e manifesto foram verificados. O teste autenticado no domínio definitivo aguarda a sessão do proprietário. A conta está apta para uso e não contém SisRUN sintético, mas ainda mantém quatro recibos de testes legados. A fila não contém o PDF real de 14 a 20/12. [Operação e reversão](docs/JANELA_ATHLOS_1_0.md#publicação-definitiva-em-14122026).
 
+### Correções após o primeiro uso no iPhone
+
+- Com uma sessão válida, a rota de login encaminha para a área privada, inclusive quando o ícone instalado abre um endereço de login antigo. A renovação do Supabase roda nas requisições da área e ao retornar ao primeiro plano. Falhas temporárias permitem tentar novamente sem apagar os cookies. A autenticação preserva `HttpOnly`, `Secure`, `SameSite=Lax` e a proteção da área privada.
+- O manifesto mantém a identidade da instalação, usa `/area` como entrada e exibe em modo standalone. O service worker de escopo raiz continua sem cache de páginas privadas. A interface respeita as áreas seguras e evita zoom automático ao focar formulários no iPhone. O login e as configurações explicam a instalação em Safari quando abertos fora do modo standalone.
+- Chromium com autenticação sintética validou persistência em perfil reaberto, renovação com token expirado, retorno ao primeiro plano, falha transitória e logout. Foram conferidas 108 combinações de tela e largura, incluindo retrato a partir de 320 px e paisagem com margens seguras simuladas. A validação de instalação, bloqueio e retorno no iPhone físico permanece com o proprietário.
+- A limpeza autorizada excluiu somente as quatro fixtures legadas identificadas por origem e hash, seus registros vinculados e a leitura do relatório de teste. A cópia seletiva foi cifrada e a recuperação dos bytes foi conferida por SHA-256 antes da transação. A verificação pós-limpeza retornou zero registros correspondentes na conta do proprietário e confirmou o recibo SisRUN preservado no UID sintético.
+
 ## Infraestrutura verificada
 
 - GitHub privado com `main` e `feature/private-area` inicialmente no commit `9119f0e3434f7d9f1a98914b69bab4528f095fbd`.

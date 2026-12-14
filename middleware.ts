@@ -3,7 +3,9 @@ import {authConfigured, createAuthClient, privateCache} from './src/auth/client'
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({request});
-  if (authConfigured() && request.nextUrl.pathname.startsWith('/area')) {
+  const path = request.nextUrl.pathname;
+  const loginEntry = path === '/login' && request.method === 'GET';
+  if (authConfigured() && (loginEntry || path === '/area' || path.startsWith('/area/'))) {
     const supabase = createAuthClient({
       getAll: () => request.cookies.getAll(),
       setAll: (updates, headers) => {
