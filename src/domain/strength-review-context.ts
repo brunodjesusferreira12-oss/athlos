@@ -22,14 +22,22 @@ export function strengthReviewContext(today:string, observations:SportsRow[], di
       strength_volume_samples:rows.filter(row=>sport(row)==='strength'&&measurement(row.data.volumeKg)!==null).length,
     };
   };
-  const diaryDay=inPeriod(diary,today,7).filter(row=>[row.fatigue,row.exertion,row.discomfort].some(value=>value!=null))
-    .sort((left,right)=>right.local_date.localeCompare(left.local_date))[0]?.local_date??null;
+  const diaryEntry=inPeriod(diary,today,7).filter(row=>[row.fatigue,row.exertion,row.discomfort].some(value=>value!=null))
+    .sort((left,right)=>right.local_date.localeCompare(left.local_date))[0];
+  const sleep=measuredDay('sleep','asleepSec'),hrv=measuredDay('hrv','value'),restingHr=measuredDay('resting_hr','value');
+  const recommendations=[];
+  if(diaryEntry?.discomfort?.trim()){
+    recommendations.push({evidence:'Desconforto registrado no diário em '+diaryEntry.local_date+'.',
+      suggestion:'Revise os exercícios e a amplitude que provocam desconforto antes de confirmar uma adaptação.'});
+  }
+  if(!sleep&&!hrv&&!restingHr){
+    recommendations.push({evidence:'Sem observações de sono, HRV ou frequência de repouso nos últimos 7 dias.',
+      suggestion:'Use o diário e a percepção de esforço na revisão. Aguarde medições recentes para avaliar mudanças por recuperação.'});
+  }
   return {
     as_of:today,
-    recovery_last_observed_day:{
-      sleep:measuredDay('sleep','asleepSec'),hrv:measuredDay('hrv','value'),resting_hr:measuredDay('resting_hr','value'),
-      diary:diaryDay,
-    },
+    recovery_last_observed_day:{sleep,hrv,resting_hr:restingHr,diary:diaryEntry?.local_date??null},
     training_load:[load(7),load(28)],
+    recommendations,
   };
 }

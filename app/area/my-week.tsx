@@ -7,11 +7,15 @@ import type {WeeklyMessage} from '../../src/domain/weekly-planning';
 import type {strengthReviewContext} from '../../src/domain/strength-review-context';
 import {EmptyState,Icon,StatusIndicator,fullDate,number} from '../ui/premium';
 import {saveStrengthReview,saveWeeklySession} from './week-actions';
+import {routineForWeek,type BaseVersion,type RoutineRevision} from '../../src/domain/strength-base';
+import {BaseDetails,StrengthBasePanel} from './strength-base-panel';
+import {requestStrengthAdaptation} from './strength-base-actions';
 
 export type Week = {id:string;starts_on:string;ends_on:string;revision:number;sessions:SisrunSession[]};
 export type Update = {id:number;week_id:string;session_index:number;state:keyof typeof states;workout_id:string|null;workout_source:string|null};
 export type PlanningRow = {id:string;week_id:string;document:WeeklyMessage};
 export type StrengthReview = {plan_id:string;session_id:string;decision:'approved'|'in_review'};
+export type AdaptationRequest={id:string;week_id:string;session_index:number;session_date:string;base_version_id:string;reason:string};
 export type DocumentState = {imported_at:string;status:string;reasons:string[];week_id:string|null};
 
 const states={planned:'Previsto',done:'Realizado',partial:'Parcialmente realizado',postponed:'Adiado',cancelled:'Cancelado',
@@ -63,44 +67,46 @@ function ReviewStrength({plan,session,approved,available}:{plan:string;session:s
   const [message,action,pending]=useActionState(saveStrengthReview,'');
   if(!available) return <p>Revisão e envio temporariamente indisponíveis.</p>;
   return <>
-    <StatusIndicator tone={approved?'lime':'neutral'}>{approved?'Aprovada para envio individual':'Em revisão'}</StatusIndicator>
+    <StatusIndicator tone={approved?'lime':'neutral'}>{approved?'Adaptação aprovada para envio':'Adaptação em revisão'}</StatusIndicator>
     <form className="insight-approval" action={action}>
       <input type="hidden" name="plan" value={plan}/><input type="hidden" name="session" value={session}/>
       <input type="hidden" name="decision" value={approved?'in_review':'approved'}/>
-      <button className="secondary" disabled={pending}>{approved?'Voltar para revisão':'Aprovar somente esta ficha'}</button>
+      <button className="secondary" disabled={pending}>{approved?'Voltar para revisão':'Aprovar somente esta adaptação'}</button>
       {message&&<p role="status">{message}</p>}
     </form>
     {approved&&<a href={'/area/hypertro-handoff?plan='+encodeURIComponent(plan)+'&session='+encodeURIComponent(session)} download>
-      Baixar ficha aprovada para enviar ao Hypertro
+      Baixar adaptação aprovada para envio manual
     </a>}
   </>;
 }
 
-function Complement({messages,reviews,reviewUnavailable,coachRevisionSuperseded,context}:{
+function Complement({messages,reviews,reviewUnavailable,coachRevisionSuperseded,context,requests}:{
   messages:PlanningRow[];reviews:StrengthReview[];reviewUnavailable:boolean;coachRevisionSuperseded:boolean;
+  requests:AdaptationRequest[];
   context:ReturnType<typeof strengthReviewContext>|null;
 }) {
-  const plans=messages.filter(row=>row.document.kind==='weekly_plan');
+  const plans=messages.filter(row=>row.document.kind==='weekly_plan'&&row.document.sessions.some(item=>item.adaptation_request_id));
   const receipt=messages.filter(row=>row.document.kind==='distribution_receipt');
   return <section className="panel module-stack">
-    <h2>Planejamento complementar</h2>
-    {!plans.length&&<p>Nenhuma ficha complementar recebida para esta revisão.</p>}
-    {plans.length>0&&<section className="insight-text">
+    <h2>Adaptações solicitadas</h2>
+    {!plans.length&&<p>Nenhuma adaptação recebida para esta revisão.</p>}
+    {context&&<section className="insight-text">
       <h3>Contexto para revisar as fichas</h3>
       <p>Considere a agenda do SisRUN, os objetivos esportivos, os treinos anteriores e como você se recuperou antes de aprovar cada sessão.</p>
-      {context&&<>
-        <dl>{Object.entries({Sono:context.recovery_last_observed_day.sleep,HRV:context.recovery_last_observed_day.hrv,
-          'FC de repouso':context.recovery_last_observed_day.resting_hr,Diário:context.recovery_last_observed_day.diary}).map(([label,day])=>
-          <div key={label}><dt>{label}</dt><dd>{day?fullDate(day):'Sem observação nos últimos 7 dias'}</dd></div>)}</dl>
-        {context.training_load.map(load=><p key={load.days}>Últimos {load.days} dias · {load.observed_sessions} sessões registradas
-          {load.duration_minutes!==null?' · '+number(load.duration_minutes)+' min em '+load.duration_samples+' sessões':''}</p>)}
-      </>}
+      <dl>{Object.entries({Sono:context.recovery_last_observed_day.sleep,HRV:context.recovery_last_observed_day.hrv,
+        'FC de repouso':context.recovery_last_observed_day.resting_hr,Diário:context.recovery_last_observed_day.diary}).map(([label,day])=>
+        <div key={label}><dt>{label}</dt><dd>{day?fullDate(day):'Sem observação nos últimos 7 dias'}</dd></div>)}</dl>
+      {context.training_load.map(load=><p key={load.days}>Últimos {load.days} dias · {load.observed_sessions} sessões registradas
+        {load.duration_minutes!==null?' · '+number(load.duration_minutes)+' min em '+load.duration_samples+' sessões':''}</p>)}
+      {context.recommendations.map(item=><p key={item.evidence}>{item.evidence} {item.suggestion}</p>)}
       <a href="/area/weekly-context" download>Baixar histórico e contexto atual para revisão</a>
     </section>}
     {plans.map(({id,document:plan})=>plan.kind==='weekly_plan'&&<details key={id} className="report insight-disclosure">
       <summary>Fichas do ChatGPT · Revisão {plan.revision}</summary><p className="report-body">{plan.notes}</p>
-      {plan.sessions.map(session=>{
-        const superseded=coachRevisionSuperseded||plans.some(({document})=>document.kind==='weekly_plan'&&
+      {plan.sessions.filter(session=>session.adaptation_request_id).map(session=>{
+        const request=requests.find(row=>row.id===session.adaptation_request_id);
+        const latestRequest=requests.find(row=>row.session_index===request?.session_index);
+        const superseded=coachRevisionSuperseded||Boolean(latestRequest&&latestRequest.id!==request?.id)||plans.some(({document})=>document.kind==='weekly_plan'&&
           document.id===plan.id&&document.revision>plan.revision&&document.sessions.some(item=>item.id===session.id));
         const approved=reviews.find(review=>review.plan_id===id&&review.session_id===session.id)?.decision==='approved';
         return <section key={session.id} className="panel">
@@ -127,6 +133,18 @@ function Complement({messages,reviews,reviewUnavailable,coachRevisionSuperseded,
   </section>;
 }
 
+function AdaptationForm({week,index,suggestion}:{week:string;index:number;suggestion?:{id:string;reason:string}}) {
+  const [message,action,pending]=useActionState(requestStrengthAdaptation,'');
+  return <form className="insight-approval" action={action}>
+    <input type="hidden" name="week" value={week}/><input type="hidden" name="index" value={index}/>
+    {suggestion?<><input type="hidden" name="suggestion" value={suggestion.id}/>
+      <input type="hidden" name="reason" value={suggestion.reason.slice(0,1000)}/>
+      <p>{suggestion.reason}</p></>:<label className="field">Motivo da adaptação<textarea name="reason" required maxLength={1000}/></label>}
+    <button className="secondary" disabled={pending}>{suggestion?'Aceitar sugestão e solicitar adaptação':'Solicitar adaptação'}</button>
+    {message&&<p role="status">{message}</p>}
+  </form>;
+}
+
 export function WeekTeaser({week,today}:{week?:Week;today:string}) {
   const planned=week?.sessions.filter(item=>item.kind==='coach'||item.kind==='strength_placeholder');
   const next=planned?.filter(item=>item.date&&item.date>=today).sort((a,b)=>a.date!.localeCompare(b.date!))[0];
@@ -137,17 +155,21 @@ export function WeekTeaser({week,today}:{week?:Week;today:string}) {
   </a>;
 }
 
-export function MyWeek({weeks,updates,messages,workouts,today,unavailable,exceptions,competitions,reviews,reviewUnavailable,strengthContext}:{
+export function MyWeek({weeks,updates,messages,workouts,today,unavailable,exceptions,competitions,reviews,reviewUnavailable,strengthContext,
+  baseVersions,routine,adaptationRequests,basesUnavailable}:{
   weeks:Week[];updates:Update[];messages:PlanningRow[];workouts:SportsRow[];today:string;unavailable:boolean;exceptions:DocumentState[];
   competitions:{event_date:string;title:string;objective:string|null}[];
   reviews:StrengthReview[];reviewUnavailable:boolean;strengthContext:ReturnType<typeof strengthReviewContext>|null;
+  baseVersions:BaseVersion[];routine:RoutineRevision[];adaptationRequests:AdaptationRequest[];basesUnavailable:boolean;
 }) {
   const [id,setId]=useState('');
   const current=weeks.find(item=>item.starts_on<=today&&item.ends_on>=today);
   const week=weeks.find(item=>item.id===id)??current??weeks[0];
+  const habit=week?routineForWeek(week.sessions,routine,baseVersions,today):[];
   const observed=distinctWorkouts(workouts);
   return <div className="module-stack">
     {unavailable&&<p role="alert">O planejamento está temporariamente indisponível.</p>}
+    <StrengthBasePanel versions={baseVersions} routine={routine} today={today} unavailable={basesUnavailable}/>
     {!current&&<section className="panel"><EmptyState title="Nenhuma planilha vigente" description={week?'A última semana recebida está disponível abaixo.':'A prescrição aparecerá após a primeira importação validada.'} icon="calendar"/></section>}
     {!!exceptions.length&&<section className="panel"><h2>Pendências de importação</h2><ul>{exceptions.map((item,index)=><li key={index}>
       {fullDate(item.imported_at)} · {item.reasons.map(reason=>({
@@ -168,12 +190,29 @@ export function MyWeek({weeks,updates,messages,workouts,today,unavailable,except
         <h2>Agenda da semana</h2>
         {week.sessions.map((item,index)=>{
           const update=updates.find(row=>row.week_id===week.id&&row.session_index===index);
+          const habitual=habit.find(row=>row.index===index);
+          const request=adaptationRequests.find(row=>row.week_id===week.id&&row.session_index===index);
+          const pendingRequest=request?.base_version_id===habitual?.base?.id&&!messages.some(row=>row.document.kind==='weekly_plan'&&row.document.id===request?.id);
+          const proposal=messages.find(row=>row.week_id===week.id&&row.document.kind==='exception'&&row.document.session_id==='sisrun-'+index);
           return <details className="panel report insight-disclosure" key={week.id+':'+index}>
             <summary><span className="report-meta"><strong>{item.date&&fullDate(item.date)} · {item.title}</strong><small>{labels[item.kind]}</small></span>
               {(item.kind==='coach'||item.kind==='strength_placeholder')&&<StatusIndicator tone="neutral">{states[update?.state??'planned']}</StatusIndicator>}
             </summary>
             {!!item.blocks.length&&<section><h3>Blocos prescritos</h3><BlockList blocks={item.blocks}/></section>}
             <details className="report"><summary>Texto original</summary><p className="report-body">{item.original}</p></details>
+            {habitual&&(habitual.base?<section className="module-stack">
+              <h3>Ficha habitual · {habitual.base.document.name} · v{habitual.base.revision}</h3>
+              <BaseDetails base={habitual.base}/>
+              <a href="#sports">Ver evolução das cargas e treinos registrados</a>
+              {pendingRequest?<p>Adaptação solicitada para esta sessão.</p>:habitual.date>=today&&
+                <details className="report"><summary>Considerar adaptação desta sessão</summary>
+                  {strengthContext&&Object.values(strengthContext.recovery_last_observed_day).every(value=>value===null)&&
+                    <p>Sem observações recentes de recuperação. Confira como se sente e a carga registrada antes de propor mudanças.</p>}
+                  {proposal?.document.kind==='exception'&&<AdaptationForm week={week.id} index={index}
+                    suggestion={{id:proposal.id,reason:proposal.document.reason}}/>}
+                  <AdaptationForm week={week.id} index={index}/>
+                </details>}
+            </section>:<p>Este dia aguarda uma ficha habitual na rotina semanal.</p>)}
             {(item.kind==='coach'||item.kind==='strength_placeholder')&&<Track week={week} index={index} item={item} athleteWorkouts={observed} update={update}/>}
           </details>;
         })}
@@ -181,6 +220,7 @@ export function MyWeek({weeks,updates,messages,workouts,today,unavailable,except
           <article className="panel" key={index}><h3>{fullDate(event.event_date)} · {event.title}</h3><p>Competição · Calendário ATHLOS</p>{event.objective&&<p>{event.objective}</p>}</article>)}
       </section>
       <Complement messages={messages.filter(item=>item.week_id===week.id)} reviews={reviews} reviewUnavailable={reviewUnavailable}
+        requests={adaptationRequests.filter(item=>item.week_id===week.id)}
         coachRevisionSuperseded={weeks.some(item=>item.starts_on===week.starts_on&&item.revision>week.revision)} context={strengthContext}/>
     </>}
   </div>;

@@ -22,7 +22,17 @@ returns boolean language sql stable security invoker set search_path='' as $$
     from public.weekly_planning_messages plan
     join public.sisrun_weeks week on week.id=plan.week_id and week.user_id=plan.user_id
     where plan.id=p_plan_id and plan.kind='weekly_plan'
-      and plan.document @> jsonb_build_object('sessions',jsonb_build_array(jsonb_build_object('id',p_session_id)))
+      and exists(
+        select 1 from public.strength_adaptation_requests r
+        where r.user_id=plan.user_id and r.week_id=plan.week_id
+          and plan.document @> jsonb_build_object('sessions',jsonb_build_array(
+            jsonb_build_object('id',p_session_id,'adaptation_request_id',r.id,'date',r.session_date)))
+          and not exists(
+            select 1 from public.strength_adaptation_requests newer_request
+            where newer_request.user_id=r.user_id and newer_request.week_id=r.week_id
+              and newer_request.session_index=r.session_index and newer_request.request_number>r.request_number
+          )
+      )
       and not exists (
         select 1 from public.weekly_planning_messages newer
         where newer.user_id=plan.user_id and newer.kind='weekly_plan' and newer.week_id=plan.week_id

@@ -27,13 +27,28 @@ export async function POST(request:Request) {
   if(message.kind==='weekly_plan'&&message.sessions.some(item=>item.date<week.data!.starts_on||item.date>week.data!.ends_on)){
     return reply(422,{error:'session_outside_week'});
   }
-  if(message.kind==='distribution_receipt') {
+  if(message.kind!=='exception'){
     const existing=await database.from('weekly_planning_messages').select('id,sha256').eq('user_id',owner)
       .eq('kind',message.kind).eq('external_id',message.id).eq('revision',message.revision).maybeSingle();
     if(existing.error) return reply(503,{error:'persistence_unavailable'});
     if(existing.data) return existing.data.sha256===digest
       ?reply(200,{receipt_id:existing.data.id,sha256:digest,idempotent:true})
       :reply(409,{error:'revision_conflict'});
+  }
+  if(message.kind==='weekly_plan'&&intake.mode!=='synthetic'){
+    if(message.sessions.length!==1||!message.sessions[0]?.adaptation_request_id) return reply(422,{error:'adaptation_request_required'});
+    const session=message.sessions[0];
+    const request=await database.from('strength_adaptation_requests').select('session_date,session_index,request_number')
+      .eq('id',session.adaptation_request_id as string).eq('user_id',owner).eq('week_id',message.week_id).maybeSingle();
+    if(request.error) return reply(503,{error:'persistence_unavailable'});
+    if(request.data?.session_date!==session.date||session.id!==session.adaptation_request_id||
+      message.id!==session.adaptation_request_id) return reply(422,{error:'invalid_adaptation_request'});
+    const newer=await database.from('strength_adaptation_requests').select('id').eq('user_id',owner).eq('week_id',message.week_id)
+      .eq('session_index',request.data.session_index).gt('request_number',request.data.request_number).limit(1);
+    if(newer.error) return reply(503,{error:'persistence_unavailable'});
+    if(newer.data.length) return reply(409,{error:'adaptation_request_superseded'});
+  }
+  if(message.kind==='distribution_receipt') {
     if(!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(message.athlos_receipt)) {
       return reply(422,{error:'invalid_athlos_receipt'});
     }

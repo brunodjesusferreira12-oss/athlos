@@ -1,10 +1,11 @@
-import {MyWeek,WeekTeaser,type Week,type Update,type PlanningRow,type DocumentState,type StrengthReview} from './my-week';
+import {MyWeek,WeekTeaser,type Week,type Update,type PlanningRow,type DocumentState,type StrengthReview,type AdaptationRequest} from './my-week';
 import {Overview} from './overview';
 import {Evolution} from './evolution';
 import {PushSettings} from './push';
 import {Performance, Recovery, type RecoveryEntry} from './sports';
 import type {SportsRow} from '../../src/domain/sports-summary.mjs';
 import {strengthReviewContext} from '../../src/domain/strength-review-context';
+import type {BaseVersion,RoutineRevision} from '../../src/domain/strength-base';
 import {Calendar, Nutrition, type CalendarEvent, type Plan} from './planning';
 import {Reports, type Report} from './reports';
 import {HealthHistory} from './health';
@@ -21,7 +22,7 @@ export const dynamic = 'force-dynamic';
 export default async function PrivateArea({searchParams}:{searchParams: Promise<{session?: string}>}) {
   const {client,user} = await requireAthlete();
   const {session} = await searchParams;
-  const [profile, weights, history, energy, reports, reads, plans, approvals, events, observations, diary, hrvSamples, receipts, weeks, weekUpdates, weekMessages, weekDocuments, strengthReviews] = await Promise.all([
+  const [profile, weights, history, energy, reports, reads, plans, approvals, events, observations, diary, hrvSamples, receipts, weeks, weekUpdates, weekMessages, weekDocuments, strengthReviews, bases, routine, adaptations] = await Promise.all([
     client.from('profiles').select('height_cm,birth_date,equation_sex,timezone').eq('user_id',user.id).maybeSingle<ProfileValues>(),
     client.from('weight_readings').select('id,measured_at,weight_kg').eq('user_id',user.id)
       .eq('source','health_export_kit').order('measured_at',{ascending:false}).limit(100),
@@ -55,6 +56,12 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
       .order('imported_at',{ascending:false}).limit(12).returns<DocumentState[]>(),
     client.from('weekly_strength_reviews').select('plan_id,session_id,decision').eq('user_id',user.id)
       .order('id',{ascending:false}).limit(1000).returns<StrengthReview[]>(),
+    client.from('strength_base_versions').select('id,base_id,revision,source,document,effective_on').eq('user_id',user.id)
+      .order('revision',{ascending:false}).limit(500).returns<BaseVersion[]>(),
+    client.from('strength_routine_revisions').select('weekday,base_id,effective_on').eq('user_id',user.id)
+      .order('effective_on',{ascending:false}).order('id',{ascending:false}).limit(250).returns<RoutineRevision[]>(),
+    client.from('strength_adaptation_requests').select('id,week_id,session_index,session_date,base_version_id,reason').eq('user_id',user.id)
+      .order('request_number',{ascending:false}).order('requested_at',{ascending:false}).limit(100).returns<AdaptationRequest[]>(),
   ]);
   let timezone = profile.data?.timezone ?? 'America/Fortaleza';
   try { new Intl.DateTimeFormat('pt-BR',{timeZone:timezone}); } catch { timezone = 'America/Fortaleza'; }
@@ -75,6 +82,8 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
     week:<MyWeek weeks={weeks.data??[]} updates={weekUpdates.data??[]} messages={weekMessages.data??[]}
       exceptions={weekDocuments.data?.filter(item=>item.status==='review')??[]} today={today} workouts={observations.data??[]}
       reviews={strengthReviews.data??[]} reviewUnavailable={Boolean(strengthReviews.error)}
+      baseVersions={bases.data??[]} routine={routine.data??[]} adaptationRequests={adaptations.data??[]}
+      basesUnavailable={Boolean(bases.error||routine.error||adaptations.error)}
       strengthContext={observations.error||diary.error?null:strengthReviewContext(today,observations.data??[],diary.data??[])}
       competitions={events.data?.filter(event=>event.kind==='competition')??[]}
       unavailable={Boolean(weeks.error||weekUpdates.error||weekMessages.error||weekDocuments.error||observations.error)}/>,

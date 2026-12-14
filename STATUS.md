@@ -1,8 +1,10 @@
 # ATHLOS — Status de desenvolvimento
 
-## Aprovação individual de musculação
+## Fichas base e adaptações de musculação
 
-As três fichas iniciais continuam na pasta privada de revisão. A sessão de segunda foi confirmada como ainda pendente. A branch de desenvolvimento registra decisões por ficha e revisão, exige aprovação para liberar o arquivo individual do Hypertro e inclui recuperação recente, carga observada e objetivos no contexto de planejamento. A ativação em produção depende da autorização específica da migration de revisões e da publicação do aplicativo.
+As três propostas iniciais foram suspensas e os arquivos foram preservados na pasta privada. A branch de desenvolvimento inclui a Central de Fichas Base, histórico de versões, rotina semanal vinculada à previsão do SisRUN e adaptações por solicitação. A aprovação individual libera apenas a adaptação solicitada. A fila privada existente do Hypertro pode receber as adaptações aprovadas pelo Apps Script.
+
+As prescrições originais estão no cadastro autenticado do Hypertro. Os JSONs já recebidos em Saúde e Hypertro continuam alimentando o histórico de execução. A exportação das fichas originais depende de sessão válida do atleta. A publicação depende da autorização das duas migrations e da configuração da entrega automatizada. [Operação das fichas base](docs/INTELIGENCIA_ESPORTIVA.md#fichas-base-e-adaptações-temporárias).
 
 ## Aceite visual definitivo
 

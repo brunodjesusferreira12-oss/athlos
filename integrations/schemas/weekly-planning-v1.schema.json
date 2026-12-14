@@ -238,6 +238,10 @@
             "$ref": "#/$defs/exercise"
           }
         },
+        "adaptation_request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
         "estimated_duration_minutes": {
           "type": "integer",
           "minimum": 10,

@@ -21,7 +21,7 @@ function syncAthlosReports() { syncAthlosDrive_('REPORTS','athlos-report-'); }
 function syncAthlosNutrition() { syncAthlosDrive_('NUTRITION','athlos-nutrition-'); }
 function syncAthlosHypertro() { syncAthlosDrive_('HYPERTRO','hypertro-'); }
 
-const ATHLOS_SYNC_VERSION = '2026-12-14.4';
+const ATHLOS_SYNC_VERSION = '2026-12-14.5';
 const ATHLOS_SYNC_REASONS = new Set([
   'integration_disabled','unauthorized','invalid_export_id','invalid_content_type','invalid_body','payload_too_large',
   'checksum_mismatch','preview_fixture_required','unsupported_export','no_supported_data','source_conflict',
@@ -286,7 +286,74 @@ function syncAthlosSportsHistory() {
     try { syncAthlosReports(); }
     catch { failed.push('REPORTS'); }
   }
+  if (props.getProperty('ATHLOS_HYPERTRO_ADAPTATIONS_ENABLED')==='true') {
+    try { syncAthlosHypertroAdaptations(); }
+    catch { failed.push('HYPERTRO_ADAPTATIONS'); }
+  }
   if (failed.length) throw new Error('ATHLOS sincronização pendente em '+failed.join(', ')+'. Consulte os registros por fonte.');
+}
+
+function syncAthlosHypertroAdaptations() {
+  const props=PropertiesService.getScriptProperties();
+  if (props.getProperty('ATHLOS_HYPERTRO_ADAPTATIONS_ENABLED')!=='true') return;
+  const token=props.getProperty('ATHLOS_WEEKLY_TOKEN');
+  if (!token || token.length<32 || token!==token.trim()) throw new Error('ATHLOS adaptações: credencial semanal necessária.');
+  const rootId='1jJHqerfQ9gVYwXxV6ipw5at7Cs-BTj2P';
+  const pending=DriveApp.getFolderById('1rSyDP6E5molHKatcHWwVGv8frfMAo5JG');
+  const received=DriveApp.getFolderById('1VMTXV4DUJsW9fYgrcvqJgSa6FxJKqZhn');
+  if (pending.getName()!=='Pendentes'||received.getName()!=='Recebidas'||
+      ![pending,received].every(folder=>isAthlosQueueChild_(folder,rootId))) throw new Error('ATHLOS adaptações: fila Hypertro indisponível.');
+  const lock=LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return;
+  try {
+    const headers={Authorization:'Bearer '+token};
+    const response=UrlFetchApp.fetch(athlosProductionReceiver_('HYPERTRO-ADAPTATIONS'),{headers,followRedirects:false,muteHttpExceptions:true});
+    if (response.getResponseCode()!==200) throw new Error('ATHLOS adaptações: receptor HTTP '+response.getResponseCode());
+    const {items}=JSON.parse(response.getContentText());
+    if (!Array.isArray(items)) throw new Error('ATHLOS adaptações: fila inválida.');
+    let attempts=0,failed=0;
+    for (const item of items) {
+      if (attempts>=5) break;
+      const doc=item?.prescription;
+      const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+      if (!uuid.test(doc?.prescription_id||'')||!Number.isInteger(doc?.revision)||doc.revision<1||
+          ![item.session_id,item.week_id,item.athlos_receipt].every(id=>uuid.test(id||''))||
+          doc.source!=='chatgpt_prescription'||doc.schema_version!=='1.0') {failed++;continue;}
+      const name='prescription-'+doc.prescription_id+'-r'+doc.revision+'.json';
+      const key='athlos:adaptation:'+name;
+      if (props.getProperty(key)==='received') continue;
+      attempts++;
+      try {
+        const raw=JSON.stringify(doc);
+        const find=folder=>{
+          const files=folder.getFilesByName(name);
+          if (!files.hasNext()) return null;
+          const file=files.next();
+          if (files.hasNext()||file.getBlob().getDataAsString('UTF-8')!==raw) throw new Error('prescription_conflict');
+          return file;
+        };
+        // Hypertro only moves a file into Recebidas after confirming its inbox receipt.
+        const archived=find(received), waiting=find(pending);
+        if (archived&&waiting) throw new Error('prescription_conflict');
+        if (archived) {
+          const payload=JSON.stringify({schema_version:1,kind:'distribution_receipt',week_id:item.week_id,
+            id:'hypertro-'+doc.prescription_id,revision:doc.revision,session_id:item.session_id,
+            athlos_receipt:item.athlos_receipt,hypertro_receipt:'drive_'+archived.getId()});
+          const sha=athlosDigest_(Utilities.newBlob(payload,'application/json').getBytes());
+          const receipt=UrlFetchApp.fetch(athlosProductionReceiver_('WEEKLY-PLANNING'),{method:'post',contentType:'application/json',
+            headers:{...headers,'X-Athlos-Sha256':sha},payload,followRedirects:false,muteHttpExceptions:true});
+          if(receipt.getResponseCode()!==200) throw new Error('distribution_receipt_pending');
+          const ack=JSON.parse(receipt.getContentText());
+          if(ack.sha256!==sha||!uuid.test(ack.receipt_id||'')) throw new Error('distribution_receipt_invalid');
+          props.setProperty(key,'received');
+        } else if (!waiting) {
+          if (Utilities.newBlob(raw).getBytes().length>131072) throw new Error('prescription_too_large');
+          pending.createFile(Utilities.newBlob(raw,'application/json',name));
+        } else attempts--;
+      } catch {failed++;}
+    }
+    if(failed) throw new Error('ATHLOS adaptações: '+failed+' pendências de entrega.');
+  } finally {lock.releaseLock();}
 }
 
 function startAthlosSportsHistory() {

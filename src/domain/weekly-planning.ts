@@ -1,5 +1,5 @@
 type Exercise={name:string;sets:number;repetitions:string;rest_seconds:number;rir:number;load_guidance:string;notes:string};
-type StrengthSession={id:string;date:string;objective:string;muscle_groups:string[];estimated_duration_minutes?:number;exercises:Exercise[]};
+type StrengthSession={id:string;date:string;objective:string;muscle_groups:string[];adaptation_request_id?:string;estimated_duration_minutes?:number;exercises:Exercise[]};
 type Envelope={schema_version:1;week_id:string;id:string;revision:number};
 export type WeeklyMessage=Envelope&(
   {kind:'weekly_plan';sessions:StrengthSession[];notes:string}|
@@ -46,7 +46,10 @@ export function parseWeeklyMessage(input:unknown):WeeklyMessage {
   if(value.kind!=='weekly_plan') return invalid();
   const sessions=list(value.sessions,14,item=>{
     const session=object(item);
+    const request=session.adaptation_request_id;
+    if(request!==undefined&&(typeof request!=='string'||!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(request))) return invalid();
     return {id:key(session.id),date:date(session.date),objective:text(session.objective,1000),
+      ...(typeof request==='string'?{adaptation_request_id:request}:{}),
       ...(session.estimated_duration_minutes===undefined?{}:{estimated_duration_minutes:integer(session.estimated_duration_minutes,10,300)}),
       muscle_groups:list(session.muscle_groups,15,group=>text(group,80)),exercises:list(session.exercises,24,item=>{
         const exercise=object(item);

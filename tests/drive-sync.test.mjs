@@ -63,6 +63,48 @@ test('Drive archives after persisting the verified receipt and retries move with
   assert.deepEqual(journal,['post','move','archive_error','move']);
 });
 
+test('an approved adaptation is queued once and its Drive receipt is sent only after Hypertro archives it',()=>{
+  const sha='ab'.repeat(32);
+  const id='fed00000-0000-4000-8000-000000000001';
+  const state=new Map([['ATHLOS_WEEKLY_TOKEN','synthetic'.repeat(5)],['ATHLOS_HYPERTRO_ADAPTATIONS_ENABLED','true']]);
+  const queues={pending:new Map(),received:new Map()},actions=[];
+  const iter=values=>{let i=0;return {hasNext:()=>i<values.length,next:()=>values[i++]};};
+  const createFolder=side=>({
+    getName:()=>side==='pending'?'Pendentes':'Recebidas',getSharingAccess:()=>0,getEditors:()=>[],getViewers:()=>[],
+    getParents:()=>iter([{getId:()=> '1jJHqerfQ9gVYwXxV6ipw5at7Cs-BTj2P'}]),
+    getFilesByName:name=>iter(queues[side].has(name)?[queues[side].get(name)]:[]),
+    createFile:blob=>{actions.push('queued');queues[side].set(blob.name,{getId:()=>id,getBlob:()=>blob});},
+  });
+  const scope={
+    PropertiesService:{getScriptProperties:()=>({getProperty:key=>state.get(key)??null,setProperty:(key,value)=>state.set(key,value)})},
+    DriveApp:{Access:{PRIVATE:0},getFolderById:key=>key==='1rSyDP6E5molHKatcHWwVGv8frfMAo5JG'?createFolder('pending'):
+      key==='1VMTXV4DUJsW9fYgrcvqJgSa6FxJKqZhn'?createFolder('received'):
+        {getSharingAccess:()=>0,getEditors:()=>[],getViewers:()=>[]}},
+    LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})},
+    Utilities:{DigestAlgorithm:{SHA_256:0},computeDigest:()=>Array(32).fill(0xab),
+      newBlob:(raw,_mime,name)=>({name,getBytes:()=>Buffer.from(raw),getDataAsString:()=>raw})},
+    UrlFetchApp:{fetch:(url,opts)=>{
+      if(url.endsWith('/hypertro-adaptations')) return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({items:[{
+        week_id:id,athlos_receipt:id,session_id:id,prescription:{source:'chatgpt_prescription',schema_version:'1.0',prescription_id:id,revision:1},
+      }]})};
+      assert.ok(url.endsWith('/weekly-planning'));
+      assert.equal(JSON.parse(opts.payload).hypertro_receipt,'drive_'+id);
+      actions.push('receipt');
+      return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({receipt_id:id,sha256:sha})};
+    }},
+  };
+  runInNewContext(source,scope);
+  scope.syncAthlosHypertroAdaptations();
+  scope.syncAthlosHypertroAdaptations();
+  assert.deepEqual(actions,['queued']);
+  const [[name,archived]]=queues.pending;
+  queues.pending.clear();
+  queues.received.set(name,archived);
+  scope.syncAthlosHypertroAdaptations();
+  scope.syncAthlosHypertroAdaptations();
+  assert.deepEqual(actions,['queued','receipt']);
+});
+
 test('historical sync sends bounded batches from the original private folders and resumes after confirmed receipts',()=>{
   const sha='ab'.repeat(32),receipt='fed00000-0000-4000-8000-000000000001';
   const state=new Map();

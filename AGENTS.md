@@ -13,3 +13,4 @@
 - Preview só recebe fixtures com SHA-256 autorizado. O envio de contexto de saúde ao Drive exige revisão e iniciativa do atleta. A liberação de produção requer recibo remoto, isolamento, conta autorizada e teste físico.
 - No redesign premium, compartilhe tokens e componentes de apresentação. Preserve os contratos e ações privadas. Capture telas com dados sintéticos locais e mantenha a avaliação visual em Preview separado.
 - Em Minha Semana, preserve as três camadas de origem. Use recibos confirmados, revisões imutáveis e associação explícita de execução. PDFs privados e exportações de contexto ficam fora do Git. Mantenha a captura SisRUN e seus segredos separados das integrações operacionais.
+- Na musculação, mantenha as fichas base permanentes e o histórico de treinos executados como fontes distintas. Projete a rotina nos dias de força do SisRUN. Solicitação e aprovação individual se aplicam às adaptações temporárias.
