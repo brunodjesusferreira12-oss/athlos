@@ -1,5 +1,11 @@
 # Roadmap
 
+## Operação atual
+
+- Acompanhar os ciclos horários até concluir o histórico de Apple Saúde e Hypertro. Conferir cobertura por indicador e retomar semanas oficiais anteriores do SisRUN pelo cursor histórico do acionador já instalado.
+- Confirmar o primeiro recibo agendado de cada uma das três automações migradas. As fichas base atendem à rotina habitual. A distribuição de uma adaptação aguarda solicitação e aprovação do atleta.
+- Executar o backup integral e a restauração isolada assim que a credencial protegida estiver disponível. [Evidências e pendências](STATUS.md#consolidação-operacional-e-histórico).
+
 ## Aceite visual do ATHLOS 1.0
 
 Os 12 critérios foram aprovados pelo proprietário. Preserve a identidade Premium Esportivo de `2e11bf0` e as evidências de `5e08433`. A liberação depende da homologação operacional definitiva. [Registro formal](docs/REDESIGN_ACCEPTANCE.md#aceite-visual-definitivo--athlos-10).

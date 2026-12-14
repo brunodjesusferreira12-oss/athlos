@@ -8,7 +8,6 @@ import {strengthReviewContext} from '../../src/domain/strength-review-context';
 import type {BaseVersion,RoutineRevision} from '../../src/domain/strength-base';
 import {Calendar, Nutrition, type CalendarEvent, type Plan} from './planning';
 import {Reports, type Report} from './reports';
-import {HealthHistory} from './health';
 import {type DailyEnergy} from '../../src/domain/health-import.mjs';
 import {Assessment, type Evaluation} from './assessment';
 import {requireAthlete} from '../../src/auth/server';
@@ -16,13 +15,14 @@ import {InstallDiagnosis,InstallInstructions} from '../install';
 import {logout} from './actions';
 import Dashboard from './dashboard';
 import {Profile, type ProfileValues} from './profile';
+import SyncCoverage from './sync-coverage';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PrivateArea({searchParams}:{searchParams: Promise<{session?: string}>}) {
   const {client,user} = await requireAthlete();
   const {session} = await searchParams;
-  const [profile, weights, history, energy, reports, reads, plans, approvals, events, observations, diary, hrvSamples, receipts, weeks, weekUpdates, weekMessages, weekDocuments, strengthReviews, bases, routine, adaptations] = await Promise.all([
+  const [profile, weights, history, energy, reports, reads, plans, approvals, events, observations, diary, receipts, weeks, weekUpdates, weekMessages, weekDocuments, strengthReviews, bases, routine, adaptations] = await Promise.all([
     client.from('profiles').select('height_cm,birth_date,equation_sex,timezone').eq('user_id',user.id).maybeSingle<ProfileValues>(),
     client.from('weight_readings').select('id,measured_at,weight_kg').eq('user_id',user.id)
       .eq('source','health_export_kit').order('measured_at',{ascending:false}).limit(100),
@@ -42,8 +42,6 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
       .eq('user_id',user.id).neq('kind','hrv_sample').order('local_date',{ascending:false}).limit(750).returns<SportsRow[]>(),
     client.from('recovery_entries').select('local_date,fatigue,exertion,discomfort').eq('user_id',user.id)
       .order('local_date',{ascending:false}).limit(90).returns<RecoveryEntry[]>(),
-    client.from('sports_observations').select('source,kind,external_id,local_date,timezone,started_at,ended_at,observed_at,revision,data')
-      .eq('user_id',user.id).eq('kind','hrv_sample').order('started_at',{ascending:false}).limit(150).returns<SportsRow[]>(),
     client.from('import_receipts').select('source,received_at').eq('user_id',user.id)
       .order('received_at',{ascending:false}).limit(100),
     client.from('sisrun_weeks').select('id,starts_on,ends_on,revision,sessions').eq('user_id',user.id)
@@ -65,14 +63,14 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
   ]);
   let timezone = profile.data?.timezone ?? 'America/Fortaleza';
   try { new Intl.DateTimeFormat('pt-BR',{timeZone:timezone}); } catch { timezone = 'America/Fortaleza'; }
-  const health = <HealthHistory weights={weights.data ?? []} energy={energy.data ?? []} unavailable={Boolean(weights.error || energy.error)} timezone={timezone} />;
   const parts = new Intl.DateTimeFormat('pt-BR',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts();
   const today = ['year','month','day'].map(type=>parts.find(part=>part.type===type)?.value).join('-');
   const nutrition = <Nutrition plans={plans.data ?? []} approved={approvals.data ?? []} today={today} unavailable={Boolean(plans.error || approvals.error)} />;
   const calendar = <Calendar events={events.data ?? []} today={today} unavailable={Boolean(events.error)} />;
-  const goals = (events.data ?? []).filter(event=>['goal','competition'].includes(event.kind)&&event.event_date>=today).slice(0,10);
-  const performance = <Performance rows={observations.data ?? []} today={today} events={goals} unavailable={Boolean(observations.error || events.error || observations.data?.length===750)} />;
-  const recovery = <Recovery rows={observations.data ?? []} samples={hrvSamples.data ?? []} entries={diary.data ?? []} today={today} unavailable={Boolean(observations.error || diary.error || hrvSamples.error || observations.data?.length===750 || hrvSamples.data?.length===150)} />;
+  const historyRevision=receipts.data?.[0]?.received_at??'';
+  const goals=(events.data??[]).filter(event=>event.kind==='goal'||event.kind==='competition');
+  const performance=<Performance today={today} revision={historyRevision} events={goals} unavailable={Boolean(events.error)}/>;
+  const recovery=<Recovery today={today} revision={historyRevision}/>;
   const unread=reads.error||reports.error?null:(reports.data??[]).filter(report=>!reads.data?.some(row=>row.report_id===report.id)).length;
   const dateLabel=new Intl.DateTimeFormat('pt-BR',{timeZone:timezone,dateStyle:'full'}).format(new Date());
   const upcoming=(events.data??[]).filter(event=>event.event_date>=today&&!event.completed);
@@ -89,21 +87,13 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
       unavailable={Boolean(weeks.error||weekUpdates.error||weekMessages.error||weekDocuments.error||observations.error)}/>,
     home:<div className="module-stack">{teaser}<Overview weights={weights.data??[]} energy={energy.data??[]} rows={observations.data??[]} reports={reports.data??[]}
       events={upcoming} today={today} unread={unread} unavailable={Boolean(weights.error||energy.error||observations.error||reports.error)}/></div>,
-    evolution:<Evolution today={today} weights={weights.data??[]} energy={energy.data??[]} rows={observations.data??[]} history={history.data??[]}
-      historical={health} unavailable={Boolean(weights.error||energy.error||observations.error||history.error||observations.data?.length===750)}/>,
+    evolution:<Evolution today={today} timezone={timezone} revision={historyRevision}/>,
     sports:performance,recovery,nutrition,calendar:<div className="module-stack">{teaser}{calendar}</div>,
     reports:<Reports reports={reports.data??[]} read={reads.data?.map(row=>row.report_id)??[]} unavailable={Boolean(reports.error||reads.error)}/>,
     body:<Assessment weights={weights.data??[]} history={history.data??[]} available={!weights.error&&!history.error}/>,
     sync:      <section className="panel">
         <h2>Central de sincronização</h2>
-        {receipts.error ? <p role="alert">Recibos temporariamente indisponíveis.</p> : <dl>
-          {[['health_export_kit','Apple Saúde'],['hypertro','Hypertro'],['chatgpt_report','Relatórios do ChatGPT'],['chatgpt_nutrition','Propostas nutricionais']].map(([source,label])=>{
-            const latest = receipts.data.find(row=>row.source===source);
-            return <div className="sync-row" key={source}><dt>{label}</dt><dd>{latest ? new Intl.DateTimeFormat('pt-BR',{
-              timeZone:timezone,dateStyle:'short',timeStyle:'short',
-            }).format(new Date(latest.received_at)) : 'Nenhum recibo no histórico recente'}</dd></div>;
-          })}
-        </dl>}
+        <SyncCoverage today={today} timezone={timezone} revision={historyRevision}/>
         <div className="sync-row"><strong>SisRUN</strong><span>{weekDocuments.data?.[0]?
           new Intl.DateTimeFormat('pt-BR',{timeZone:timezone,dateStyle:'short',timeStyle:'short'}).format(new Date(weekDocuments.data[0].imported_at))+
           (weekDocuments.data[0].status==='review'?' · Revisão necessária':' · Recebido'):'Aguardando importação'}</span></div>

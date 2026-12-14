@@ -87,12 +87,12 @@ export function MetricCard({label,value,unit,icon,tone='lime',detail,points,bars
   </article>;
 }
 
-export function ChartCard({title,unit,points,bars=false,tone='lime',previousAverage}:{title:string;unit:string;points:Point[];bars?:boolean;tone?:string;previousAverage?:number|null}) {
+export function ChartCard({title,unit,points,bars=false,tone='lime',previousAverage,description}:{title:string;unit:string;points:Point[];bars?:boolean;tone?:string;previousAverage?:number|null;description?:string}) {
   const [chosen,setChosen]=useState<number|null>(null);
   const index=chosen!==null&&chosen<points.length?chosen:points.length-1;
   const point=points[index];
   return <section className="panel chart-card" data-tone={tone}>
-    <SectionHeader title={title} description={points.length?points.length+' registros no período':undefined}/>
+    <SectionHeader title={title} description={description??(points.length?points.length+' registros no período':undefined)}/>
     {point ? <><div className="chart-reading"><strong>{number(point.value)} <small>{unit}</small></strong><time dateTime={point.date}>{fullDate(point.date)}</time></div>
       {points.length>1 ? <><Sparkline points={points} bars={bars} onPick={setChosen}/><label className="field chart-point"><span>Consultar registro</span>
       <select value={index} onChange={event=>setChosen(Number(event.target.value))}>{points.map((row,i)=><option value={i} key={i}>{fullDate(row.date)}{row.date.includes('T')?' · '+row.date.slice(11,16)+' UTC':''} · {number(row.value)} {unit}</option>)}</select></label></>:

@@ -98,6 +98,34 @@ function sisrunMailEvidence(message) {
     alignedDmarc:Boolean(authentication&&/\bdmarc=pass(?:\s+\([^)]*\))?\s+header\.from=sisrun\.com\.br\b/i.test(authentication.value))};
 }
 
+function sisrunCapturePage(props,start,end,token) {
+  const query=SISRUN_QUERY+' after:'+(Math.floor(start/1000)-1)+' before:'+Math.ceil(end/1000);
+  const result=Gmail.Users.Messages.list('me',{q:query,maxResults:15,pageToken:token||undefined});
+  let eligible=0;
+  for(const entry of result.messages||[]){
+    const message=Gmail.Users.Messages.get('me',entry.id,{format:'full'});
+    const {senderMatches,subjectMatches,alignedDmarc}=sisrunMailEvidence(message);
+    const when=Number(message.internalDate);
+    if(!senderMatches||!subjectMatches||!alignedDmarc||!Number.isFinite(when)||when<start||when>=end) continue;
+    const parts=sisrunPdfParts(message.payload);
+    if(parts.length) eligible++;
+    for(const part of parts) sisrunSave(message,part,props);
+  }
+  return {token:result.nextPageToken??null,eligible};
+}
+
+function sisrunCaptureHistory(store,props,cutoff) {
+  if(!props.SISRUN_HISTORY_START_AT) return;
+  const start=Date.parse(props.SISRUN_HISTORY_START_AT);
+  if(!Number.isFinite(start)||start>=cutoff) throw Error('SISRUN_HISTORY_START_INVALID');
+  const saved=JSON.parse(store.getProperty('SISRUN_HISTORY_SCAN')||'null');
+  const same=saved?.start===start&&saved.end===cutoff;
+  if(same&&saved.done) return;
+  const page=sisrunCapturePage(props,start,cutoff,same?saved.token:null);
+  store.setProperty('SISRUN_HISTORY_SCAN',JSON.stringify({start,end:cutoff,token:page.token,done:!page.token}));
+  console.log(JSON.stringify({source:'SISRUN',stage:'history_capture',eligible:page.eligible,complete:!page.token}));
+}
+
 function captureSisrun() {
   const store=PropertiesService.getScriptProperties();
   const props=store.getProperties();
@@ -110,17 +138,13 @@ function captureSisrun() {
     // Freeze the search interval during a multi-run scan and advance only after the last page.
     const prior=JSON.parse(store.getProperty('SISRUN_SCAN')||'null');
     const cursor=prior?.token?prior:{start:prior?.start??Math.floor(cutoff/1000),end:Math.floor(Date.now()/1000),token:null};
-    const query=SISRUN_QUERY+' after:'+(cursor.start-1)+' before:'+(cursor.end+1);
-    const result=Gmail.Users.Messages.list('me',{q:query,maxResults:15,pageToken:cursor.token||undefined});
-    for(const entry of result.messages||[]){
-      const message=Gmail.Users.Messages.get('me',entry.id,{format:'full'});
-      const {senderMatches,subjectMatches,alignedDmarc}=sisrunMailEvidence(message);
-      const when=Number(message.internalDate);
-      if(!senderMatches||!subjectMatches||!alignedDmarc||when<cutoff||when<cursor.start*1000) continue;
-      for(const part of sisrunPdfParts(message.payload)) sisrunSave(message,part,props);
-    }
-    store.setProperty('SISRUN_SCAN',JSON.stringify(result.nextPageToken?{...cursor,token:result.nextPageToken}:
+    const page=sisrunCapturePage(props,Math.max(cutoff,cursor.start*1000),(cursor.end+1)*1000,cursor.token);
+    store.setProperty('SISRUN_SCAN',JSON.stringify(page.token?{...cursor,token:page.token}:
       {start:Math.max(Math.floor(cutoff/1000),cursor.end-60),token:null}));
+    if(!page.token){
+      try {sisrunCaptureHistory(store,props,cutoff);}
+      catch {console.warn('SISRUN_HISTORY_CAPTURE_PENDING');}
+    }
   } finally { lock.releaseLock(); }
 }
 

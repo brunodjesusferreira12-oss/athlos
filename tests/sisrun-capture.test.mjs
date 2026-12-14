@@ -94,6 +94,34 @@ test('PDF part detection requires the original attachment name and ID for both o
   assert.equal(parts,'pdf,generic');
 });
 
+test('historical Gmail scan retains its own cursor, rejects messages outside the cutoff and finishes once',()=>{
+  const saved=new Map();
+  const cutoff=Date.parse('2026-12-14T12:00:00Z');
+  const props={SISRUN_HISTORY_START_AT:'2026-11-15T12:00:00Z'};
+  const pages=[],captured=[];
+  const acceptedHeaders=[{name:'From',value:'naoresponda@sisrun.com.br'},{name:'Subject',value:'Planilha de Treinos'},
+    {name:'Authentication-Results',value:'mx.google.com; dmarc=pass header.from=sisrun.com.br'}];
+  const context=createContext({
+    console:{log:()=>{}},
+    store:{getProperty:property=>saved.get(property),setProperty:(property,value)=>saved.set(property,value)},
+    props,cutoff,
+    Gmail:{Users:{Messages:{
+      list:(_user,{pageToken})=>{pages.push(pageToken);return pageToken?{messages:[{id:'other'}]}:
+        {messages:[{id:'earlier'},{id:'current'}],nextPageToken:'history-page'};},
+      get:(_user,id)=>({id,internalDate:String(id==='current'?cutoff:cutoff-10000),payload:{
+        headers:acceptedHeaders,mimeType:'application/pdf',filename:'documento.pdf',body:{attachmentId:'attach'},
+      }}),
+    }}},
+  });
+  runInContext(script,context);
+  context.sisrunSave=message=>captured.push(message.id);
+  runInContext('sisrunCaptureHistory(store,props,cutoff);sisrunCaptureHistory(store,props,cutoff);sisrunCaptureHistory(store,props,cutoff);',context);
+  assert.deepEqual(pages,[undefined,'history-page']);
+  assert.deepEqual(captured,['earlier','other']);
+  assert.equal(saved.has('SISRUN_SCAN'),false);
+  assert.equal(JSON.parse(saved.get('SISRUN_HISTORY_SCAN')).done,true);
+});
+
 test('recurring trigger processes permanent planning only when enabled and isolates a SisRUN failure',()=>{
   const props={SISRUN_DELIVERY_MODE:'recurring',SISRUN_CAPTURE_ENABLED:'true',SISRUN_DELIVERY_ENABLED:'true'};
   const context=createContext({

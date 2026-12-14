@@ -1,60 +1,74 @@
 'use client';
-import {useState,type ReactNode} from 'react';
-import {ChartCard, EmptyState, PeriodSelector, type Point} from '../ui/premium';
-import {distinctWorkouts,shiftedDay,sport,type SportsRow,measurement} from '../../src/domain/sports-summary.mjs';
-import {recordedEnergy,type DailyEnergy} from '../../src/domain/health-import.mjs';
-import {series,type Weight} from './overview';
-import type {Evaluation} from './assessment';
+
+import {useState} from 'react';
+import {EmptyState,type Point} from '../ui/premium';
+import {distinctWorkouts,sport,type SportsRow,measurement} from '../../src/domain/sports-summary.mjs';
+import {recordedEnergy} from '../../src/domain/health-import.mjs';
+import {series} from './overview';
+import {HealthHistory} from './health';
+import {useHistoryPeriod,WindowChart} from './history-period';
 
 const tabs=['Geral','Corrida','Musculação','Corporal','Recuperação','Energia'] as const;
-export function Evolution({today,weights,energy,rows,history,historical,unavailable}:{today:string;weights:Weight[];energy:DailyEnergy[];
-  rows:SportsRow[];history:Evaluation[];historical:ReactNode;unavailable:boolean}) {
+type Method='sum'|'avg'|'max'|'latest';
+
+export function Evolution({today,timezone,revision}:{today:string;timezone:string;revision:string}) {
   const [category,setCategory]=useState<typeof tabs[number]>('Geral');
-  const [days,setDays]=useState(30);
-  const start=shiftedDay(today,1-days);
-  function period(points:Point[]) {
-    return points.filter(point=>point.date.slice(0,10)>=start&&point.date.slice(0,10)<=today).sort((a,b)=>a.date.localeCompare(b.date));
-  }
+  const [visible,setVisible]=useState(30);
+  const period=useHistoryPeriod(today,'evolution',revision,'28');
+  const {weights,energy,rows,evaluations}=period.data;
+  const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:timezone});
+  const localDay=(date:string)=>date.includes('T')?dayFormat.format(new Date(date)):date;
   const byWorkout=distinctWorkouts(rows);
-  function chart(title:string,unit:string,points:Point[],tone?:string,bars=false) {
-    const prior=points.filter(point=>point.date.slice(0,10)>=shiftedDay(start,-days)&&point.date.slice(0,10)<start);
-    const previousAverage=prior.length?prior.reduce((sum,point)=>sum+point.value,0)/prior.length:null;
-    return <ChartCard key={title+days} title={title} unit={unit} points={period(points)} tone={tone} bars={bars} previousAverage={previousAverage}/>;
+  function chart(title:string,unit:string,points:Point[],method:Method,tone?:string,bars=false) {
+    const dated=points.map(point=>({...point,local_date:localDay(point.date)}));
+    const current=period.current(dated).sort((a,b)=>a.date.localeCompare(b.date));
+    const previous=period.previous(dated);
+    const average=previous.length?previous.reduce((sum,point)=>sum+point.value,0)/previous.length:null;
+    return <WindowChart key={title+period.range.start+period.range.end} title={title} unit={unit}
+      points={current.map(point=>({...point,date:point.local_date}))} days={period.chartDays} method={method}
+      tone={tone} bars={bars} previousAverage={average}/>;
   }
-  const weight=chart('Peso corporal','kg',weights.map(w=>({date:w.measured_at,value:w.weight_kg})));
-  const calories=chart('Energia total registrada','kcal',energy.flatMap(row=>{const value=recordedEnergy(row);return value===null?[]:[{date:row.local_date,value}];}),'energy',true);
+  const weight=chart('Peso corporal','kg',weights.map(w=>({date:w.measured_at,value:w.weight_kg})),'latest');
+  const calories=chart('Energia total registrada','kcal',energy.flatMap(row=>{const value=recordedEnergy(row);return value===null?[]:[{date:row.local_date,value}];}),'avg','energy',true);
   const daily=(observations:SportsRow[],key:string)=>Object.entries(observations.reduce<Record<string,number>>((all,row)=>{
     const value=measurement(row.data[key]);
     if(value!==null)all[row.local_date]=(all[row.local_date]??0)+value;
     return all;
   },{})).map(([date,value])=>({date,value}));
+  const selectedWeight=period.current(weights.map(row=>({...row,local_date:localDay(row.measured_at)})));
+  const selectedEnergy=period.current(energy);
   return <div className="module-stack">
     <section className="panel">
       <div className="segmented" role="group" aria-label="Categoria da evolução">{tabs.map(item=><button key={item} aria-pressed={item===category} onClick={()=>setCategory(item)}>{item}</button>)}</div>
-      <PeriodSelector value={days} onChange={setDays}/>
-      {unavailable&&<p role="alert">Há fontes temporariamente indisponíveis.</p>}
+      {period.selector}
       <small>Somente registros observados aparecem nos gráficos.</small>
     </section>
+    {period.ready&&<>
     <div className="charts-grid">
       {(category==='Geral'||category==='Corporal')&&weight}
       {(category==='Geral'||category==='Energia')&&calories}
-      {category==='Corrida'&&chart('Distância de corrida por dia','km',daily(byWorkout.filter(w=>sport(w)==='running'),'distanceKm'),undefined,true)}
-      {category==='Musculação'&&chart('Volume de carga registrado','kg',daily(byWorkout.filter(w=>sport(w)==='strength'),'volumeKg'),undefined,true)}
-      {category==='Corporal'&&(['navy','rfm','deurenberg'] as const).map((method,i)=>chart(['US Navy','RFM','Deurenberg'][i],'%',history.flatMap(row=>{
+      {category==='Corrida'&&chart('Distância de corrida registrada','km',daily(byWorkout.filter(w=>sport(w)==='running'),'distanceKm'),'sum',undefined,true)}
+      {category==='Musculação'&&chart('Volume de carga registrado','kg',daily(byWorkout.filter(w=>sport(w)==='strength'),'volumeKg'),'sum',undefined,true)}
+      {category==='Corporal'&&(['navy','rfm','deurenberg'] as const).map((method,i)=>chart(['US Navy · Estimativa de gordura','RFM · Estimativa de gordura','Deurenberg · Estimativa de gordura'][i],'%',evaluations.flatMap(row=>{
         const value=row.other_measurements.result?.estimates[method]?.fat_pct;
         return value==null?[]:[{date:row.measured_at,value}];
-      })))}
+      }),'latest'))}
       {category==='Recuperação'&&[
-        chart('Duração do sono','min',series(rows,'sleep','asleepSec',true),'sleep'),
-        chart('HRV diária','ms',series(rows,'hrv','value',true),'water'),
-        chart('FC de repouso','bpm',series(rows,'resting_hr','value',true),'heart'),
+        chart('Duração do sono por noite','min',daily(rows.filter(row=>row.kind==='sleep'),'asleepSec').map(point=>({...point,value:point.value/60})),'avg','sleep'),
+        chart('HRV diária','ms',series(rows,'hrv','value',true),'avg','water'),
+        chart('FC de repouso','bpm',series(rows,'resting_hr','value',true),'avg','heart'),
       ]}
       {category==='Energia'&&[
-        chart('Energia ativa','kcal',energy.flatMap(row=>row.active_kcal===null?[]:[{date:row.local_date,value:row.active_kcal}]),'energy',true),
-        chart('Energia de repouso','kcal',energy.flatMap(row=>row.resting_kcal===null?[]:[{date:row.local_date,value:row.resting_kcal}]),'water',true),
+        chart('Energia ativa','kcal',energy.flatMap(row=>row.active_kcal===null?[]:[{date:row.local_date,value:row.active_kcal}]),'avg','energy',true),
+        chart('Energia de repouso','kcal',energy.flatMap(row=>row.resting_kcal===null?[]:[{date:row.local_date,value:row.resting_kcal}]),'avg','water',true),
       ]}
     </div>
-    {(category==='Geral'||category==='Energia'||category==='Corporal')&&<details className="panel report"><summary>Tabelas de peso e energia</summary>{historical}</details>}
-    {!unavailable&&category==='Geral'&&!weights.length&&!energy.length&&<EmptyState title="Aguardando primeira sincronização"/>}
+    {(category==='Geral'||category==='Energia'||category==='Corporal')&&<details className="panel report">
+      <summary>Tabelas de peso e energia do período</summary>
+      <HealthHistory weights={selectedWeight.slice(0,visible)} energy={selectedEnergy.slice(0,visible)} timezone={timezone} unavailable={false}/>
+      {Math.max(selectedWeight.length,selectedEnergy.length)>visible&&<button type="button" className="secondary" onClick={()=>setVisible(n=>n+30)}>Mostrar mais medições</button>}
+    </details>}
+    {category==='Geral'&&!selectedWeight.length&&!selectedEnergy.length&&<EmptyState title="Sem peso ou energia registrados no período"/>}
+    </>}
   </div>;
 }
