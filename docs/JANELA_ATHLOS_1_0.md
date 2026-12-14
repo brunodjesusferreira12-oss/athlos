@@ -186,7 +186,9 @@ Há uma fixture sintética antiga em Pendentes. O arquivo em Falhas tem o identi
 
 Em 14/12/2026, o Supabase confirmou o recibo Apple Saúde `186d48ca-4697-4115-af0c-78c8b2107bf4` às 12h44min48s de Brasília e o recibo Hypertro `fb41d0be-c803-4c27-91ad-75f20df149cb` às 12h44min51s. São 61 observações do Apple Saúde e um treino Hypertro. O vínculo dos dois recibos coincide com o proprietário do primeiro documento real SisRUN. As observações Apple Saúde abrangem 02 a 09/12 e incluem sono, movimento, HRV, amostras de HRV, frequência de repouso e treinos. Isso descreve as amostras encontradas. Cada painel continua informando as lacunas do período.
 
-O inventário inicial do Drive encontrou 27 exportações Apple Saúde e 40 exportações Hypertro pelos nomes dos arquivos. Cada execução do histórico tenta até cinco arquivos de cada fonte. A contagem de recibos confirmados pode diferir do inventário por sobreposição, rejeição de arquivos ou revisões. Conflitos são registrados para análise. Preserve os originais e as pastas atuais do piloto.
+O inventário inicial do Drive encontrou 27 exportações Apple Saúde e 40 exportações Hypertro. A primeira simulação identificou 24 exportações antigas Hypertro que preenchiam referências de exercício ou ficha com `null`. O parser passou a preservar esses campos ausentes e a exigir os identificadores da sessão, do exercício e da série. A nova simulação aceitou os 67 arquivos, com 196 registros distintos, 205 repetições identificadas e zero conflitos na amostra. A cobertura observada abrange 51 dias entre 26/05 e 14/12/2026. Uma simulação não cria recibos.
+
+Cada execução do histórico tenta até cinco arquivos de cada fonte. A contagem de recibos confirmados pode diferir do inventário por sobreposição ou revisões. Conflitos são registrados para análise. Preserve os originais e as pastas atuais do piloto. Na conta autenticada, a consulta que alimenta os painéis já retorna três pesagens, oito dias de energia, as 62 observações esportivas do piloto e a semana SisRUN.
 
 ### Instalação das duas rotinas na conta Google
 
@@ -196,6 +198,10 @@ O inventário inicial do Drive encontrou 27 exportações Apple Saúde e 40 expo
 4. Em **Execuções**, confira o resumo por fonte. No aplicativo, compare **Sincronização**, **Desempenho**, **Recuperação** e **Minha Semana** após a confirmação de novos recibos. Para pausar o histórico, defina `ATHLOS_SPORTS_HISTORY_ENABLED=false`. Para pausar SisRUN, desligue as flags de captura e entrega.
 
 O rollback do deployment preserva os recibos já confirmados. A configuração anterior mantém a ingestão geral desligada.
+
+### Primeira entrega de relatório real
+
+Um relatório diário real, baseado na prescrição SisRUN e na cobertura confirmada dos pilotos, foi preparado em Pendentes na fila privada. No projeto `Código.gs`, execute `configureAthlosReportsProduction` para vincular a fila ao domínio definitivo. Mantenha o token se ele já corresponde a `ATHLOS_REPORTS_TOKEN` de Production. Execute `syncAthlosReports` uma vez e confira o recibo e a movimentação para Recebidos. A migração das tarefas existentes do ChatGPT começa depois desse recibo. A primeira entrega mensal e semanal deve usar os períodos e os IDs do contrato descrito em [Inteligência esportiva](INTELIGENCIA_ESPORTIVA.md#primeira-semana-real-e-transição-das-rotinas-do-chatgpt).
 
 1. No projeto Apps Script de Saúde e Hypertro, abra **Configurações do projeto → Propriedades do script**. Atualize somente `ATHLOS_HEALTH_TOKEN` e `ATHLOS_HYPERTRO_TOKEN`, cada um com o respectivo segredo de Production guardado no cofre. Preserve as pastas, os hashes, os destinatários e as demais propriedades.
 2. Execute `syncAthlosRealPilot` uma vez. Em cada fonte, `authentication: authenticated` com HTTP 422 é o resultado esperado da sondagem de checksum. A função então envia o arquivo validado e só grava o recibo local após a confirmação remota. Verifique os recibos no Supabase.

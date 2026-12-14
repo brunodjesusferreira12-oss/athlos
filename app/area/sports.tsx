@@ -87,7 +87,7 @@ export function Performance({rows,today,events,unavailable}:{rows:SportsRow[];to
     <h3>Histórico do período</h3>
     {!current.length && <EmptyState title="Nenhuma sessão registrada no período" icon="sport"/>}
     {current.map(row=>{
-      const activityName=label(row.data.name,label(row.data.type,'Atividade'));
+      const activityName=label(row.data.name,row.source==='hypertro'?'Treino de musculação':label(row.data.type,'Atividade'));
       const duration=measurement(row.data.durationSec), heart=measurement(row.data.averageHeartRateBpm);
       return <article className="report activity-card" key={row.source+row.external_id}>
         <BottomSheet label={activityName} trigger={<><span className="icon-tile"><Icon name="sport" size={17}/></span>
@@ -102,7 +102,7 @@ export function Performance({rows,today,events,unavailable}:{rows:SportsRow[];to
             {measurement(row.data.averageSpeedKmh)!==null&&<><dt>Velocidade</dt><dd>{format(measurement(row.data.averageSpeedKmh),'km/h')}</dd></>}
             {measurement(row.data.elevationAscendedM)!==null&&<><dt>Ganho de elevação</dt><dd>{format(measurement(row.data.elevationAscendedM),'m')}</dd></>}
           </dl>}
-          {Array.isArray(row.data.exercises)&&<ul>{row.data.exercises.map(exercise=><li key={exercise.occurrenceId}>
+          {Array.isArray(row.data.exercises)&&<ul>{row.data.exercises.map((exercise,index)=><li key={exercise.occurrenceId??exercise.id+'-'+index}>
             {exercise.name} · {exercise.sets.map((set:{weight_kg:number|null;reps:number|null})=>format(set.reps,'rep')+' × '+format(set.weight_kg,'kg')).join(' / ')}
           </li>)}</ul>}
         </BottomSheet>

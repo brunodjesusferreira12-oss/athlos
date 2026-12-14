@@ -122,8 +122,10 @@ export function parseHypertro(doc) {
   const zone = text(doc.timezone), day = date(doc.date);
   new Intl.DateTimeFormat('en',{timeZone:zone});
   if (end < start) throw new Error('Invalid Hypertro interval');
+  // Older Hypertro exports explicitly represent an unlinked workout or exercise occurrence as null.
+  const linkedLabel=value=>value===null?null:text(value);
   const exercises = doc.exercises.map(exercise=>({
-    id:text(exercise.exercise_id),occurrenceId:text(exercise.occurrence_id),name:text(exercise.name),
+    id:text(exercise.exercise_id),occurrenceId:linkedLabel(exercise.occurrence_id),name:text(exercise.name),
     volumeKg:number(exercise.recorded_load_volume_kg),knownVolumeSets:number(exercise.known_volume_sets),
     sets:exercise.sets.map(set=>({id:text(set.id),type:text(set.set_type),
       ...fields(set,['set_number','weight_kg','reps','rpe','rir','actual_rest_seconds']),
@@ -131,7 +133,7 @@ export function parseHypertro(doc) {
   }));
   return {kind:'workout',external_id:text(doc.session_id),revision:doc.revision,local_date:day,timezone:zone,started_at:start,
     ended_at:end,observed_at:updated,data:{
-      type:'Strength Training',workoutId:text(doc.workout.id),name:text(doc.workout.name),
+      type:'Strength Training',workoutId:linkedLabel(doc.workout.id),name:linkedLabel(doc.workout.name),
       durationSec:number(doc.duration_seconds),volumeKg:number(doc.summary?.recorded_load_volume_kg),
       knownVolumeSets:number(doc.summary?.known_volume_sets),totalSets:number(doc.summary?.total_sets),exercises,
     }};

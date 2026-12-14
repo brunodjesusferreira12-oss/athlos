@@ -43,6 +43,15 @@ test('supports hypertro sets with missing weight and keeps revisions and IDs',()
   assert.equal(row.data.exercises[0].sets[0].weight_kg,null);
   assert.equal(row.data.exercises[0].sets[0].id,'s1');
   assert.equal(row.data.volumeKg,null);
+  const unlinked=parseHypertro({...doc,workout:{id:null,name:null},
+    exercises:[{...doc.exercises[0],occurrence_id:null}]});
+  assert.equal(unlinked.external_id,'session-fixture');
+  assert.equal(unlinked.data.workoutId,null);
+  assert.equal(unlinked.data.name,null);
+  assert.equal(unlinked.data.exercises[0].id,'e1');
+  assert.equal(unlinked.data.exercises[0].occurrenceId,null);
+  assert.equal(unlinked.data.exercises[0].sets[0].id,'s1');
+  assert.throws(()=>parseHypertro({...doc,exercises:[{...doc.exercises[0],exercise_id:null}]}),/Invalid label/);
 });
 
 test('weights pace only by sessions with both duration and distance',()=>{
