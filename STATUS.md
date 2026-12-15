@@ -1,5 +1,11 @@
 # ATHLOS — Status de desenvolvimento
 
+## Entrega recorrente de relatórios em 15/12/2026
+
+- A tarefa diária de 9h concluiu às 9h05, em America/Fortaleza. O registro da própria execução indicou que a leitura das fontes e a consulta às filas ficaram sem conclusão. O JSON ficou sem produção e enfileiramento. O último recibo ChatGPT permaneceu em 14/12 às 14h36. Houve cinco recebimentos Apple Saúde às 9h36 de 15/12.
+- O Supabase ATHLOS respondeu em modo somente leitura. Já existia um recibo Apple Saúde às 8h36, anterior à tarefa. A cobertura da consulta mostrou um treino registrado em 14/12, a semana SisRUN vigente e lacunas de sono com despertar em 15/12, HRV e frequência de repouso atuais. A leitura consolidada pode substituir o reprocessamento diário dos JSON, condicionada à verificação do conector na execução agendada.
+- A conferência de recibos existente continua sendo o ponto de verificação em segundo plano. As três tarefas de análise e seu contrato JSON seguem na configuração vigente. [Diagnóstico e solução](docs/INTELIGENCIA_ESPORTIVA.md#diagnóstico-da-primeira-entrega-diária-agendada).
+
 ## Refinamento integrado da interface
 
 - Minha Semana prioriza navegação, treino do dia e agenda. A Central de Fichas Base tem tela própria, mantendo edição, importação, versões e rotina. O comparativo em Chromium a 393 px deslocou o início da agenda semanal de 882 px para 572 px com a mesma semana sintética, uma redução de 310 px.
