@@ -23,3 +23,16 @@ test('rejects unsupported versions, bad dates, invalid indicator values and revi
     {gaps:[{unknown:true}]},
   ]) assert.throws(()=>parseChatGPTReport({...report(),...changes}),/Invalid/);
 });
+
+test('keeps canonical Markdown verbatim alongside the optional versioned presentation',()=>{
+  const body='## Sessão\n\n| Exercício | Séries |\n| --- | --- |\n| Remada | 3 |\n\n> Use a referência individual.\n';
+  const presentation={version:1,summary:'Sessão observada',series:[{title:'FC ao acordar',unit:'bpm',style:'line',
+    points:[{date:'2020-01-01',value:59},{date:'2020-01-02',value:null}]}]};
+  const value=parseChatGPTReport({...report(),body,presentation});
+  assert.equal(value.body,body);
+  assert.deepEqual(value.presentation,presentation);
+  assert.equal(parseChatGPTReport(report()).presentation,undefined);
+  assert.throws(()=>parseChatGPTReport({...report(),presentation:{...presentation,version:2}}),/Invalid/);
+  assert.throws(()=>parseChatGPTReport({...report(),presentation:{...presentation,series:[{...presentation.series[0],
+    points:[{date:'2020-01-01',value:59},{date:'2020-01-01',value:60}]}]}}),/Invalid/);
+});

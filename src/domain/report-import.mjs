@@ -4,6 +4,23 @@ const string = (value, max) => typeof value === 'string' && value.trim().length 
 const array = (value, max, valid) => Array.isArray(value) && value.length <= max && value.every(valid);
 const object = value => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+export function parseReportPresentation(value) {
+  if (!object(value) || value.version !== 1 ||
+      (value.summary !== undefined && !string(value.summary,8000)) ||
+      !Array.isArray(value.series)) throw new Error('Invalid report presentation');
+  for (const series of value.series) {
+    if (!object(series) || !string(series.title,200) || !string(series.unit,24) ||
+        !['line','bars'].includes(series.style) || !Array.isArray(series.points) || !series.points.length ||
+        !series.points.every((point,index,points) => object(point) && day(point.date) &&
+          (point.value === null || Number.isFinite(point.value)) && (!index || point.date>points[index-1].date))) {
+      throw new Error('Invalid report series');
+    }
+  }
+  const series=value.series.map(({title,unit,style,points})=>({title,unit,style,
+    points:points.map(({date,value})=>({date,value}))}));
+  return {version:1,...(value.summary === undefined ? {} : {summary:value.summary}),series};
+}
+
 export function parseChatGPTReport(input) {
   if (!object(input) || input.schema_version !== 1 ||
       typeof input.report_id !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(input.report_id) ||
@@ -28,5 +45,6 @@ export function parseChatGPTReport(input) {
     period_start:input.period_start, period_end:input.period_end, generated_at:new Date(input.generated_at).toISOString(),
     title:input.title, body:input.body, indicators, gaps:input.gaps, recommendations:input.recommendations,
     provenance:input.provenance.map(({source,scope})=>({source,scope})),
+    ...(input.presentation === undefined ? {} : {presentation:parseReportPresentation(input.presentation)}),
   };
 }

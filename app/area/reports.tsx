@@ -2,15 +2,16 @@
 
 import {useActionState,useEffect,useRef,useState} from 'react';
 import type {ChatGPTReport} from '../../src/domain/report-import.mjs';
-import {EmptyState,Icon,StatusIndicator,fullDate} from '../ui/premium';
+import {ChartCard,EmptyState,Icon,StatusIndicator,fullDate} from '../ui/premium';
 import {markReportRead} from './report-actions';
 import {useAreaLocation} from './location';
+import {ReportMarkdown} from './report-markdown';
 
 type Kind = ChatGPTReport['kind'];
 type ReportSections = Partial<Record<'executive_summary'|'highlights'|'training'|'recovery',string>>;
 export type Report = Pick<ChatGPTReport,'kind'|'period_start'|'period_end'|'revision'|'title'|'body'|'indicators'|'provenance'> & {
   id:string; external_id:string|null; generated_at:string;received_at?:string;
-  details:Partial<Pick<ChatGPTReport,'recommendations'|'gaps'>> & {sections?:ReportSections};
+  details:Partial<Pick<ChatGPTReport,'recommendations'|'gaps'|'presentation'>> & {sections?:ReportSections};
 };
 const filters = [['all','Todos'],['daily','Diários'],['weekly','Semanais'],['monthly','Mensais']] as const;
 const kinds = {
@@ -68,16 +69,20 @@ function ReportDetail({report,revisions,read,open,back}:{report:Report;revisions
         {report.received_at&&' · Recebido em '+fullDate(report.received_at)}</small>
       <ReadButton key={report.id} id={report.id} read={read.includes(report.id)}/>
     </section>
-    {sectionLabels.map(([key,label])=>{
+    <ReportMarkdown key={report.id} body={report.body}/>
+    {!report.details.presentation&&sectionLabels.map(([key,label])=>{
       const value=report.details.sections?.[key];
       return typeof value==='string'&&value.trim()&&<section className="panel insight-text" key={key}><h3>{label}</h3><p className="report-body">{value}</p></section>;
+    })}
+    {report.details.presentation?.series.map((series,i)=>{
+      const points=series.points.flatMap(point=>point.value===null?[]:[{date:point.date,value:point.value}]);
+      return <ChartCard key={i} title={series.title} unit={series.unit} points={points}
+        bars={series.style==='bars'||points.length!==series.points.length}
+        description={points.length!==series.points.length?`${series.points.length-points.length} datas sem observação`:undefined}/>;
     })}
     <ReportList title="Recomendações" items={report.details.recommendations}/>
     <ReportList title="Lacunas" items={report.details.gaps}/>
     <Indicators report={report}/>
-    <details className="panel report" open={!report.details.sections&&!report.details.recommendations?.length||undefined}>
-      <summary>Relatório completo</summary><p className="report-body">{report.body}</p>
-    </details>
     {!!report.provenance.length&&<details className="panel report"><summary>Fontes e proveniência</summary>
       <ul>{report.provenance.map((item,index)=><li key={index}>{item.source} · {item.scope}</li>)}</ul></details>}
     {revisions.length>1&&<section className="panel insight-text"><h3>Histórico de revisões</h3>
@@ -123,7 +128,9 @@ export function Reports({reports,read,unavailable}:{reports:Report[];read:string
       <div className="insight-top"><span><Icon name={kinds[latest.kind].icon} size={18}/> Análise mais recente</span><ReadState read={read.includes(latest.id)}/></div>
       <h2>{latest.title}</h2>
       <small>{kinds[latest.kind].label} · <Period report={latest}/> · Revisão {latest.revision}</small>
-      <p className="insight-excerpt">{latest.details.sections?.executive_summary || latest.body}</p>
+      {latest.details.presentation?.summary||latest.details.sections?.executive_summary?<p className="insight-excerpt">
+        {latest.details.presentation?.summary??latest.details.sections?.executive_summary}
+      </p>:null}
       <Indicators report={latest} limit={4}/>
       <button className="primary" onClick={()=>open(latest.id)}>Ler análise completa <Icon name="arrow" size={17}/></button>
     </section>}

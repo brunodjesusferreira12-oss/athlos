@@ -6,6 +6,7 @@ import type {Report} from './reports';
 import type {CalendarEvent} from './planning';
 import {sportName,workoutKey} from '../../src/domain/schedule';
 import {areaLink} from './links';
+import type {ReactNode} from 'react';
 
 export type Weight = {id:string;measured_at:string;weight_kg:number};
 export function series(rows:SportsRow[],kind:SportsRow['kind'],field:string,pointInTime=false):Point[] {
@@ -22,9 +23,9 @@ function change(points:Point[],unit:string) {
   const delta=points.at(-1)!.value-points[0].value;
   return (delta>0?'+':'')+number(delta)+' '+unit+' · 7 dias';
 }
-export function Overview({weights,energy,rows,reports,events,today,unavailable,attention,recommendations}:{
+export function Overview({weights,energy,rows,reports,events,today,unavailable,attention,recommendations,training}:{
   weights:Weight[];energy:DailyEnergy[];rows:SportsRow[];reports:Report[];events:CalendarEvent[];
-  today:string;unavailable:boolean;attention:number;recommendations:{evidence:string;suggestion:string}[];
+  today:string;unavailable:boolean;attention:number;recommendations:{evidence:string;suggestion:string}[];training:ReactNode;
 }) {
   const weightPoints=weights.map(item=>({date:item.measured_at,value:item.weight_kg})).reverse();
   const energyPoints=energy.flatMap(row=>{const value=recordedEnergy(row);return value===null?[]:[{date:row.local_date,value}];}).reverse();
@@ -40,11 +41,20 @@ export function Overview({weights,energy,rows,reports,events,today,unavailable,a
   const recovery=[['Sono',sleep,'min','moon','sleep'],['HRV diária',hrv,'ms','pulse','water'],
     ['FC de repouso',heart,'bpm','heart','heart']] as const;
   const recent=recovery.some(([,points])=>recently(points,today).length);
-  const summary=daily?.details.sections?.executive_summary??daily?.body;
+  const summary=daily?.details.presentation?.summary??daily?.details.sections?.executive_summary;
   const usefulRecommendations=recommendations.filter(row=>!row.evidence.startsWith('Sem observações'));
 
   return <>
     {unavailable&&<p role="alert">Parte dos dados está temporariamente indisponível.</p>}
+    {daily&&<section className="panel day-brief daily-publication">
+      <header><h2>{daily.period_end===today?'Análise de hoje':'Última análise diária'}</h2></header>
+      <div className="day-report"><strong>{daily.title}</strong><small>{fullDate(daily.period_end)} · Revisão {daily.revision}</small>
+        {summary&&<p>{summary}</p>}
+      </div>
+      {!!daily.details.recommendations?.length&&<ul>{daily.details.recommendations.slice(0,2).map((item,i)=><li key={i}>{item}</li>)}</ul>}
+      <a href={areaLink('reports',{report:daily.id})} className="primary">Ler análise integral <Icon name="arrow" size={17}/></a>
+    </section>}
+    {training}
     <section className="panel day-recovery">
       <SectionHeader title="Recuperação"><a href="#recovery" className="section-link">Ver detalhes <Icon name="chevron" size={14}/></a></SectionHeader>
       {!recent&&<p>Sem medições de recuperação nos últimos sete dias.</p>}
@@ -53,10 +63,8 @@ export function Overview({weights,energy,rows,reports,events,today,unavailable,a
         return <MetricCard key={label} label={label} value={last?.value??null} unit={unit} icon={icon} tone={tone} detail={last?shortDate(last.date):'Sem registros'}/>;
       })}</div>
     </section>
-    {(attention>0||usefulRecommendations.length>0||daily)&&<section className="panel day-brief">
-      <header><h2>{daily?'Última análise diária':'Atenção hoje'}</h2>{daily&&<a href={areaLink('reports',{report:daily.id})}>Ler análise</a>}</header>
-      {daily&&<div className="day-report"><strong>{daily.title}</strong><small>Período até {fullDate(daily.period_end)}</small>
-        {summary&&<p>{summary.trim().replace(/\s+/g,' ').slice(0,180)}{summary.trim().length>180?'…':''}</p>}</div>}
+    {(attention>0||usefulRecommendations.length>0)&&<section className="panel day-brief">
+      <header><h2>Atenção hoje</h2></header>
       {usefulRecommendations.slice(0,1).map(row=><p key={row.evidence}>{row.evidence} <a href="#recovery">Ver diário</a></p>)}
       {attention>0&&<a href="#week">{attention===1?'Uma adaptação aguarda':'Adaptações aguardam'} aprovação</a>}
     </section>}

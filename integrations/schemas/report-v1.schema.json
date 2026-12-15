@@ -122,6 +122,80 @@
         "maxLength": 1000,
         "pattern": "\\S"
       }
+    },
+    "presentation": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000,
+          "pattern": "\\S"
+        },
+        "series": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S"
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 24,
+                "pattern": "\\S"
+              },
+              "style": {
+                "enum": [
+                  "line",
+                  "bars"
+                ]
+              },
+              "points": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "date": {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "date",
+                    "value"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "title",
+              "unit",
+              "style",
+              "points"
+            ]
+          }
+        }
+      },
+      "required": [
+        "version",
+        "series"
+      ]
     }
   },
   "required": [

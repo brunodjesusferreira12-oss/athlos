@@ -1,5 +1,12 @@
 # ATHLOS — Status de desenvolvimento
 
+## Restabelecimento da qualidade das análises
+
+- O Apps Script arquivou a revisão 1 de 15/12 e o Supabase registrou a ingestão às 10h36 em America/Fortaleza. O SHA-256 do Drive permaneceu igual ao do arquivo validado. O corpo da recuperação parcial tem 1.975 bytes. Preservar a revisão como evidência de transporte.
+- A análise de perdas encontrou redução na elaboração manual, janela limitada e ausência de estágio de sono e de histórico por exercício na consulta inicial, além do corpo recolhido na tela. A consulta revisada usa 28 dias para tendências e inclui ficha habitual, sessões planejadas, estágios de sono, fisiologia e detalhes do treino anterior. O Drive complementa campos ausentes, como despertares e eficiência informada pelo exportador.
+- A referência original acessível foi o relatório semanal de 14/12. O conector confirmou as execuções de 05, 10 e 11/12, com acesso ao conteúdo apenas do último resultado de cada tarefa. [Auditoria e comparação](docs/INTELIGENCIA_ESPORTIVA.md#publicação-integral-e-critérios-de-qualidade).
+- O corpo canônico em Markdown permanece integral no campo `body`, com suplemento opcional e versionado no contrato v1. O leitor privado mostra a análise completa, o sumário e as tabelas. O aceite da qualidade da diária depende do proprietário e precede a migração semanal e mensal. O verificador existente mantém os horários e fica restrito à leitura.
+
 ## Migração da análise diária para a fonte consolidada
 
 - Em 15/12, a automação Análise diária dos treinos passou a consultar o Supabase ATHLOS em modo somente leitura antes de recorrer aos JSON brutos do Drive. A atualização preservou o texto analítico anterior, o estado ativo, a cadência, o fuso America/Fortaleza e o horário de 9h. A próxima execução regular da tarefa é 16/12 às 9h.

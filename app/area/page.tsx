@@ -101,7 +101,7 @@ export default async function PrivateArea({searchParams}:{searchParams: Promise<
       unavailable={Boolean(weeks.error||weekUpdates.error||weekMessages.error||weekDocuments.error||observations.error)}/>,
     bases:<div className="module-stack"><a href="#week">Voltar a Minha Semana</a>
       <StrengthBasePanel versions={schedule.baseVersions} routine={schedule.routine} today={today} unavailable={Boolean(bases.error||routine.error)}/></div>,
-    home:<div className="module-stack"><DayBrief sessions={sessions} today={today}/><Overview weights={weights.data??[]} energy={energy.data??[]}
+    home:<div className="module-stack"><Overview training={<DayBrief sessions={sessions} today={today}/>} weights={weights.data??[]} energy={energy.data??[]}
       rows={observations.data??[]} reports={reportList} events={upcoming} today={today}
       attention={sessions.filter(row=>row.item.date&&row.item.date>=today&&row.adaptation?.proposal&&!row.adaptation.approved).length}
       recommendations={strengthContext?.recommendations??[]} unavailable={Boolean(weights.error||energy.error||observations.error||reports.error)}/></div>,

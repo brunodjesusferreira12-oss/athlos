@@ -78,6 +78,25 @@ O relatório parcial de 15/12 foi reconstituído com o treino executado de 14/12
 
 A conferência agendada existente registra o resultado de cada conector, o recibo e o arquivamento. Um backfill enfileirado por sessão interativa e uma consulta em outro verificador são etapas diferentes da homologação da automação diária. Nos marcos existentes, a atualização das outras duas tarefas fica condicionada à confirmação, para o mesmo período e revisão, de leitura pelo Supabase na execução regular diária, gravação no Drive, recibo e arquivamento. Os prompts de análise originais, o receptor e o contrato JSON v1 são preservados.
 
+## Publicação integral e critérios de qualidade
+
+A recuperação de 15/12 revisão 1 foi produzida como análise parcial de 1.975 bytes. O arquivo e o recibo confirmam o transporte. A simplificação surgiu na elaboração da recuperação, na consulta reduzida e na leitura dentro do aplicativo.
+
+| Etapa | Evidência e tratamento |
+| --- | --- |
+| Apple Saúde na origem | A exportação de 15/12 trouxe estágio, despertares, eficiência declarada e sinais da sessão. O tempo total na cama ficou ausente nesse arquivo. Parcial, FC e séries por minuto apoiam a interpretação quando registrados. |
+| Importador Apple Saúde | O ATHLOS preserva início, fim, tempo dormindo, tempo acordado e estágios. Para o relatório de 15/12, o Drive complementou despertares e eficiência informada. |
+| Hypertro | As observações preservam exercício, séries, cargas, repetições e total conhecido. Comparabilidade de aparelhos, RPE, RIR e descanso efetivo seguem condicionados à presença desses campos. |
+| Consulta diária anterior | Entregava sete dias de referência, excluía estágios e omitira comparações por exercício, ficha e próximos treinos. |
+| Consulta nova | Abre 28 dias para tendências, traz sinais com data efetiva, estágios das noites recentes, parciais e FC dos treinos do dia anterior, ficha e histórico por exercício, programação seguinte, diário e objetivos. Quando a comparação exigir outra janela, use uma consulta adicional com o mesmo escopo. |
+| Elaboração | Uma análise Markdown canônica é usada integralmente na conversa e no campo `body`. A comparação por exercício é condicionada à mesma identidade e convenção de equipamento. |
+| Transporte e banco | O contrato v1 preserva o corpo em UTF-8. O suplemento opcional `presentation.version=1` guarda resumo e séries com unidade, valores nulos e datas. O recibo mantém a deduplicação por identidade, revisão e SHA-256. |
+| Interface | O leitor mostra o corpo completo com sumário, tabelas responsivas, títulos, listas e destaques. Suplementos oferecem gráficos nativos. A árvore renderizada usa componentes React e trata HTML como texto. |
+
+A referência de conteúdo acessível pelo histórico foi o relatório semanal original de 14/12. Ele contém resumo, evolução de corrida, metas, recuperação fisiológica e subjetiva, força e mobilidade, planejamento e prioridades, com tabelas. Os registros de execução de 05, 10 e 11/12 foram localizados. A ferramenta disponível retorna o conteúdo somente do último resultado de cada tarefa. A comparação textual exata com aquelas três saídas depende de acesso aos originais.
+
+Considere duas validações distintas. Transporte exige corpo idêntico ao Markdown canônico, recibo e arquivo privado arquivado. A qualidade exige que o proprietário compare profundidade, fidelidade e utilidade da diária com a análise habitual. Esse aceite precede a mudança nas tarefas semanal e mensal.
+
 ## Fichas base e adaptações temporárias
 
 Em **Minha Semana → Gerenciar fichas base**, cadastre uma ficha ou importe as prescrições originais do Hypertro. Cada edição acrescenta uma versão. Associe a ficha habitual por dia da semana. O ATHLOS só mostra essa ficha nas datas que o SisRUN classifica como musculação prevista. As sessões habituais dispensam aprovação e permanecem disponíveis no cadastro do Hypertro.
