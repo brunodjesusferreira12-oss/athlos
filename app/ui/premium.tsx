@@ -3,7 +3,7 @@
 import {fullDate,number,shortDate} from './format';
 export {fullDate,number,shortDate} from './format';
 
-import {useId,useRef,useState,type ReactNode} from 'react';
+import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
 
 const paths = {
   home:'m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
@@ -111,10 +111,13 @@ export function PeriodSelector({value,onChange}:{value:number;onChange:(days:num
   </div>;
 }
 
-export function Modal({label,trigger,children,sheet=false}:{label:string;trigger:ReactNode;children:ReactNode;sheet?:boolean}) {
+export function Modal({label,trigger,children,sheet=false,openOnLoad=false}:{label:string;trigger:ReactNode;children:ReactNode;sheet?:boolean;openOnLoad?:boolean}) {
   const dialog=useRef<HTMLDialogElement>(null);
   const opener=useRef<HTMLButtonElement>(null);
   const id=useId();
+  useEffect(()=>{
+    if(openOnLoad&&!dialog.current?.open) dialog.current?.showModal();
+  },[openOnLoad]);
   return <>
     <button type="button" className="detail-opener" ref={opener} onClick={()=>dialog.current?.showModal()}>{trigger}</button>
     <dialog ref={dialog} aria-labelledby={id} onClose={()=>opener.current?.focus()} className={sheet?'premium-modal bottom-sheet':'premium-modal'}>

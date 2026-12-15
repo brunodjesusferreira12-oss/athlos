@@ -2,7 +2,7 @@
 
 ## Contexto e recebimento
 
-`GET /area/weekly-context` exporta contexto v1 após autenticação do atleta e somente para a semana vigente. O contexto traz a prescrição, registros observados com campos selecionados, exercícios e cargas disponíveis, diário, metas e competições. Disponibilidade e plano de médio prazo são lacunas explícitas. O arquivo é de revisão privada e deve seguir para o ChatGPT somente com os campos necessários. Não use o identificador da conta, dados do Gmail nem segredos em mensagens do ChatGPT.
+`GET /area/weekly-context` exporta contexto v1 após autenticação do atleta. A semana vigente é o padrão. O atalho da adaptação pode selecionar outra revisão SisRUN pelo parâmetro de semana, sob as permissões do proprietário autenticado. O contexto traz a prescrição, registros observados com campos selecionados, exercícios e cargas disponíveis, diário, metas e competições. Disponibilidade e plano de médio prazo são lacunas explícitas. O arquivo é de revisão privada e deve seguir para o ChatGPT somente com os campos necessários. Não use o identificador da conta, dados do Gmail nem segredos em mensagens do ChatGPT.
 
 `POST /api/integrations/weekly-planning` recebe JSON UTF-8, bearer específico e SHA-256. O [schema v1](../integrations/schemas/weekly-planning-v1.schema.json) descreve o envelope. Campos comuns são `schema_version=1`, `kind`, `week_id` da revisão original, `id` estável e `revision` crescente. Mensagens de mesma identidade e mesmos bytes recebem o mesmo recibo. Bytes diferentes para a mesma revisão retornam conflito.
 
@@ -58,7 +58,7 @@ Na migração de cada tarefa, preserve seu prompt de análise, seu horário em `
 
 ## Fichas base e adaptações temporárias
 
-Em **Minha Semana → Central de Fichas Base**, cadastre uma ficha ou importe as prescrições originais do Hypertro. Cada edição acrescenta uma versão. Associe a ficha habitual por dia da semana. O ATHLOS só mostra essa ficha nas datas que o SisRUN classifica como musculação prevista. As sessões habituais dispensam aprovação e permanecem disponíveis no cadastro do Hypertro.
+Em **Minha Semana → Gerenciar fichas base**, cadastre uma ficha ou importe as prescrições originais do Hypertro. Cada edição acrescenta uma versão. Associe a ficha habitual por dia da semana. O ATHLOS só mostra essa ficha nas datas que o SisRUN classifica como musculação prevista. As sessões habituais dispensam aprovação e permanecem disponíveis no cadastro do Hypertro.
 
 ### Recuperar as fichas originais
 
@@ -73,3 +73,10 @@ O atleta usa **Solicitar adaptação** ou aceita uma sugestão vinculada à sess
 Em produção o canal PLAN recebe uma adaptação por mensagem. Use o UUID de `adaptation_requests[].id` como `weekly_plan.id`, `sessions[0].id` e `sessions[0].adaptation_request_id`, com a data do pedido e uma revisão crescente. O receptor exige uma solicitação elegível. Aprovar libera apenas a adaptação. Uma nova revisão da adaptação requer outra aprovação e preserva as versões anteriores e a ficha base.
 
 O `Código.gs` versão `2026-12-14.5` usa o acionador horário existente para buscar adaptações aprovadas. A ativação usa `ATHLOS_HYPERTRO_ADAPTATIONS_ENABLED=true` e `ATHLOS_WEEKLY_TOKEN` no cofre de propriedades, com o receptor semanal em Production provisionado. O Apps Script grava o formato `prescription-<uuid>-r<revisão>.json` na fila privada do Hypertro e identifica reenvios pelo nome e conteúdo. O sincronizador do Hypertro faz a ingestão existente. Após encontrar o arquivo em Recebidas, o ATHLOS registra a referência de arquivamento. Esse recibo confirma a entrega à caixa de prescrições. A efetivação do treino segue a revisão própria do Hypertro.
+
+
+### Circuito assistido de adaptação
+
+A solicitação nasce na sessão SisRUN e registra motivo e vínculo com a ficha base. O atalho do ATHLOS exporta o contexto da semana escolhida, incluindo solicitações pendentes e a referência de versão. O proprietário pode revisar o arquivo e encaminhá-lo ao ChatGPT. O retorno estruturado usa o canal permanente PLAN, com o identificador da solicitação e a revisão da semana. A tela compara a ficha habitual com a proposta e usa o fluxo de aprovação e transporte já existente.
+
+O Apps Script transporta contexto e propostas. A elaboração imediata depende de um produtor capaz de processar a solicitação. As rotinas ChatGPT são agendadas e preservam suas funções de análise e relatório. A leitura automática contínua de solicitações e geração de adaptações por essas rotinas ainda não está homologada. O recebimento na fila Hypertro não confirma aplicação da ficha ou execução do treino.

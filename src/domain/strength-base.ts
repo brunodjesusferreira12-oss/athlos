@@ -1,5 +1,3 @@
-import type {SisrunSession} from './sisrun.mjs';
-
 export type BaseExercise={name:string;exercise_id:string|null;sets:number;reps_min:number|null;reps_max:number|null;
   weight_kg:number|null;rest_seconds:number;notes:string|null};
 export type StrengthBase={name:string;objective:string|null;notes:string|null;duration_minutes:number|null;exercises:BaseExercise[];source_weekdays?:number[]};
@@ -59,13 +57,4 @@ export function parseHypertroBases(value:unknown){
   return rows;
 }
 
-export function routineForWeek(sessions:SisrunSession[],routine:RoutineRevision[],versions:BaseVersion[],today:string){
-  return sessions.flatMap((item,index)=>{
-    if(item.kind!=='strength_placeholder'||!item.date) return [];
-    const date=item.date,weekday=new Date(date+'T12:00:00Z').getUTCDay();
-    const asOf=date<today?date:today;
-    const slot=routine.find(row=>row.weekday===weekday&&row.effective_on<=asOf);
-    const base=slot?.base_id?versions.find(row=>row.base_id===slot.base_id&&row.effective_on<=asOf):undefined;
-    return [{index,date,base}];
-  });
-}
+export {routineForWeek} from './strength-routine.mjs';

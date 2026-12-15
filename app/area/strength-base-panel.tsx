@@ -13,10 +13,11 @@ const numeric=(value:string)=>value===''?null:Number(value);
 export function BaseDetails({base}:{base:BaseVersion}) {
   return <div className="module-stack">
     {base.document.objective&&<p>{base.document.objective}</p>}
+    {base.document.duration_minutes&&<p>Duração prevista · {base.document.duration_minutes} min</p>}
     <ol>{base.document.exercises.map((exercise,index)=><li key={index}>
       <strong>{exercise.name}</strong> · {exercise.sets} séries
       {exercise.reps_min!==null||exercise.reps_max!==null?' · '+(exercise.reps_min??'—')+' a '+(exercise.reps_max??'—')+' repetições':''}
-      {exercise.weight_kg!==null?' · '+exercise.weight_kg+' kg':''} · {exercise.rest_seconds} s
+      {exercise.weight_kg!==null?' · '+exercise.weight_kg+' kg previstos':''} · {exercise.rest_seconds} s
       {exercise.notes&&<p className="report-body">{exercise.notes}</p>}
     </li>)}</ol>
     {base.document.notes&&<p className="report-body">{base.document.notes}</p>}
@@ -70,16 +71,20 @@ function BaseEditor({version}:{version?:BaseVersion}) {
 
 export function StrengthBasePanel({versions,routine,today,unavailable}:{versions:BaseVersion[];routine:RoutineRevision[];today:string;unavailable:boolean}) {
   const [source,setSource]=useState('');
+  const [area,setArea]=useState('library');
+  const [edit,setEdit]=useState<string|null>(null);
   const [importMessage,importAction,importPending]=useActionState(saveStrengthBase,'');
   const [routineMessage,routineAction,routinePending]=useActionState(saveStrengthRoutine,'');
   const latest=versions.filter((row,index)=>versions.findIndex(item=>item.base_id===row.base_id)===index);
   const choice=(day:number)=>routine.find(row=>row.weekday===day&&row.effective_on<=today)?.base_id??'';
   if(unavailable) return <section className="panel"><h2>Fichas base</h2><p>Central temporariamente indisponível.</p></section>;
   return <section className="panel module-stack">
-    <h2>Central de Fichas Base</h2>
-    <p>Vincule suas prescrições permanentes à rotina. Minha Semana aplica a ficha habitual nos dias de força previstos no SisRUN.</p>
-    <details className="report insight-disclosure"><summary>Cadastrar ficha base</summary><BaseEditor/></details>
-    <details className="report insight-disclosure"><summary>Importar prescrições do Hypertro</summary>
+    <div className="segmented" role="group" aria-label="Central de Fichas Base">
+      {([['library','Fichas'],['routine','Rotina'],['new','Nova ficha'],['import','Importar']] as const).map(([key,label])=>
+        <button type="button" key={key} aria-pressed={area===key} onClick={()=>{setArea(key);setEdit(null);}}>{label}</button>)}
+    </div>
+    {area==='new'&&<><h2>Cadastrar ficha base</h2><BaseEditor/></>}
+    {area==='import'&&<section className="module-stack"><h2>Importar prescrições do Hypertro</h2>
       <form className="module-stack" action={importAction}>
         <input type="hidden" name="intent" value="import"/>
         <label className="field">Arquivo JSON de fichas base<input type="file" accept=".json,application/json" onChange={async event=>{
@@ -90,19 +95,25 @@ export function StrengthBasePanel({versions,routine,today,unavailable}:{versions
         <button className="secondary" disabled={importPending||!source}>Importar fichas</button>
         {importMessage&&<p role="status">{importMessage}</p>}
       </form>
-    </details>
-    {latest.map(base=><details key={base.base_id} className="report insight-disclosure">
+    </section>}
+    {area==='library'&&!latest.length&&<p>Nenhuma ficha base cadastrada.</p>}
+    {area==='library'&&latest.map(base=><details key={base.base_id} className="report insight-disclosure">
       <summary>{base.document.name} · v{base.revision} · {base.source==='hypertro'?'Hypertro':'ATHLOS'}</summary>
       {!!base.document.source_weekdays?.length&&<p>Dias de origem no Hypertro · {base.document.source_weekdays.map(day=>days[day]).join(', ')}</p>}
       <BaseDetails base={base}/>
-      <details className="report"><summary>Editar ficha base</summary><BaseEditor key={base.id} version={base}/></details>
+      <button type="button" className="secondary" aria-expanded={edit===base.base_id} onClick={()=>setEdit(edit===base.base_id?null:base.base_id)}>
+        {edit===base.base_id?'Fechar edição':'Editar ficha base'}
+      </button>
+      {edit===base.base_id&&<BaseEditor key={base.id} version={base}/>}
       <details className="report"><summary>Histórico de versões</summary>
         {versions.filter(row=>row.base_id===base.base_id).map(row=><details className="report" key={row.id}>
           <summary>Versão {row.revision} · {fullDate(row.effective_on)}</summary><BaseDetails base={row}/>
         </details>)}
       </details>
     </details>)}
-    {latest.length>0&&<details className="report insight-disclosure"><summary>Vincular rotina semanal</summary>
+    {area==='routine'&&<section className="module-stack"><h2>Vincular rotina semanal</h2>
+      {!latest.length&&<p>Cadastre uma ficha para vincular a rotina.</p>}
+      {!!latest.length&&
       <form action={routineAction} className="module-stack" key={routine.map(row=>row.base_id??'').join('|')}>
         {[1,2,3,4,5,6,0].map(day=><label className="field" key={day}>{days[day]}
           <select name={'day_'+day} defaultValue={choice(day)}>
@@ -112,7 +123,7 @@ export function StrengthBasePanel({versions,routine,today,unavailable}:{versions
         </label>)}
         <button className="secondary" disabled={routinePending}>Salvar rotina</button>
         {routineMessage&&<p role="status">{routineMessage}</p>}
-      </form>
-    </details>}
+      </form>}
+    </section>}
   </section>;
 }

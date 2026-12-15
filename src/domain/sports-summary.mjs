@@ -32,19 +32,21 @@ export function sport(row) {
   return 'other';
 }
 
-export function distinctWorkouts(rows) {
-  const workouts = rows.filter(row=>row.kind==='workout');
-  const strength = workouts.filter(row=>row.source==='hypertro');
-  return workouts.filter(row=>{
-    if (row.source==='hypertro' || sport(row)!=='strength' || !row.started_at || !row.ended_at) return true;
-    const start = Date.parse(row.started_at), end = Date.parse(row.ended_at);
-    const matches = strength.filter(candidate=>{
+export function matchingHypertroWorkout(row,strength) {
+  if(row.source==='hypertro'||sport(row)!=='strength'||!row.started_at||!row.ended_at) return undefined;
+  const start=Date.parse(row.started_at),end=Date.parse(row.ended_at);
+  const matches=strength.filter(candidate=>{
       const otherStart = Date.parse(candidate.started_at), otherEnd = Date.parse(candidate.ended_at);
       const overlap = Math.min(end,otherEnd)-Math.max(start,otherStart);
       return overlap>0 && overlap>=0.7*Math.max(end-start,otherEnd-otherStart);
-    });
-    return matches.length!==1;
   });
+  return matches.length===1?matches[0]:undefined;
+}
+
+export function distinctWorkouts(rows) {
+  const workouts = rows.filter(row=>row.kind==='workout');
+  const strength = workouts.filter(row=>row.source==='hypertro');
+  return workouts.filter(row=>!matchingHypertroWorkout(row,strength));
 }
 
 export function workoutSummary(rows) {

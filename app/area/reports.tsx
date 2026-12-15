@@ -4,11 +4,12 @@ import {useActionState,useEffect,useRef,useState} from 'react';
 import type {ChatGPTReport} from '../../src/domain/report-import.mjs';
 import {EmptyState,Icon,StatusIndicator,fullDate} from '../ui/premium';
 import {markReportRead} from './report-actions';
+import {useAreaLocation} from './location';
 
 type Kind = ChatGPTReport['kind'];
 type ReportSections = Partial<Record<'executive_summary'|'highlights'|'training'|'recovery',string>>;
 export type Report = Pick<ChatGPTReport,'kind'|'period_start'|'period_end'|'revision'|'title'|'body'|'indicators'|'provenance'> & {
-  id:string; external_id:string|null; generated_at:string;
+  id:string; external_id:string|null; generated_at:string;received_at?:string;
   details:Partial<Pick<ChatGPTReport,'recommendations'|'gaps'>> & {sections?:ReportSections};
 };
 const filters = [['all','Todos'],['daily','Diários'],['weekly','Semanais'],['monthly','Mensais']] as const;
@@ -63,18 +64,22 @@ function ReportDetail({report,revisions,read,open,back}:{report:Report;revisions
     <section className="panel insight-feature" data-kind={report.kind}>
       <div className="insight-top"><span>Relatório {kinds[report.kind].label.toLowerCase()}</span><ReadState read={read.includes(report.id)}/></div>
       <h2 id="report-title" tabIndex={-1}>{report.title}</h2>
-      <small><Period report={report}/> · Revisão {report.revision} · Emitido em {fullDate(report.generated_at)}</small>
-      <Indicators report={report}/>
+      <small><Period report={report}/> · Revisão {report.revision} · Emitido em {fullDate(report.generated_at)}
+        {report.received_at&&' · Recebido em '+fullDate(report.received_at)}</small>
       <ReadButton key={report.id} id={report.id} read={read.includes(report.id)}/>
     </section>
     {sectionLabels.map(([key,label])=>{
       const value=report.details.sections?.[key];
       return typeof value==='string'&&value.trim()&&<section className="panel insight-text" key={key}><h3>{label}</h3><p className="report-body">{value}</p></section>;
     })}
-    <section className="panel insight-text"><h3>Relatório completo</h3><p className="report-body">{report.body}</p></section>
     <ReportList title="Recomendações" items={report.details.recommendations}/>
     <ReportList title="Lacunas" items={report.details.gaps}/>
-    <ReportList title="Fontes e proveniência" items={report.provenance.map(item=>item.source+' · '+item.scope)}/>
+    <Indicators report={report}/>
+    <details className="panel report" open={!report.details.sections&&!report.details.recommendations?.length||undefined}>
+      <summary>Relatório completo</summary><p className="report-body">{report.body}</p>
+    </details>
+    {!!report.provenance.length&&<details className="panel report"><summary>Fontes e proveniência</summary>
+      <ul>{report.provenance.map((item,index)=><li key={index}>{item.source} · {item.scope}</li>)}</ul></details>}
     {revisions.length>1&&<section className="panel insight-text"><h3>Histórico de revisões</h3>
       <ul className="insight-list">{revisions.map(item=><li key={item.id}>
         {item.id===report.id?<span aria-current="true">Revisão {item.revision} · {fullDate(item.generated_at)} · Em leitura</span>:
@@ -87,22 +92,26 @@ function ReportDetail({report,revisions,read,open,back}:{report:Report;revisions
 export function Reports({reports,read,unavailable}:{reports:Report[];read:string[];unavailable:boolean}) {
   const [filter,setFilter]=useState<'all'|Kind>('all');
   const [selectedId,open]=useState<string|null>(null);
+  const routeId=useAreaLocation().params.get('report');
   const root=useRef<HTMLDivElement>(null);
   const returning=useRef(false);
+  const activeId=selectedId??routeId;
   useEffect(()=>{
-    if(selectedId) root.current?.querySelector<HTMLElement>('#report-title')?.focus();
+    if(activeId) root.current?.querySelector<HTMLElement>('#report-title')?.focus();
     else if(returning.current) {
       root.current?.querySelector<HTMLElement>('.segmented [aria-pressed=true]')?.focus();
       returning.current=false;
     }
-  },[selectedId]);
-  const selected=reports.find(report=>report.id===selectedId);
+  },[activeId]);
+  const selected=reports.find(report=>report.id===activeId);
   const ordered=[...reports].sort((a,b)=>Date.parse(b.generated_at)-Date.parse(a.generated_at)||b.revision-a.revision);
   const matching=ordered.filter(report=>filter==='all'||report.kind===filter);
   const [latest,...history]=matching;
   if(selected) {
     const revisions=selected.external_id?ordered.filter(report=>report.external_id===selected.external_id).sort((a,b)=>b.revision-a.revision):[selected];
-    return <div ref={root}><ReportDetail report={selected} revisions={revisions} read={read} open={open} back={()=>{returning.current=true;open(null)}}/></div>;
+    return <div ref={root}><ReportDetail report={selected} revisions={revisions} read={read} open={open} back={()=>{
+      returning.current=true;open(null);if(routeId) window.location.hash='reports';
+    }}/></div>;
   }
   return <div ref={root} className="module-stack focus-module">
     <div className="segmented" role="group" aria-label="Tipo de relatório">

@@ -261,3 +261,50 @@ fieldset{margin:0;padding:0;border:0;min-inline-size:0}
 .focus-module>.segmented button small{margin-left:5px;font-variant-numeric:tabular-nums}
 .insight-history h2{text-transform:capitalize}
 @media(min-width:700px){.insight-comparison{grid-template-columns:1fr 1fr}}
+
+/* Daily planning and integrated agenda */
+.day-brief,.week-navigation,.day-recovery{display:grid;gap:10px;padding:13px}
+.day-brief>header,.schedule-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.day-brief h2,.day-recovery h2,.schedule-head h2{margin:0;font-size:1.15rem}
+.day-brief p,.day-report p,.day-recovery p{margin:0}
+.day-brief>header a,.day-brief>a:not(.day-activity){min-height:44px;display:inline-flex;align-items:center;width:fit-content}
+.day-activity{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;text-align:left;text-decoration:none;justify-content:space-between}
+.day-brief .day-activity{border-top:1px solid var(--line);padding-block:6px}
+.day-activity>span:first-child,.day-report{display:grid;gap:2px;min-width:0}
+.day-activity>svg{flex:none}
+.day-activity small,.quiet,.week-navigation small,.schedule-head small,.day-report small{color:var(--steel);font-size:.75rem}
+.day-activity .premium-status,.schedule-item summary .premium-status{max-width:min(42%,9.5rem);white-space:normal;text-align:center;flex:none}
+.schedule-item,.schedule-item>summary{scroll-margin-top:14px}
+.schedule-item>summary{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:44px}
+.week-navigation .calendar-head{margin:0;align-items:center;text-align:center}
+.week-navigation .calendar-head>div{display:grid;justify-items:center}
+.week-navigation .calendar-head>button{font-size:1.25rem;padding:4px 12px;min-width:44px;min-height:44px}
+.week-options{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.week-options>details{flex:1;margin:0;min-width:160px}
+.week-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px}
+.week-strip button{min-width:0;min-height:54px;display:grid;justify-items:center;align-content:center;gap:1px;padding:2px;border:1px solid transparent;background:transparent;border-radius:9px}
+.week-strip button[aria-current=date],.calendar-grid button[aria-current=date]{border-color:var(--lime)}
+.week-strip button[aria-pressed=true]{background:var(--lime);color:var(--shell)}
+.week-strip button[aria-pressed=true] small{color:var(--shell)}
+.day-markers{display:flex;gap:2px;min-height:4px;justify-content:center}
+.day-markers i{width:4px;height:4px;border-radius:50%;background:#f2cb86}
+.day-markers i[data-marker=Corrida]{background:currentColor}
+.day-markers i[data-marker=Musculação]{background:#9ec7ff}
+.day-markers i[data-marker=Competição]{background:#f2cb86}
+.day-markers i[data-marker=Descanso]{background:#a9a9ad}
+[aria-pressed=true] .day-markers i{background:#171c25}
+.calendar-grid .day-markers{position:absolute;bottom:4px;left:0;right:0}
+.calendar-today{min-height:44px;background:none;color:var(--lime);border:0;padding:0 8px}
+.agenda-views button{flex:1;min-width:0;white-space:normal}
+.schedule-item a,.week-options a{overflow-wrap:anywhere}
+@media(max-width:430px){
+ .premium-main:has(.agenda-views,.week-strip){--gutter:8px}
+ .week-navigation{padding-inline:0}
+ .week-navigation>.calendar-head,.week-navigation>.agenda-views,.week-navigation>.week-options{margin-inline:8px}
+ .week-strip{gap:0}
+ .day-recovery .recovery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .day-recovery .metric-card{padding:8px;min-height:0}
+ .day-recovery .metric-value{font-size:clamp(16px,5vw,22px)}
+ .day-recovery .metric-label{font-size:.7rem}
+ .weekly-program{gap:6px}
+}

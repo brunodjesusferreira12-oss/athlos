@@ -23,10 +23,16 @@ export function Evolution({today,timezone,revision}:{today:string;timezone:strin
     const dated=points.map(point=>({...point,local_date:localDay(point.date)}));
     const current=period.current(dated).sort((a,b)=>a.date.localeCompare(b.date));
     const previous=period.previous(dated);
-    const average=previous.length?previous.reduce((sum,point)=>sum+point.value,0)/previous.length:null;
-    return <WindowChart key={title+period.range.start+period.range.end} title={title} unit={unit}
+    const coverage=[current,previous].map(values=>new Set(values.map(point=>point.local_date)).size);
+    const comparable=Math.min(...coverage)>=3&&Math.min(...coverage)/Math.max(...coverage)>=0.7;
+    const average=comparable?previous.reduce((sum,point)=>sum+point.value,0)/previous.length:null;
+    return <div key={title+period.range.start+period.range.end}>
+      <WindowChart title={title} unit={unit}
       points={current.map(point=>({...point,date:point.local_date}))} days={period.chartDays} method={method}
-      tone={tone} bars={bars} previousAverage={average}/>;
+      tone={tone} bars={bars} previousAverage={average}/>
+      {period.range.previousStart&&<p className="quiet">{coverage[0]} dias com dados no período · {coverage[1]} no anterior
+        {!comparable&&' · Cobertura insuficiente para comparação'}</p>}
+    </div>;
   }
   const weight=chart('Peso corporal','kg',weights.map(w=>({date:w.measured_at,value:w.weight_kg})),'latest');
   const calories=chart('Energia total registrada','kcal',energy.flatMap(row=>{const value=recordedEnergy(row);return value===null?[]:[{date:row.local_date,value}];}),'avg','energy',true);

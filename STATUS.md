@@ -1,5 +1,12 @@
 # ATHLOS — Status de desenvolvimento
 
+## Refinamento integrado da interface
+
+- Minha Semana prioriza navegação, treino do dia e agenda. A Central de Fichas Base tem tela própria, mantendo edição, importação, versões e rotina. O comparativo em Chromium a 393 px deslocou o início da agenda semanal de 882 px para 572 px com a mesma semana sintética, uma redução de 310 px.
+- Agenda mensal, semanal e em lista usa as referências de Minha Semana, as execuções Apple Saúde e Hypertro e os compromissos manuais. A leitura mensal é privada, paginada e sob RLS. A conferência somente de leitura em produção da semana real de 14/12 encontrou três prescrições de corrida, três sessões de força vinculadas à rotina e um descanso. A execução observada daquela semana continuava sem associação explícita.
+- A solicitação de adaptação fica na sessão, com motivos rápidos, comparação e aprovação individual. O recebimento na fila do Hypertro aparece separadamente da execução. O contexto privado pode ser revisado e encaminhado ao ChatGPT. A elaboração imediata de adaptações continua assistida. Nenhuma tarefa ChatGPT ou acionador foi alterado.
+- Início e Recuperação expõem datas de observação e o diário separa registros subjetivos de medidas. O Desempenho exibe ritmo em min/km, busca de exercício e última execução. A Evolução exibe cobertura antes de comparar períodos. Relatórios, Nutrição e Sincronização destacam o que se aplica ao dia ou requer atenção. [Interface](docs/INTERFACE.md) · [Circuito assistido](docs/INTELIGENCIA_ESPORTIVA.md#circuito-assistido-de-adaptação).
+
 ## Consolidação operacional e histórico
 
 - Às 20h36 de 14/12 (America/Fortaleza), o Supabase tinha 22 recibos de Apple Saúde e 20 de Hypertro. O acionador entregou cinco arquivos por fonte às 19h36 e novamente às 20h36. As 20 chamadas dessas duas janelas retornaram HTTP 200. O cruzamento dos SHA-256 do inventário atual com os recibos confirmou 20 de 27 exportações Apple Saúde e 20 de 41 Hypertro. Faltavam sete e 21, respectivamente.

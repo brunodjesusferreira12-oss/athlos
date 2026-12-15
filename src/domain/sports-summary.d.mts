@@ -7,6 +7,7 @@ export function recordedTotal(values:(number|null)[]):number|null;
 export function recordedAverage(values:(number|null)[]):number|null;
 export function sport(row:SportsRow):'running'|'strength'|'football'|'calisthenics'|'other';
 export function distinctWorkouts(rows:SportsRow[]):SportsRow[];
+export function matchingHypertroWorkout(row:SportsRow,hypertro:SportsRow[]):SportsRow|undefined;
 export function workoutSummary(rows:SportsRow[]):{count:number;duration:number|null;distance:number|null;pace:number|null;paceCount:number;distanceCount:number;heart:number|null;volume:number|null};
 export function sleepOnsetSpread(rows:SportsRow[]):number|null;
 export function maximumLoads(rows:SportsRow[]):Map<string,{name:string;kg:number}>;

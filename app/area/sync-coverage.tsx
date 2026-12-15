@@ -40,11 +40,16 @@ export default function SyncCoverage({today,timezone,revision}:{today:string;tim
   return <>
     <dl>{Object.entries(sources).slice(0,4).map(([key,label])=>{
       const receipt=data.receipts.find(row=>row.source===key);
-      return <div className="sync-row" key={key}><dt>{label}</dt><dd>{receipt?
-        date(receipt.last_received_at)+' · '+receipt.receipts+' recibos confirmados':'Nenhum recibo confirmado'}</dd></div>;
+      const latest=data.metrics.filter(row=>row.source===key).sort((a,b)=>b.last_day.localeCompare(a.last_day))[0];
+      const old=latest&&latest.last_day<shiftedDay(today,-6);
+      return <div className="sync-row" key={key}><dt>{label}</dt><dd>
+        <span>{receipt?'Último recebimento · '+date(receipt.last_received_at):'Aguardando primeiro recibo'}</span>
+        {latest&&<small>Última observação · {fullDate(latest.last_day)}{old?' · Desatualizada':''}</small>}
+      </dd></div>;
     })}</dl>
     <details className="report insight-disclosure">
       <summary>Cobertura e última observação por indicador</summary>
+      <ul>{data.receipts.filter(row=>row.source in sources).map(row=><li key={row.source}>{sources[row.source]} · {row.receipts} recibos confirmados</li>)}</ul>
       {!data.metrics.length&&<p>Nenhuma observação disponível.</p>}
       <dl>{data.metrics.map(row=><div className="sync-row" key={row.source+'/'+row.metric}>
         <dt>{metrics[row.metric]} · {sources[row.source]}</dt>

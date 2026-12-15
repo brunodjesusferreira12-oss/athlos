@@ -1,4 +1,5 @@
 import {distinctWorkouts,inPeriod,measurement,sport,workoutSummary,type SportsRow} from './sports-summary.mjs';
+import {painFromDiary} from './recovery-note.mjs';
 
 type DiaryDay={local_date:string;fatigue:number|null;exertion:number|null;discomfort:string|null};
 
@@ -26,7 +27,7 @@ export function strengthReviewContext(today:string, observations:SportsRow[], di
     .sort((left,right)=>right.local_date.localeCompare(left.local_date))[0];
   const sleep=measuredDay('sleep','asleepSec'),hrv=measuredDay('hrv','value'),restingHr=measuredDay('resting_hr','value');
   const recommendations=[];
-  if(diaryEntry?.discomfort?.trim()){
+  if(diaryEntry&&painFromDiary(diaryEntry.discomfort)){
     recommendations.push({evidence:'Desconforto registrado no diário em '+diaryEntry.local_date+'.',
       suggestion:'Revise os exercícios e a amplitude que provocam desconforto antes de confirmar uma adaptação.'});
   }

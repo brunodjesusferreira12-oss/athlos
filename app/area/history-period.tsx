@@ -23,11 +23,21 @@ export function WindowChart({points,days,method,title,...props}:{
   return <ChartCard {...props} title={title} points={grouped.points} description={description}/>;
 }
 
-export function useHistoryPeriod(today:string,scope:Scope,revision:string,initialMode:PeriodMode='7') {
+export function useHistoryPeriod(today:string,scope:Scope,revision:string,initialMode:PeriodMode='7',requestedDate?:string) {
   const [mode,setMode]=useState<PeriodMode>(initialMode);
   const [from,setFrom]=useState(shiftedDay(today,-6));
   const [to,setTo]=useState(today);
   const [attempt,setAttempt]=useState(0);
+  const preference='athlos-period-'+scope;
+  useEffect(()=>{
+    if(requestedDate&&resolvePeriod(today,'custom',requestedDate,requestedDate).valid){
+      setFrom(requestedDate);setTo(requestedDate);setMode('custom');return;
+    }
+    try {
+      const value=window.localStorage.getItem(preference);
+      if(value&&value!=='custom'&&historyModes.some(([key])=>key===value)) setMode(value as PeriodMode);
+    } catch {}
+  },[preference,requestedDate,today]);
   const range=resolvePeriod(today,mode,from,to);
   const start=range.previousStart&&range.previousStart>=historyStart?range.previousStart:historyStart;
   const end=range.end;
@@ -65,7 +75,10 @@ export function useHistoryPeriod(today:string,scope:Scope,revision:string,initia
   const loading=!!key&&!currentResult;
   const error=!!currentResult?.error;
   const selector=<>
-    <label className="field">Período<select value={mode} onChange={event=>setMode(event.target.value as PeriodMode)}>
+    <label className="field">Período<select aria-label="Período" value={mode} onChange={event=>{
+      const value=event.target.value as PeriodMode;setMode(value);
+      if(value!=='custom') try { window.localStorage.setItem(preference,value); } catch {}
+    }}>
       {historyModes.map(([value,label])=><option key={value} value={value}>{label}</option>)}
     </select></label>
     {mode==='custom'&&<div className="grid">

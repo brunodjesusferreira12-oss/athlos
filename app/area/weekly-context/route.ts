@@ -8,16 +8,20 @@ import {routineForWeek,type BaseVersion,type RoutineRevision} from '../../../src
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 
-export async function GET(){
+export async function GET(request:Request){
   const {client,user}=await requireAthlete();
   const profile=await client.from('profiles').select('timezone').eq('user_id',user.id).maybeSingle();
   const timezone=profile.data?.timezone??'America/Fortaleza';
   let today:string;
   try {today=new Intl.DateTimeFormat('sv-SE',{timeZone:timezone}).format(new Date());}
   catch {return Response.json({error:'timezone_unavailable'},{status:503,headers});}
+  const selected=new URL(request.url).searchParams.get('week');
+  if(selected&&!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(selected))
+    return Response.json({error:'invalid_week'},{status:422,headers});
+  const ownedWeeks=client.from('sisrun_weeks').select('id,starts_on,ends_on,revision,sessions').eq('user_id',user.id);
   const [week,history,recovery,goals]=await Promise.all([
-    client.from('sisrun_weeks').select('id,starts_on,ends_on,revision,sessions').eq('user_id',user.id)
-      .lte('starts_on',today).gte('ends_on',today).order('revision',{ascending:false}).limit(1).maybeSingle(),
+    (selected?ownedWeeks.eq('id',selected):ownedWeeks.lte('starts_on',today).gte('ends_on',today))
+      .order('revision',{ascending:false}).limit(1).maybeSingle(),
     client.from('sports_observations').select('source,kind,external_id,local_date,timezone,started_at,ended_at,observed_at,revision,data')
       .eq('user_id',user.id).lte('local_date',today).in('kind',['workout','sleep','hrv','resting_hr'])
       .order('local_date',{ascending:false}).order('observed_at',{ascending:false}).limit(100).returns<SportsRow[]>(),

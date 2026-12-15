@@ -75,8 +75,8 @@ function Comparison({base,proposal}:{base:Plan;proposal:Plan}) {
   </details>;
 }
 
-export function Nutrition({plans,approved,today,unavailable}:{
-  plans:Plan[];approved:{plan_id:string;approved_at:string}[];today:string;unavailable:boolean;
+export function Nutrition({plans,approved,today,unavailable,dayTopics=[]}:{
+  plans:Plan[];approved:{plan_id:string;approved_at:string}[];today:string;unavailable:boolean;dayTopics?:readonly (typeof topics)[number][0][];
 }) {
   const [message,action,pending]=useActionState(createNutritionPlan,'');
   const [view,setView]=useState<(typeof tabs)[number][0]>('current');
@@ -103,7 +103,7 @@ export function Nutrition({plans,approved,today,unavailable}:{
       <h2>{monthLabel(current.month_start)}</h2>
       <small>Vigência {validity(current)} · Revisão {current.revision}</small>
       <p><small>Aprovado em {fullDate(approvals.get(current.id)!)}</small></p>
-      <PlanContent plan={current} pinned={['Objetivos esportivos','Estratégia nutricional']}/>
+      <PlanContent plan={current} pinned={['Orientações alimentares',...topics.filter(([key])=>dayTopics.includes(key)).map(([,label])=>label)]}/>
     </section>:!unavailable&&<section className="panel"><EmptyState title="Nenhum plano vigente" description="Um plano fica vigente dentro do período previsto após aprovação explícita." icon="nutrition"/></section>)}
     {view==='proposals'&&<>
       {!proposals.length&&!unavailable&&<section className="panel"><EmptyState title="Nenhuma proposta pendente" icon="nutrition"/></section>}
