@@ -1,5 +1,12 @@
 # ATHLOS — Status de desenvolvimento
 
+## Migração da análise diária para a fonte consolidada
+
+- Em 15/12, a automação Análise diária dos treinos passou a consultar o Supabase ATHLOS em modo somente leitura antes de recorrer aos JSON brutos do Drive. A atualização preservou o texto analítico anterior, o estado ativo, a cadência, o fuso America/Fortaleza e o horário de 9h. A próxima execução regular da tarefa é 16/12 às 9h.
+- A consulta foi executada em produção em sessão interativa com o escopo do atleta usado pela rotina. Ela retornou a semana SisRUN vigente, a execução de musculação de 14/12 e a cobertura dos indicadores. A verificação com um recibo de escopo ausente retornou listas vazias. A consulta está versionada com um marcador inerte no lugar da referência privada. [Consulta de contexto diário](integrations/queries/daily-report-context.sql).
+- O relatório parcial de 15/12 foi recuperado em JSON v1 com identidade `athlos-daily-2026-12-15`, revisão 1. Antes do envio, a consulta a Pendentes, Recebidos e ao Supabase retornou zero duplicidades. O Drive confirmou a entrada em Pendentes às 9h56min41s, arquivo privado com 4.700 bytes e SHA-256 igual ao da versão validada pelo parser. O recibo em produção e o arquivamento aguardam o acionador existente.
+- A conferência existente de 11h testará em segundo plano a leitura efetiva do Supabase e do Drive, o recibo do backfill e o arquivamento. A migração das fontes semanal e mensal permanece condicionada à prova completa numa execução agendada da própria tarefa diária. A verificação dos marcos posteriores recebeu essa condição, com os mesmos horários e sem nova automação. [Operação dos relatórios](docs/INTELIGENCIA_ESPORTIVA.md#ativação-da-consulta-diária-e-recuperação-de-1512).
+
 ## Entrega recorrente de relatórios em 15/12/2026
 
 - A tarefa diária de 9h concluiu às 9h05, em America/Fortaleza. O registro da própria execução indicou que a leitura das fontes e a consulta às filas ficaram sem conclusão. O JSON ficou sem produção e enfileiramento. O último recibo ChatGPT permaneceu em 14/12 às 14h36. Houve cinco recebimentos Apple Saúde às 9h36 de 15/12.

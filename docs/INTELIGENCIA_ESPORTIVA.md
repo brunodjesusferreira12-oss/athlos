@@ -70,6 +70,14 @@ A consulta somente de leitura ao Supabase verificou que Saúde já tinha um reci
 4. A conferência agendada de recibos já testa acesso ao Supabase e ao Drive em segundo plano. Registre separadamente consulta ao ATHLOS, consulta das filas, escrita privada e confirmação no Supabase. Confirme a disponibilidade dessas ferramentas também na execução diária antes de migrar a fonte das três tarefas. O conector que funcionou numa sessão interativa ainda precisa de prova na tarefa agendada.
 5. Se o ambiente agendado ficar sem acesso direto dentro das permissões atuais, use o contexto autenticado disponível no ATHLOS e o canal privado CONTEXT com revisão do atleta como alternativa assistida. A autenticação do aplicativo, os segredos dos receptores e os horários operacionais permanecem sob seus mecanismos atuais.
 
+### Ativação da consulta diária e recuperação de 15/12
+
+A tarefa diária usa a [consulta de contexto](../integrations/queries/daily-report-context.sql) no Supabase ATHLOS em transação somente leitura. O recibo de SisRUN que delimita o proprietário fica na configuração privada da tarefa. A consulta limita os dados ao dia anterior, à recuperação pelo despertar local, às observações recentes, ao diário e à prescrição vigente. O contexto informa horário de consulta, cobertura por tipo, data da observação e último recibo por fonte. A regra de sobreposição sinaliza observações de força já representadas pelo Hypertro apenas quando a associação compatível é única.
+
+O relatório parcial de 15/12 foi reconstituído com o treino executado de 14/12, o progressivo planejado para 15/12 e as lacunas da recuperação. A revisão 1 entrou em Pendentes após conferência de identidade e validação pelo parser de relatórios. O acionador regular cuida do recebimento e do arquivamento. O arquivo preserva a data local do relatório e informa o período dos registros analisados.
+
+A conferência agendada existente registra o resultado de cada conector, o recibo e o arquivamento. Um backfill enfileirado por sessão interativa e uma consulta em outro verificador são etapas diferentes da homologação da automação diária. Nos marcos existentes, a atualização das outras duas tarefas fica condicionada à confirmação, para o mesmo período e revisão, de leitura pelo Supabase na execução regular diária, gravação no Drive, recibo e arquivamento. Os prompts de análise originais, o receptor e o contrato JSON v1 são preservados.
+
 ## Fichas base e adaptações temporárias
 
 Em **Minha Semana → Gerenciar fichas base**, cadastre uma ficha ou importe as prescrições originais do Hypertro. Cada edição acrescenta uma versão. Associe a ficha habitual por dia da semana. O ATHLOS só mostra essa ficha nas datas que o SisRUN classifica como musculação prevista. As sessões habituais dispensam aprovação e permanecem disponíveis no cadastro do Hypertro.
