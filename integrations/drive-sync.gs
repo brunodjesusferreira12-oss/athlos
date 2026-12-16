@@ -42,8 +42,9 @@ function athlosProductionReceiver_(kind) {
   return 'https://athlos-lake.vercel.app/api/integrations/'+kind.toLowerCase();
 }
 
-function athlosSyncNote_(kind,stage,code,http=null) {
+function athlosSyncNote_(kind,stage,code,http=null,digest=null) {
   const note={version:ATHLOS_SYNC_VERSION,source:kind,stage,code,http};
+  if (digest) note.sha256_prefix=digest.slice(0,12);
   console.log(JSON.stringify(note));
   return note;
 }
@@ -163,7 +164,7 @@ function syncAthlosDrive_(kind,prefix,pilot,history=false) {
       const retryKey = key+':retry';
       if (!pilot && Number(props.getProperty(retryKey))>Date.now()) { deferred++; continue; }
       attempts++;
-      let fileStage='drive_read', reason='file_unreadable', http=null;
+      let fileStage='drive_read', reason='file_unreadable', http=null, sha=null;
       try {
         if (file.getSize()>2*1024*1024) { reason='payload_too_large'; throw new Error(); }
         const bytes = nativeDocument
@@ -172,7 +173,7 @@ function syncAthlosDrive_(kind,prefix,pilot,history=false) {
         if (!bytes.length || bytes.length>2*1024*1024) { reason=bytes.length?'payload_too_large':'empty_file'; throw new Error(); }
         fileStage='checksum';
         reason='digest_unavailable';
-        const sha=athlosDigest_(bytes);
+        sha=athlosDigest_(bytes);
         if (pilot && sha!==pilot.sha) { reason='pilot_hash_mismatch'; throw new Error(); }
         const headers = {Authorization:'Bearer '+token,'X-Athlos-Export-Id':fileId+'_'+modified,'X-Athlos-Sha256':sha};
         if (bypass && receiver!==athlosProductionReceiver_(kind)) headers['x-vercel-protection-bypass']=bypass;
@@ -200,7 +201,7 @@ function syncAthlosDrive_(kind,prefix,pilot,history=false) {
         if (received) file.moveTo(received);
         delivered++;
       } catch {
-        const note=athlosSyncNote_(kind,fileStage,reason,http);
+        const note=athlosSyncNote_(kind,fileStage,reason,http,history&&kind==='HEALTH'?sha:null);
         rejected.push(note);
         try { props.setProperty(retryKey,String(Date.now()+3600000)); }
         catch { athlosSyncNote_(kind,'retry','retry_storage_error'); }
