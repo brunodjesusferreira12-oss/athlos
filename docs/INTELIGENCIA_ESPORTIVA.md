@@ -78,6 +78,14 @@ O relatório parcial de 15/12 foi reconstituído com o treino executado de 14/12
 
 A conferência agendada existente registra o resultado de cada conector, o recibo e o arquivamento. Um backfill enfileirado por sessão interativa e uma consulta em outro verificador são etapas diferentes da homologação da automação diária. Nos marcos existentes, a atualização das outras duas tarefas fica condicionada à confirmação, para o mesmo período e revisão, de leitura pelo Supabase na execução regular diária, gravação no Drive, recibo e arquivamento. Os prompts de análise originais, o receptor e o contrato JSON v1 são preservados.
 
+### Atualidade do relatório das 9h
+
+A consulta usa o dia anterior e todas as sessões do dia da análise que tenham terminado até o horário de corte em America/Fortaleza. Um treino termina pelo registro de início e fim. Os agregados de energia, movimento e VFC diária carregam o intervalo da exportação e podem ter cobertura parcial. Se o banco estiver defasado, consulte as exportações privadas recentes, pelo horário da geração e pelo fim do recorte. Cruze modalidade, início e término para evitar duplicidade. Compare a execução com os blocos do treinador e conserve explícita a diferença entre compatibilidade e associação formal.
+
+O diagnóstico da tarefa identifica separadamente a primeira chamada Supabase, resultado ou erro, leitura alternativa do Drive, presença do relatório, recibo e arquivamento. O histórico de 16/12 registra que a tarefa identificou a operação SQL e ficou sem consulta executada. A conferência assistida no Codex e os relatórios recuperados comprovam os dados e o transporte de cada revisão. A próxima execução regular deve comprovar o fluxo do início ao fim. Se o problema persistir, verifique a disponibilidade efetiva do Supabase e do Drive na tarefa agendada e avalie o executor Codex que já consultou as duas fontes no verificador existente.
+
+No Apps Script de Saúde e Hypertro, substitua integralmente `Código.gs` pelo arquivo versionado abaixo e salve. As propriedades e o acionador horário existentes servem à versão `2026-12-16.1`. A execução registra `history_summary` com candidatos, enviados, aguardando retentativa, restantes e rejeitados. A origem mantém os arquivos privados. [Código consolidado](../integrations/drive-sync.gs).
+
 ## Publicação integral e critérios de qualidade
 
 A recuperação de 15/12 revisão 1 foi produzida como análise parcial de 1.975 bytes. O arquivo e o recibo confirmam o transporte. A simplificação surgiu na elaboração da recuperação, na consulta reduzida e na leitura dentro do aplicativo.

@@ -1,4 +1,4 @@
-import {healthObservations} from './sports-import.mjs';
+import {dailyExportCoverage,healthObservations} from './sports-import.mjs';
 // Pure parser. No network, storage or credentials.
 const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const iso=(v)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(v)&&Number.isFinite(Date.parse(v));
@@ -22,7 +22,8 @@ export function parseHealthExport(doc){
  if(!day(row.date))throw new Error('Invalid date');
  const active=row.activeEnergyKcal??null,resting=row.basalEnergyKcal??null;
  if([active,resting].some(v=>v!==null&&!finite(v,0,100000)))throw new Error('Invalid energy');
- const next={local_date:row.date,timezone:zone,active_kcal:active,resting_kcal:resting,coverage:'unknown',exported_at:new Date(doc.meta.exportedAt).toISOString()};
+ const next={local_date:row.date,timezone:zone,active_kcal:active,resting_kcal:resting,
+   ...dailyExportCoverage(doc.meta,zone,row.date),exported_at:new Date(doc.meta.exportedAt).toISOString()};
  if(active===null&&resting===null)continue;
  if(energy.has(row.date)&&JSON.stringify(energy.get(row.date))!==JSON.stringify(next))throw new Error('Conflicting daily energy');
  energy.set(row.date,next);

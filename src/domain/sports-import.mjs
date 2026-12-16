@@ -53,6 +53,21 @@ function exportClock(meta,zone) {
   };
 }
 
+export function dailyExportCoverage(meta, zone, day) {
+  if (!meta.rangeStart || !meta.rangeEnd) return {coverage:'unknown'};
+  const rangeStart = time(meta.rangeStart);
+  const rangeEnd = time(meta.rangeEnd);
+  if (rangeStart >= rangeEnd) return {coverage:'unknown'};
+  const clock = new Intl.DateTimeFormat('sv-SE', {timeZone:zone, hourCycle:'h23',
+    year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  const starts = clock.format(new Date(rangeStart));
+  const ends = clock.format(new Date(rangeEnd));
+  const startsWithinDay = starts.slice(0,10) === day && !starts.endsWith('00:00:00');
+  const endsWithinDay = ends.slice(0,10) === day;
+  return {coverage:startsWithinDay || endsWithinDay ? 'partial' : 'unknown',
+    coverage_start_at:rangeStart, coverage_end_at:rangeEnd};
+}
+
 export function healthObservations(doc,zone) {
   const exported = time(doc.meta.exportedAt);
   const at = exportClock(doc.meta,zone);
@@ -66,12 +81,14 @@ export function healthObservations(doc,zone) {
   }
   for (const row of doc.activity?.daily ?? []) {
     const data = fields(row,['steps','distanceKm']);
-    if (Object.values(data).some(value=>value !== null)) add('movement',zone+'/'+date(row.date),row.date,null,null,data);
+    if (Object.values(data).some(value=>value !== null)) add('movement',zone+'/'+date(row.date),row.date,null,null,
+      {...data,...dailyExportCoverage(doc.meta,zone,row.date)});
   }
   const heart = doc.additional?.heart;
   for (const row of heart?.daily ?? []) {
     const hrv = row.values?.hrvAll;
-    if (hrv != null && heart.units?.hrvAll === 'ms') add('hrv',zone+'/'+date(row.date),row.date,null,null,{value:number(hrv),unit:'ms',aggregation:heart.aggregation?.hrvAll ?? null});
+    if (hrv != null && heart.units?.hrvAll === 'ms') add('hrv',zone+'/'+date(row.date),row.date,null,null,
+      {value:number(hrv),unit:'ms',aggregation:heart.aggregation?.hrvAll ?? null,...dailyExportCoverage(doc.meta,zone,row.date)});
   }
   const stream = heart?.streams?.hrvSDNN;
   if (stream?.unit==='ms' && Array.isArray(stream.samples) && stream.tupleSchema?.join(',')==='time,value,sourceIdx') {
@@ -94,6 +111,7 @@ export function healthObservations(doc,zone) {
     if (row.start == null || row.end == null || row.type == null) continue;
     const start = at(row.start), end = at(row.end), type = text(row.type);
     if (end < start) throw new Error('Invalid workout interval');
+    if (end === start || end > exported) continue;
     const measurements = fields(row,['durationSec','distanceKm','averageHeartRateBpm','minHeartRateBpm','maxHeartRateBpm',
       'activeEnergyKcal','totalEnergyKcal','averagePaceSecPerKm','averageSpeedKmh','elevationAscendedM',
       'averagePowerW','maxPowerW','averageStrideLengthM']);
@@ -104,6 +122,7 @@ export function healthObservations(doc,zone) {
   for (const row of doc.sleep?.sessions ?? []) {
     const start = at(row.start), end = at(row.end);
     if (end < start) throw new Error('Invalid sleep interval');
+    if (end === start || end > exported) continue;
     const stages = (row.stages ?? []).map(stage=>{
       const stageStart = at(stage.start), stageEnd = at(stage.end);
       if (stageEnd < stageStart) throw new Error('Invalid sleep stage');

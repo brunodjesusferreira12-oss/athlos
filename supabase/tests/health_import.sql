@@ -49,4 +49,33 @@ begin
   end if;
 end
 $$;
+
+do $$
+declare
+  owner constant uuid := 'fed00000-0000-4000-8000-000000000001';
+  workout constant jsonb := '[{"kind":"workout","external_id":"morning-run","local_date":"2020-01-03",
+    "timezone":"America/Fortaleza","started_at":"2020-01-03T08:43:00Z","ended_at":"2020-01-03T09:15:03Z",
+    "observed_at":"2020-01-03T11:00:14Z","revision":1,"data":{"type":"Running","distanceKm":6.158}}]';
+  partial constant jsonb := '[{"local_date":"2020-01-03","timezone":"America/Fortaleza","active_kcal":300,
+    "exported_at":"2020-01-03T11:00:14Z","coverage":"partial","coverage_start_at":"2020-01-01T03:00:00Z",
+    "coverage_end_at":"2020-01-03T11:00:00Z"}]';
+  receipt uuid;
+begin
+  insert into public.daily_energy (user_id,local_date,timezone,active_kcal,coverage,exported_at)
+  values (owner,'2020-01-03','America/Fortaleza',500,'unknown','2020-01-03T11:00:14Z');
+  receipt := public.apply_sports_export(owner,'current-day',repeat('3',64),'[]',partial,workout);
+  if receipt <> public.apply_sports_export(owner,'current-day',repeat('3',64),'[]',partial,workout) or not exists (
+    select from public.sports_observations where user_id=owner and kind='workout' and receipt_id=receipt
+  ) then raise exception 'Aggregate overlap blocked a completed workout or broke replay'; end if;
+  if not exists (select from public.daily_energy where user_id=owner and local_date='2020-01-03' and active_kcal=500)
+    then raise exception 'Partial export overwrote the existing aggregate'; end if;
+  if not public.health_daily_snapshot_is_preferred('2020-01-03','America/Fortaleza',
+      '2020-01-03T18:00:00Z','partial','2020-01-03T03:00:00Z','2020-01-03T11:00:00Z',
+      '2020-01-03T18:00:00Z','partial','2020-01-01T03:00:00Z','2020-01-03T17:00:00Z') or
+    public.health_daily_snapshot_is_preferred('2020-01-03','America/Fortaleza',
+      '2020-01-03T18:00:00Z','partial','2020-01-03T03:00:00Z','2020-01-03T17:00:00Z',
+      '2020-01-03T19:00:00Z','partial','2020-01-03T10:00:00Z','2020-01-03T18:00:00Z')
+    then raise exception 'Daily interval preference does not require a wider or equivalent range'; end if;
+end
+$$;
 rollback;

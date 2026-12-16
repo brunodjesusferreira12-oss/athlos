@@ -63,6 +63,23 @@ test('Drive archives after persisting the verified receipt and retries move with
   assert.deepEqual(journal,['post','move','archive_error','move']);
 });
 
+test('Health reserves capacity for recent exports and the historical backlog',()=>{
+  const entries=[1,9,8,5,7,6,4,3,2];
+  const files=entries.map(day=>({getId:()=>String(day),getLastUpdated:()=>new Date(0),
+    getName:()=>`health-export-json-2020-01-01-0000_to_2020-01-${String(day).padStart(2,'0')}-0800.json`}));
+  let cursor=0;
+  const iterator={hasNext:()=>cursor<files.length,next:()=>files[cursor++]};
+  const props={getProperty:key=>({'athlos:HEALTH:9:retry':'2','athlos:HEALTH:2':'0:received'})[key]??null};
+  const scope={};
+  runInNewContext(source,scope);
+  const selected=scope.athlosHealthHistoryFiles_(iterator,props,'health-export-json-',1);
+  const ids=[];
+  while(selected.files.hasNext()) ids.push(selected.files.next().getId());
+  assert.deepEqual(ids,['8','7','6','1','3']);
+  assert.equal(selected.deferred,1);
+  assert.equal(selected.waiting,2);
+});
+
 test('an approved adaptation is queued once and its Drive receipt is sent only after Hypertro archives it',()=>{
   const sha='ab'.repeat(32);
   const id='fed00000-0000-4000-8000-000000000001';

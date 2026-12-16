@@ -21,7 +21,7 @@ function syncAthlosReports() { syncAthlosDrive_('REPORTS','athlos-report-'); }
 function syncAthlosNutrition() { syncAthlosDrive_('NUTRITION','athlos-nutrition-'); }
 function syncAthlosHypertro() { syncAthlosDrive_('HYPERTRO','hypertro-'); }
 
-const ATHLOS_SYNC_VERSION = '2026-12-14.5';
+const ATHLOS_SYNC_VERSION = '2026-12-16.1';
 const ATHLOS_SYNC_REASONS = new Set([
   'integration_disabled','unauthorized','invalid_export_id','invalid_content_type','invalid_body','payload_too_large',
   'checksum_mismatch','preview_fixture_required','unsupported_export','no_supported_data','source_conflict',
@@ -59,6 +59,31 @@ function athlosResponseReason_(response,http) {
 function athlosDigest_(bytes) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,bytes)
     .map(value=>((value+256)%256).toString(16).padStart(2,'0')).join('');
+}
+
+function athlosHealthHistoryFiles_(files, props, prefix, now) {
+  const ready=[];
+  let eligible=0, deferred=0;
+  while (files.hasNext()) {
+    const file=files.next(), name=file.getName();
+    if (!name.startsWith(prefix) || !name.endsWith('.json')) continue;
+    eligible++;
+    const modified=file.getLastUpdated().getTime();
+    const key='athlos:HEALTH:'+file.getId();
+    if (props.getProperty(key)?.startsWith(modified+':')) continue;
+    if (Number(props.getProperty(key+':retry'))>now) { deferred++; continue; }
+    const windowEnd=/_to_(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})\.json$/.exec(name);
+    const freshness=windowEnd ? Date.parse(windowEnd[1]+'T'+windowEnd[2]+':'+windowEnd[3]+':00-03:00') : modified;
+    ready.push({file,modified,freshness:Number.isFinite(freshness)?freshness:modified});
+  }
+  ready.sort((left,right)=>right.freshness-left.freshness || right.modified-left.modified);
+  const recent=ready.slice(0,3);
+  const historical=ready.slice(3).reverse().slice(0,2);
+  const batch=[...recent,...historical];
+  let index=0;
+  return {eligible,deferred,waiting:ready.length-batch.length,files:{
+    hasNext:()=>index<batch.length,next:()=>batch[index++].file,
+  }};
 }
 
 function syncAthlosDrive_(kind,prefix,pilot,history=false) {
@@ -110,7 +135,9 @@ function syncAthlosDrive_(kind,prefix,pilot,history=false) {
       code='history_folder_not_private';
       throw new Error('A pasta de origem precisa continuar privada');
     }
-    const files = folder.getFiles();
+    const originalFiles = folder.getFiles();
+    const priority = history && kind==='HEALTH' ? athlosHealthHistoryFiles_(originalFiles,props,prefix,Date.now()) : null;
+    const files = priority?.files ?? originalFiles;
     let attempts = 0, eligible = 0, deferred = 0, delivered = 0;
     const rejected=[];
     stage='drive_metadata';
@@ -186,7 +213,8 @@ function syncAthlosDrive_(kind,prefix,pilot,history=false) {
       }
     }
     if (history) console.log(JSON.stringify({version:ATHLOS_SYNC_VERSION,source:kind,stage:'history_summary',
-      eligible,attempts,delivered,deferred,rejected:rejected.length}));
+      eligible:priority?.eligible ?? eligible,attempts,delivered,deferred:priority?.deferred ?? deferred,
+      remaining:priority?.waiting ?? null,rejected:rejected.length}));
     if (rejected.length) {
       stage='summary';
       const failure=rejected[0];
@@ -279,7 +307,7 @@ function syncAthlosSportsHistory() {
   if (props.getProperty('ATHLOS_SPORTS_HISTORY_ENABLED')==='true') {
     for (const [kind,pilot] of Object.entries(ATHLOS_PILOT_SOURCES)) {
       try { syncAthlosDrive_(kind,pilot.prefix,null,true); }
-      catch { failed.push(kind); }
+      catch (error) { failed.push(error instanceof Error ? error.message : kind); }
     }
   }
   if (props.getProperty('ATHLOS_REPORTS_RECEIVER')===athlosProductionReceiver_('REPORTS')) {
