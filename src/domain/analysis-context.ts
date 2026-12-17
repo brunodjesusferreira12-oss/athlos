@@ -862,3 +862,5 @@ export function buildAnalysisContext(input: AnalysisContextInput) {
     gaps,
   };
 }
+
+export type AnalysisContextPayload = ReturnType<typeof buildAnalysisContext>;
