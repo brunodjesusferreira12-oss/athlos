@@ -21,7 +21,7 @@ function syncAthlosReports() { syncAthlosDrive_('REPORTS','athlos-report-'); }
 function syncAthlosNutrition() { syncAthlosDrive_('NUTRITION','athlos-nutrition-'); }
 function syncAthlosHypertro() { syncAthlosDrive_('HYPERTRO','hypertro-'); }
 
-const ATHLOS_SYNC_VERSION = '2026-12-16.1';
+const ATHLOS_SYNC_VERSION = '2026-12-17.1';
 const ATHLOS_SYNC_REASONS = new Set([
   'integration_disabled','unauthorized','invalid_export_id','invalid_content_type','invalid_body','payload_too_large',
   'checksum_mismatch','preview_fixture_required','unsupported_export','no_supported_data','source_conflict',
@@ -319,6 +319,10 @@ function syncAthlosSportsHistory() {
     try { syncAthlosHypertroAdaptations(); }
     catch { failed.push('HYPERTRO_ADAPTATIONS'); }
   }
+  if (props.getProperty('ATHLOS_ANALYSIS_CONTEXT_ENABLED')==='true') {
+    try { syncAthlosAnalysisContext(); }
+    catch { console.error(JSON.stringify({version:ATHLOS_SYNC_VERSION,stage:'analysis_context',code:'sync_error'})); }
+  }
   if (failed.length) throw new Error('ATHLOS sincronização pendente em '+failed.join(', ')+'. Consulte os registros por fonte.');
 }
 
@@ -528,4 +532,121 @@ function configureAthlosOtherIntegrationsPreview() {
     ATHLOS_NUTRITION_FAILURES:'1QyjfLt3c3dPHEUFpGsZF3niRsVEUVDM3',
     ATHLOS_NUTRITION_RECEIVER:base+'nutrition',
   },false);
+}
+
+/**
+ * Adiciona espelhamento somente-leitura do contexto consolidado do ATHLOS no Google Drive.
+ * Requer as Script Properties:
+ *   - ATHLOS_ANALYSIS_CONTEXT_ENABLED   ("true")
+ *   - ATHLOS_ANALYSIS_CONTEXT_ENDPOINT  ("https://athlos-lake.vercel.app/api/integrations/analysis-context?days=365")
+ *   - ATHLOS_ANALYSIS_CONTEXT_TOKEN     (segredo dedicado, igual ao Vercel)
+ *   - ATHLOS_ANALYSIS_CONTEXT_FOLDER_ID (ID da pasta privada dedicada ao espelho no Drive)
+ * Preenchida automaticamente na 1a execucao:
+ *   - ATHLOS_ANALYSIS_CONTEXT_FILE_ID
+ */
+function syncAthlosAnalysisContext() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('ATHLOS_ANALYSIS_CONTEXT_ENABLED') !== 'true') {
+    console.log(JSON.stringify({version:ATHLOS_SYNC_VERSION,stage:'analysis_context',skipped:'disabled'}));
+    return;
+  }
+
+  const endpoint = props.getProperty('ATHLOS_ANALYSIS_CONTEXT_ENDPOINT') || '';
+  const token = props.getProperty('ATHLOS_ANALYSIS_CONTEXT_TOKEN') || '';
+  const folderId = props.getProperty('ATHLOS_ANALYSIS_CONTEXT_FOLDER_ID') || '';
+  if (!/^https:\/\/[^/]+\/api\/integrations\/analysis-context(?:\?.*)?$/.test(endpoint) ||
+      !token || token.length < 32 || token !== token.trim() || !folderId) {
+    throw new Error('Configuracao de ATHLOS_ANALYSIS_CONTEXT invalida ou incompleta.');
+  }
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    console.log(JSON.stringify({version:ATHLOS_SYNC_VERSION,stage:'analysis_context',skipped:'lock_busy'}));
+    return;
+  }
+
+  try {
+    const folder = DriveApp.getFolderById(folderId);
+    if (folder.getSharingAccess() !== DriveApp.Access.PRIVATE || folder.getEditors().length || folder.getViewers().length) {
+      throw new Error('A pasta do espelho analysis-context precisa continuar privada.');
+    }
+
+    const headers = {Authorization:'Bearer '+token};
+    const bypass = props.getProperty('ATHLOS_VERCEL_AUTOMATION_BYPASS');
+    if (bypass && !endpoint.startsWith(athlosProductionReceiver_('ANALYSIS-CONTEXT'))) {
+      headers['x-vercel-protection-bypass'] = bypass;
+    }
+
+    const res = UrlFetchApp.fetch(endpoint,{
+      method:'get',
+      headers,
+      followRedirects:false,
+      muteHttpExceptions:true,
+    });
+
+    const code = res.getResponseCode();
+    if (code !== 200) {
+      throw new Error('analysis-context HTTP '+code);
+    }
+
+    const body = res.getContentText('UTF-8');
+    const bytes = Utilities.newBlob(body,'application/json').getBytes();
+    const actualSha = athlosDigest_(bytes);
+    const responseHeaders = res.getAllHeaders ? res.getAllHeaders() : {};
+    let expectedSha = '';
+    for (const hk in responseHeaders) {
+      if (Object.prototype.hasOwnProperty.call(responseHeaders,hk) && hk.toLowerCase() === 'x-athlos-sha256') {
+        expectedSha = String(responseHeaders[hk] || '').trim().toLowerCase();
+        break;
+      }
+    }
+    if (!expectedSha || expectedSha !== actualSha) {
+      throw new Error('SHA-256 ausente ou divergente no espelho analysis-context.');
+    }
+
+    const parsed = JSON.parse(body);
+    if (!parsed || parsed.schema_version !== 'analysis-context-v1' || !parsed.report_day) {
+      throw new Error('Payload invalido em analysis-context.');
+    }
+
+    const fileName = 'athlos-analysis-context.json';
+    const savedFileId = props.getProperty('ATHLOS_ANALYSIS_CONTEXT_FILE_ID') || '';
+    let file = null;
+
+    if (savedFileId) {
+      try {
+        const candidate = DriveApp.getFileById(savedFileId);
+        if (!candidate.isTrashed()) file = candidate;
+      } catch {}
+    }
+
+    if (!file) {
+      const existing = folder.getFilesByName(fileName);
+      if (existing.hasNext()) {
+        file = existing.next();
+      }
+    }
+
+    if (file) {
+      file.setContent(body);
+    } else {
+      file = folder.createFile(fileName,body,MimeType.PLAIN_TEXT);
+    }
+
+    props.setProperty('ATHLOS_ANALYSIS_CONTEXT_FILE_ID',file.getId());
+    props.setProperty('ATHLOS_ANALYSIS_CONTEXT_LAST_SHA256',actualSha);
+
+    console.log(JSON.stringify({
+      version:ATHLOS_SYNC_VERSION,
+      stage:'analysis_context',
+      status:'updated',
+      http:code,
+      bytes:bytes.length,
+      report_day:parsed.report_day,
+      gaps:Array.isArray(parsed.gaps) ? parsed.gaps.length : 0,
+      sha256_short:actualSha.slice(0,12),
+    }));
+  } finally {
+    lock.releaseLock();
+  }
 }

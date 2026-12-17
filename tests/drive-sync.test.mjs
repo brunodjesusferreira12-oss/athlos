@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
@@ -388,4 +389,130 @@ test('scheduled sync continues independent sources and reports the failed source
   scope.syncAthlosNutrition=()=>calls.push('nutrition');
   assert.throws(()=>scope.syncAthlosScheduled(),/^Error: ATHLOS: sincronização pendente em REPORTS$/);
   assert.deepEqual(calls,['health','hypertro','nutrition']);
+});
+
+function analysisContextMirrorScenario(overrides={}) {
+  const payload=overrides.body ?? JSON.stringify({schema_version:'analysis-context-v1',report_day:'2026-12-17',gaps:['sleep_missing']});
+  const sha=createHash('sha256').update(payload,'utf8').digest('hex');
+  const state=new Map(Object.entries({
+    ATHLOS_ANALYSIS_CONTEXT_ENABLED:'true',
+    ATHLOS_ANALYSIS_CONTEXT_ENDPOINT:'https://athlos-lake.vercel.app/api/integrations/analysis-context?days=365',
+    ATHLOS_ANALYSIS_CONTEXT_TOKEN:'analysis-secret-fixture-'.repeat(2),
+    ATHLOS_ANALYSIS_CONTEXT_FOLDER_ID:'mirror-folder',
+    ATHLOS_VERCEL_AUTOMATION_BYPASS:'preview-bypass',
+    ...overrides.props,
+  }));
+  const filesById=new Map();
+  const folderFiles=[];
+  const logs=[], requests=[];
+  let createdCount=0, setContentCount=0;
+  const iter=items=>{let i=0;return {hasNext:()=>i<items.length,next:()=>items[i++]};};
+  const makeFile=(id,name,initial)=>{
+    const file={
+      _content:initial,
+      _trashed:false,
+      getId:()=>id,
+      getName:()=>name,
+      isTrashed:()=>file._trashed,
+      setContent:next=>{setContentCount++;file._content=next;},
+    };
+    filesById.set(id,file);
+    return file;
+  };
+  if (overrides.existingFile) {
+    const f=makeFile('existing-id','athlos-analysis-context.json','{}');
+    folderFiles.push(f);
+  }
+  const scope={
+    LockService:{getScriptLock:()=>({tryLock:()=>overrides.lockBusy?false:true,releaseLock:()=>{}})},
+    PropertiesService:{getScriptProperties:()=>({
+      getProperty:key=>state.get(key)??null,
+      setProperty:(key,value)=>state.set(key,value),
+    })},
+    DriveApp:{
+      Access:{PRIVATE:0,ANYONE:1},
+      getFolderById:id=>{
+        assert.equal(id,'mirror-folder');
+        return {
+          getSharingAccess:()=>overrides.nonPrivate?1:0,
+          getEditors:()=>overrides.hasEditors?['other@example.com']:[],
+          getViewers:()=>[],
+          getFilesByName:name=>iter(folderFiles.filter(f=>f.getName()===name)),
+          createFile:(name,content)=>{
+            createdCount++;
+            const f=makeFile('created-id-'+createdCount,name,content);
+            folderFiles.push(f);
+            return f;
+          },
+        };
+      },
+      getFileById:id=>{
+        if (!filesById.has(id)) throw new Error('missing');
+        return filesById.get(id);
+      },
+    },
+    Utilities:{
+      DigestAlgorithm:{SHA_256:0},
+      newBlob:str=>({getBytes:()=>Buffer.from(str,'utf8')}),
+      computeDigest:(_alg,bytes)=>[...createHash('sha256').update(Buffer.from(bytes)).digest()],
+    },
+    MimeType:{PLAIN_TEXT:'text/plain'},
+    UrlFetchApp:{fetch:(url,opts)=>{
+      requests.push({url,opts});
+      return {
+        getResponseCode:()=>overrides.httpStatus ?? 200,
+        getContentText:()=>payload,
+        getAllHeaders:()=>overrides.headers ?? {'X-Athlos-Sha256':sha},
+      };
+    }},
+    console:{log:entry=>logs.push(JSON.parse(entry)),error:entry=>logs.push(JSON.parse(entry))},
+  };
+  runInNewContext(source,scope);
+  return {scope,state,logs,requests,folderFiles,getCounts:()=>({createdCount,setContentCount}),sha};
+}
+
+test('analysis-context mirror skips when disabled and creates then updates a single Drive file when enabled',()=>{
+  const disabled=analysisContextMirrorScenario({props:{ATHLOS_ANALYSIS_CONTEXT_ENABLED:'false'}});
+  disabled.scope.syncAthlosAnalysisContext();
+  assert.equal(disabled.requests.length,0);
+  assert.deepEqual(disabled.logs,[{version:'2026-12-17.1',stage:'analysis_context',skipped:'disabled'}]);
+
+  const active=analysisContextMirrorScenario();
+  active.scope.syncAthlosAnalysisContext();
+  assert.equal(active.requests.length,1);
+  assert.equal(active.requests[0].opts.headers['x-vercel-protection-bypass'],undefined);
+  assert.deepEqual(active.getCounts(),{createdCount:1,setContentCount:0});
+  assert.equal(active.state.get('ATHLOS_ANALYSIS_CONTEXT_FILE_ID'),'created-id-1');
+  assert.equal(active.state.get('ATHLOS_ANALYSIS_CONTEXT_LAST_SHA256'),active.sha);
+
+  active.scope.syncAthlosAnalysisContext();
+  assert.deepEqual(active.getCounts(),{createdCount:1,setContentCount:1});
+  assert.equal(active.folderFiles.length,1);
+});
+
+test('analysis-context mirror validates SHA-256, HTTP status, payload, privacy, and preview bypass',()=>{
+  assert.throws(()=>analysisContextMirrorScenario({headers:{'X-Athlos-Sha256':'0'.repeat(64)}}).scope.syncAthlosAnalysisContext(),/SHA-256/);
+  assert.throws(()=>analysisContextMirrorScenario({headers:{}}).scope.syncAthlosAnalysisContext(),/SHA-256/);
+  assert.throws(()=>analysisContextMirrorScenario({httpStatus:503}).scope.syncAthlosAnalysisContext(),/HTTP 503/);
+  assert.throws(()=>analysisContextMirrorScenario({body:JSON.stringify({schema_version:'wrong'})}).scope.syncAthlosAnalysisContext(),/Payload/);
+  assert.throws(()=>analysisContextMirrorScenario({nonPrivate:true}).scope.syncAthlosAnalysisContext(),/privada/);
+  assert.throws(()=>analysisContextMirrorScenario({hasEditors:true}).scope.syncAthlosAnalysisContext(),/privada/);
+
+  const preview=analysisContextMirrorScenario({
+    props:{ATHLOS_ANALYSIS_CONTEXT_ENDPOINT:'https://athlos-preview.vercel.app/api/integrations/analysis-context?days=365'},
+  });
+  preview.scope.syncAthlosAnalysisContext();
+  assert.equal(preview.requests[0].opts.headers['x-vercel-protection-bypass'],'preview-bypass');
+});
+
+test('syncAthlosSportsHistory isolates analysis-context mirror errors without failing sports ingestion',()=>{
+  const logs=[];
+  const scope={
+    PropertiesService:{getScriptProperties:()=>({getProperty:key=>key==='ATHLOS_ANALYSIS_CONTEXT_ENABLED'?'true':null})},
+    console:{error:entry=>logs.push(JSON.parse(entry))},
+  };
+  runInNewContext(source,scope);
+  scope.syncAthlosAnalysisContext=()=>{throw new Error('mirror_failure');};
+  scope.syncAthlosSportsHistory();
+  assert.deepEqual(logs,[{version:'2026-12-17.1',stage:'analysis_context',code:'sync_error'}]);
 });
