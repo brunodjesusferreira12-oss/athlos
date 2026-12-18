@@ -57,7 +57,7 @@ const GEMINI_OUTPUT_SCHEMA = {
     },
     presentation_summary: {
       type: 'string',
-      description: 'Resumo executivo em 1 ou 2 frases curtas para o cabecalho do app.',
+      description: 'Resumo executivo em 1 ou 2 frases curtas para o cabeçalho do app, destacando o principal desvio ou lacuna quando houver.',
     },
     body: {
       type: 'string',
@@ -97,6 +97,12 @@ function parseDateUTC(isoDate: string): Date {
 
 function formatDateUTC(dt: Date): string {
   return dt.toISOString().slice(0, 10);
+}
+
+function shiftDateISO(isoDate: string, deltaDays: number): string {
+  const dt = parseDateUTC(isoDate);
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return formatDateUTC(dt);
 }
 
 export function resolveTargetPeriods(
@@ -170,9 +176,9 @@ export function getConfiguredModels(): string[] {
   return list.length > 0 ? list : DEFAULT_MODELS;
 }
 
-function sanitizeForGemini(context: AnalysisContextPayload): Record<string, unknown> {
+function sanitizeForGemini(data: unknown): Record<string, unknown> {
   // Remove chaves internas que nao ajudam na analise (ex.: user_id residual ou IDs de recibo)
-  const clone = JSON.parse(JSON.stringify(context)) as Record<string, unknown>;
+  const clone = JSON.parse(JSON.stringify(data)) as Record<string, unknown>;
   const stripKeys = new Set(['user_id', 'owner_id', 'id', 'observation_id']);
 
   const walk = (node: unknown): unknown => {
@@ -191,57 +197,147 @@ function sanitizeForGemini(context: AnalysisContextPayload): Record<string, unkn
   return walk(clone) as Record<string, unknown>;
 }
 
+export function compactContextForGemini(
+  context: AnalysisContextPayload,
+  kind: ReportKind
+): Record<string, unknown> {
+  if (kind !== 'daily') {
+    return sanitizeForGemini(context);
+  }
+
+  const cutoff10d = shiftDateISO(context.report_day, -9);
+  const cutoff3d = shiftDateISO(context.report_day, -2);
+
+  const compacted = {
+    ...context,
+    daily_recent_14d: context.daily_recent_14d.slice(-10),
+    sisrun: {
+      current_week: context.sisrun.current_week,
+    },
+    running: {
+      weekly_volume_90d: context.running.weekly_volume_90d.slice(-4),
+      sessions_last_28d: context.running.sessions_last_28d
+        .filter((r) => String(r.local_date ?? '') >= cutoff10d)
+        .map((r) => {
+          if (String(r.local_date ?? '') >= cutoff3d) return r;
+          const { splits: _omitSplits, ...rest } = r;
+          return rest;
+        }),
+      unassigned_shoe_keys_28d: context.running.unassigned_shoe_keys_28d.filter(
+        (r) => String(r.date ?? '') >= cutoff10d
+      ),
+    },
+    strength: {
+      recent_lower_body_48h: context.strength.recent_lower_body_48h,
+      sessions_last_28d: context.strength.sessions_last_28d
+        .filter((s) => s.local_date >= cutoff10d)
+        .slice(0, 3),
+    },
+    shoes: {
+      inventory: context.shoes.inventory
+        .filter((s) => s.status !== 'retired')
+        .map((s) => ({
+          slug: s.slug,
+          model: s.model,
+          status: s.status,
+          role: s.role,
+          drop_mm: s.drop_mm,
+          plate: s.plate,
+          total_km: s.total_km,
+          optimal_km_min: s.optimal_km_min,
+          optimal_km_max: s.optimal_km_max,
+          alert_status: s.alert_status,
+          last_used_date: s.last_used_date,
+        })),
+      recent_assignments_28d: context.shoes.recent_assignments_28d.filter(
+        (a) => String(a.local_date ?? '') >= cutoff10d
+      ),
+    },
+    body_composition: {
+      assessments_latest_12: context.body_composition.assessments_latest_12.slice(0, 2),
+      legacy_anthropometry_latest_6: context.body_composition.legacy_anthropometry_latest_6.slice(0, 1),
+    },
+    nutrition: {
+      active_plans: context.nutrition.active_plans.slice(0, 1),
+      tdee_calibration_28d: context.nutrition.tdee_calibration_28d,
+    },
+  };
+
+  return sanitizeForGemini(compacted);
+}
+
 function buildSystemInstruction(period: ReportPeriod): string {
   const common = [
-    'Voce e o analista pessoal de desempenho esportivo do sistema ATHLOS (fuso America/Fortaleza).',
-    'Responda em portugues do Brasil, com tom direto, objetivo e acionavel — evite tom defensivo de auditoria e nao repita ressalvas em todo paragrafo.',
-    'Use exclusivamente os numeros presentes no JSON fornecido. Nunca invente sono, VFC, FC, RPE, RIR, peso, ingestao nutricional ou tenis usado.',
-    'Valores null significam ausencia de dado, nunca zero. Nao altere automaticamente prescricoes do treinador (SisRUN) nem fichas do Hypertro.',
-    'Metas de referencia (horizonte agosto/2027): 5 km sub-21 (4:12/km), 10 km sub-45 (4:30/km) e meia maratona sub-1h40 (~4:44/km).',
-    'Historico fisico: dor lateral no joelho / banda iliotibial (ITB). Considere equipamento, drop e fadiga muscular ao comentar conforto, sem fazer diagnostico medico.',
-    'Rodizio ativo de tenis: Qiaodan Leili GT 2.0 (PEBA sem placa, drop 8 mm — progressivo, tempo/Z3, longao moderado), Qiaodan Leili TG 1.0 (drop 7 mm — rodagem leve/Z2, volume), Anta C202 7 (placa carbono, drop 6 mm — fartlek, tiros, limiar, calor/chuva) e Adidas Adizero Adios Pro 4 (apenas provas-alvo; preservar pico elastico). Adidas Rapidmove ADV 2 exclusivo musculacao. Evo SL e Superblast 2 aposentados.',
-    'Considere que um treino concluido hoje nao e recomendacao pendente.',
-    'Sempre que citar mudanca relevante, compare com a referencia individual (mediana/IQR 7, 28 ou 90 dias) e informe o tamanho da amostra quando disponivel.',
-    'Retorne apenas JSON valido seguindo o schema solicitado.',
+    'Você é o analista pessoal de desempenho esportivo do sistema ATHLOS (fuso America/Fortaleza).',
+    'Responda em português do Brasil, com tom direto, objetivo e acionável — evite tom defensivo de auditoria e não repita ressalvas em todo parágrafo.',
+    'Use exatamente os cabeçalhos Markdown (## ...) indicados abaixo, sem copiar as instruções nem adicionar parênteses ou travessões nos títulos.',
+    'Formate os números no padrão brasileiro (vírgula decimal e ponto de milhar, ex.: 31,8 ms, 3.733,9 kg, 69,2%).',
+    'Chame known_volume_sets de "séries com carga registrada" (nunca use "volume útil").',
+    'Em presentation_summary, aponte o principal desvio ou lacuna quando houver (ex.: FC de repouso acima da mediana de 28 dias ou sono ausente), em vez de rotular a recuperação como "estável" apenas pela VFC.',
+    'Use exclusivamente os números presentes no JSON fornecido. Nunca invente sono, VFC, FC, RPE, RIR, peso, ingestão nutricional ou tênis usado.',
+    'Valores null significam ausência de dado, nunca zero. Não altere automaticamente prescrições do treinador (SisRUN) nem fichas do Hypertro.',
+    'Metas de referência (horizonte agosto/2027): 5 km sub-21 (4:12/km), 10 km sub-45 (4:30/km) e meia maratona sub-1h40 (~4:44/km).',
+    'Histórico físico: dor lateral no joelho / banda iliotibial (ITB). Considere equipamento, drop e fadiga muscular ao comentar conforto, sem fazer diagnóstico médico.',
+    'Rodízio ativo de tênis: Qiaodan Leili GT 2.0 (PEBA sem placa, drop 8 mm — progressivo, tempo/Z3, longão moderado), Qiaodan Leili TG 1.0 (drop 7 mm — rodagem leve/Z2, volume), Anta C202 7 (placa carbono, drop 6 mm — fartlek, tiros, limiar, calor/chuva) e Adidas Adizero Adios Pro 4 (apenas provas-alvo; preservar pico elástico). Adidas Rapidmove ADV 2 exclusivo musculação. Evo SL e Superblast 2 aposentados.',
+    'Considere que um treino concluído hoje não é recomendação pendente.',
+    'Sempre que citar mudança relevante, compare com a referência individual (mediana/IQR 7, 28 ou 90 dias) e informe o tamanho da amostra quando disponível.',
+    'Retorne apenas JSON válido seguindo o schema solicitado.',
   ];
 
   if (period.kind === 'daily') {
     return [
       ...common,
-      'CADENCIA: DIARIA (leitura rapida no celular, menos de 1 minuto).',
-      'Estruture o campo body em Markdown conciso com estas secoes:',
-      '## Hoje (resumo de acao) — treino previsto/feito, tenis sugerido e motivo em 1 frase.',
-      '## Recuperacao — sono efetivo, VFC e FC de repouso vs. mediana de 28 dias (foque no que saiu do padrao ou faltou).',
-      '## Sessao anterior — apenas desvios relevantes frente ao SisRUN ou ultima sessao comparavel do Hypertro (mencione cobertura de carga).',
-      '## Foco nutricional — carboidrato/proteina/hidratacao ajustados ao estimulo de hoje (ou nota se houver tendencia de peso/TDEE).',
-      '## Check-in rapido — ate 3 perguntas curtas para o atleta registrar no app (ex.: pernas/joelho lateral, tenis usado, RPE/RIR).',
+      'CADÊNCIA: DIÁRIA (leitura rápida no celular, menos de 1 minuto).',
+      'Estruture o campo body em Markdown conciso usando exatamente estes cabeçalhos:',
+      '## Hoje',
+      '  Treino previsto ou já concluído hoje, tênis recomendado e motivo em 1 frase.',
+      '## Recuperação',
+      '  Sono efetivo, VFC e FC de repouso comparados à mediana de 28 dias (foque no que saiu do padrão ou faltou).',
+      '## Sessão anterior',
+      '  Destaque primeiro a sessão concluída mais recente (ex.: corrida de ontem vs. SisRUN), sem omitir a corrida de ontem, e cite a última musculação comparável quando fizer sentido (com cobertura de séries com carga registrada).',
+      '## Foco nutricional',
+      '  Carboidrato, proteína e hidratação ajustados ao estímulo de hoje (ou nota se houver tendência de peso/TDEE).',
+      '## Check-in rápido',
+      '  Até 3 perguntas curtas para o atleta registrar no app (ex.: pernas/joelho lateral, tênis usado, RPE/RIR).',
     ].join('\n');
   }
 
   if (period.kind === 'weekly') {
     return [
       ...common,
-      `CADENCIA: SEMANAL (semana civil completa ${period.period_start} a ${period.period_end}).`,
-      'Estruture o campo body em Markdown aprofundado e escaneavel com tabelas compactas:',
-      '## Principais achados (3 a 5)',
-      '## Corrida e eficiencia aerobica (aderencia SisRUN, volume, longao, ritmo/FC comparaveis e metas agosto/2027)',
-      '## Musculacao e concorrencia (progressao/estagnacao por exercicio comparavel, cobertura, inferiores vs. corrida)',
-      '## Composicao corporal e nutricao (media movel 7d, ultima faixa % gordura/metodo, aderencia e hidratacao)',
-      '## Rodizio da semana vigente (tabela com corridas previstas, 1a escolha, alternativa, justificativa tecnica e km estimados por par)',
-      '## Prioridades da proxima semana (pontos praticos e alinhamento com o treinador)',
+      `CADÊNCIA: SEMANAL (semana civil completa ${period.period_start} a ${period.period_end}).`,
+      'Estruture o campo body em Markdown aprofundado e escaneável com tabelas compactas usando exatamente estes cabeçalhos:',
+      '## Principais achados',
+      '  3 a 5 achados principais cruzando carga, recuperação, composição corporal e nutrição.',
+      '## Corrida e eficiência aeróbica',
+      '  Aderência ao SisRUN, volume semanal, longão, ritmo/FC em treinos comparáveis e metas agosto/2027.',
+      '## Musculação e concorrência',
+      '  Progressão ou estagnação por exercício comparável, cobertura de séries com carga registrada e impacto de inferiores na corrida.',
+      '## Composição corporal e nutrição',
+      '  Tendência semanal de peso (média móvel 7d), última faixa de % de gordura/método, aderência nutricional e hidratação.',
+      '## Rodízio da semana vigente',
+      '  Tabela com corridas previstas, 1ª escolha de tênis, alternativa, justificativa técnica e km estimados por par.',
+      '## Prioridades da próxima semana',
+      '  Pontos práticos para a semana e alinhamento com o treinador.',
     ].join('\n');
   }
 
   return [
     ...common,
-    `CADENCIA: MENSAL (mes civil encerrado ${period.period_start} a ${period.period_end}).`,
-    'Estruture o campo body em Markdown estrategico com tabelas compactas:',
-    '## Termometro agosto/2027 (eficiencia, volume e consistencia sem cravar previsao de tempo)',
-    '## Forca e treinamento concorrente (tendencias, platos e justificativa para manter ou discutir revisao da ficha)',
-    '## Recuperacao longitudinal (sono, VFC, FC repouso, carga e relatos de joelho lateral/ITB)',
-    '## Composicao corporal e TDEE (evolucao de peso/% gordura por metodo e calibracao calorica se houver amostra)',
-    '## Auditoria do rodizio de tenis (distribuicao de km, proximidade de limite de vida util — atencao ao Adios Pro 4 e Anta C202 7)',
-    '## Plano do proximo mes (3 a 5 prioridades mensuraveis e criterios de reavaliacao)',
+    `CADÊNCIA: MENSAL (mês civil encerrado ${period.period_start} a ${period.period_end}).`,
+    'Estruture o campo body em Markdown estratégico com tabelas compactas usando exatamente estes cabeçalhos:',
+    '## Termômetro agosto/2027',
+    '  Eficiência aeróbica, volume e consistência frente aos ritmos-alvo, sem cravar previsão de tempo de prova.',
+    '## Força e treinamento concorrente',
+    '  Tendências por grupo/exercício comparável, platôs e justificativa baseada em dados para manter ou discutir revisão da ficha.',
+    '## Recuperação longitudinal',
+    '  Tendências de sono, VFC, FC de repouso cruzadas com carga e relatos subjetivos/joelho lateral (ITB), sem diagnóstico médico.',
+    '## Composição corporal e TDEE',
+    '  Evolução de peso e % de gordura por método/confiança e calibração real de TDEE se houver amostra suficiente.',
+    '## Auditoria do rodízio de tênis',
+    '  Distribuição de km no mês, proximidade de limite de vida útil (atenção ao Adios Pro 4 e Anta C202 7) e conforto.',
+    '## Plano do próximo mês',
+    '  3 a 5 prioridades mensuráveis, critérios de reavaliação e o que alinhar com treinador ou nutricionista.',
   ].join('\n');
 }
 
@@ -474,7 +570,7 @@ export async function generateAthlosReportWithGemini(params: {
   const doFetch = params.fetchImpl ?? fetch;
   const doSleep = params.sleepImpl ?? sleep;
   const attempts: GenerationAttemptLog[] = [];
-  const sanitizedContext = sanitizeForGemini(params.context);
+  const sanitizedContext = compactContextForGemini(params.context, params.period.kind);
   const systemInstruction = buildSystemInstruction(params.period);
 
   const userText = [

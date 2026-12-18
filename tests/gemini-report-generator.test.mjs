@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAnalysisContext } from '../src/domain/analysis-context.ts';
 import {
+  compactContextForGemini,
   generateAthlosReportWithGemini,
   getConfiguredModels,
   resolveTargetPeriods,
@@ -242,4 +243,146 @@ test('generateAthlosReportWithGemini retries retryable HTTP errors and falls bac
   assert.equal(res.meta.attempts[2].status, 400);
   assert.equal(res.meta.attempts[3].status, 'invalid_output');
   assert.equal(res.report.revision, 2);
+});
+
+test('daily prompt enforces clean PT-BR headings/rules and compacts payload while preserving full 14d presentation series', async () => {
+  const sleepObs = Array.from({ length: 14 }, (_, idx) => {
+    const day = `2026-12-${String(idx + 4).padStart(2, '0')}`;
+    return {
+      source: 'health_export_kit',
+      kind: 'sleep',
+      external_id: `sleep-${day}`,
+      local_date: day,
+      started_at: `${day}T01:00:00Z`,
+      ended_at: `${day}T08:00:00Z`,
+      observed_at: `${day}T09:00:00Z`,
+      revision: 1,
+      data: { asleepSec: 23400 + idx * 60, durationSec: 25200, awakeSec: 1800, stages: [] },
+    };
+  });
+
+  const context = makeContext({
+    observations: [
+      ...sleepObs,
+      {
+        source: 'health_export_kit',
+        kind: 'workout',
+        external_id: 'run-old',
+        local_date: '2026-12-01',
+        started_at: '2026-12-01T08:30:00Z',
+        ended_at: '2026-12-01T09:10:00Z',
+        observed_at: '2026-12-01T10:00:00Z',
+        revision: 1,
+        data: { type: 'Running', distanceKm: 6, durationSec: 2000, splits: [{ index: 1, paceSecPerKm: 330 }] },
+      },
+      {
+        source: 'health_export_kit',
+        kind: 'workout',
+        external_id: 'run-6d',
+        local_date: '2026-12-11',
+        started_at: '2026-12-11T08:30:00Z',
+        ended_at: '2026-12-11T09:10:00Z',
+        observed_at: '2026-12-11T10:00:00Z',
+        revision: 1,
+        data: { type: 'Running', distanceKm: 7, durationSec: 2300, splits: [{ index: 1, paceSecPerKm: 328 }] },
+      },
+      {
+        source: 'health_export_kit',
+        kind: 'workout',
+        external_id: 'run-yesterday',
+        local_date: '2026-12-16',
+        started_at: '2026-12-16T08:30:00Z',
+        ended_at: '2026-12-16T09:05:00Z',
+        observed_at: '2026-12-16T10:00:00Z',
+        revision: 1,
+        data: { type: 'Running', distanceKm: 6, durationSec: 1920, splits: [{ index: 1, paceSecPerKm: 320 }] },
+      },
+      ...['2026-12-08', '2026-12-11', '2026-12-14', '2026-12-16'].map((day, idx) => ({
+        source: 'hypertro',
+        kind: 'workout',
+        external_id: `hyp-${idx}`,
+        local_date: day,
+        started_at: `${day}T10:00:00Z`,
+        ended_at: `${day}T11:00:00Z`,
+        observed_at: `${day}T11:05:00Z`,
+        revision: 1,
+        data: {
+          type: 'Strength Training',
+          name: `Treino ${idx}`,
+          exercises: [{ id: `ex-${idx}`, name: 'Supino', sets: [{ id: 's1', type: 'work', weight_kg: 60, reps: 8 }] }],
+        },
+      })),
+    ],
+    sisrunWeeks: [
+      { starts_on: '2026-11-30', ends_on: '2026-12-06', revision: 1, sessions: [] },
+      { starts_on: '2026-12-14', ends_on: '2026-12-20', revision: 1, sessions: [] },
+    ],
+    strengthBases: [{ base_id: 'b1', revision: 1, effective_on: '2026-12-01', document: { name: 'A' } }],
+    strengthRoutine: [{ weekday: 1, base_id: 'b1', effective_on: '2026-12-01' }],
+    shoesSummary: [
+      { slug: 'qiaodan-leili-tg-1-0', model: 'TG 1.0', status: 'active', role: 'daily_trainer', total_km: 213.65, notes: 'long note' },
+      { slug: 'asics-superblast-2', model: 'Superblast 2', status: 'retired', role: 'daily_trainer', total_km: 690 },
+    ],
+  });
+
+  const compactedDaily = compactContextForGemini(context, 'daily');
+  assert.equal(compactedDaily.daily_recent_14d.length, 10);
+  assert.equal('latest_weeks' in compactedDaily.sisrun, false);
+  assert.equal('exercise_trends' in compactedDaily.strength, false);
+  assert.equal('habitual_bases' in compactedDaily.strength, false);
+  assert.equal('habitual_routine' in compactedDaily.strength, false);
+  assert.equal(compactedDaily.strength.sessions_last_28d.length, 3);
+  assert.equal(compactedDaily.shoes.inventory.length, 1);
+  assert.equal(compactedDaily.shoes.inventory[0].slug, 'qiaodan-leili-tg-1-0');
+  assert.equal('notes' in compactedDaily.shoes.inventory[0], false);
+  assert.equal(compactedDaily.running.sessions_last_28d.length, 2);
+  const yesterdayRun = compactedDaily.running.sessions_last_28d.find((r) => r.local_date === '2026-12-16');
+  const olderRun = compactedDaily.running.sessions_last_28d.find((r) => r.local_date === '2026-12-11');
+  assert.ok(Array.isArray(yesterdayRun.splits));
+  assert.equal('splits' in olderRun, false);
+
+  const fullWeekly = compactContextForGemini(context, 'weekly');
+  assert.equal(fullWeekly.daily_recent_14d.length, 14);
+  assert.ok(Array.isArray(fullWeekly.strength.exercise_trends));
+  assert.equal(fullWeekly.shoes.inventory.length, 2);
+  assert.equal(fullWeekly.sisrun.latest_weeks.length, 2);
+
+  let capturedSystem = '';
+  const res = await generateAthlosReportWithGemini({
+    apiKey: 'test-key',
+    models: ['gemini-3.8-flash'],
+    period: {
+      kind: 'daily',
+      period_start: '2026-12-17',
+      period_end: '2026-12-17',
+      report_id: 'athlos-daily-2026-12-17',
+      window_days: 90,
+    },
+    revision: 1,
+    context,
+    deadlineMs: Date.now() + 120_000,
+    now: new Date('2026-12-17T12:00:00Z'),
+    sleepImpl: async () => {},
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(String(init.body));
+      capturedSystem = body.systemInstruction.parts[0].text;
+      return new Response(
+        JSON.stringify({
+          candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(validGeminiPayload()) }] } }],
+        }),
+        { status: 200 }
+      );
+    },
+  });
+
+  const lines = capturedSystem.split('\n');
+  for (const heading of ['## Hoje', '## Recuperação', '## Sessão anterior', '## Foco nutricional', '## Check-in rápido']) {
+    assert.ok(lines.includes(heading), `missing clean heading line: ${heading}`);
+  }
+  assert.ok(capturedSystem.includes('vírgula decimal e ponto de milhar'));
+  assert.ok(capturedSystem.includes('séries com carga registrada'));
+  assert.ok(capturedSystem.includes('volume útil'));
+  assert.ok(capturedSystem.includes('corrida de ontem'));
+  assert.ok(capturedSystem.includes('presentation_summary'));
+  assert.equal(res.report.presentation.series[0].points.length, 14);
 });

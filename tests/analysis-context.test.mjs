@@ -403,3 +403,66 @@ test('unassigned running workouts and gaps are detected accurately', () => {
     assert.ok(ctx.gaps.includes(expectedGap), `missing gap: ${expectedGap}`);
   }
 });
+
+test('mobility sessions with zero loaded sets do not trigger recent_lower_body_48h while loaded mixed sessions do', () => {
+  const ctx = buildAnalysisContext(
+    baseInput({
+      observations: [
+        {
+          source: 'hypertro',
+          kind: 'workout',
+          external_id: 'hyp-mob-1',
+          local_date: '2026-12-16',
+          started_at: '2026-12-16T09:00:00Z',
+          ended_at: '2026-12-16T09:15:00Z',
+          observed_at: '2026-12-16T09:20:00Z',
+          revision: 1,
+          data: {
+            type: 'Strength Training',
+            name: 'Mobilidade global — 15 min',
+            durationSec: 900,
+            exercises: [
+              {
+                id: 'ex-mob-quad',
+                name: 'Alongamento quadríceps e posterior',
+                sets: [{ id: 's1', type: 'work', weight_kg: null, reps: 10 }],
+              },
+            ],
+          },
+        },
+        {
+          source: 'hypertro',
+          kind: 'workout',
+          external_id: 'hyp-c-mob',
+          local_date: '2026-12-17',
+          started_at: '2026-12-17T08:00:00Z',
+          ended_at: '2026-12-17T09:00:00Z',
+          observed_at: '2026-12-17T09:05:00Z',
+          revision: 1,
+          data: {
+            type: 'Strength Training',
+            name: 'Treino C + Mobilidade',
+            durationSec: 3600,
+            exercises: [
+              {
+                id: 'ex-leg-press',
+                name: 'Leg Press 45',
+                sets: [{ id: 's1', type: 'work', weight_kg: 140, reps: 10 }],
+              },
+            ],
+          },
+        },
+      ],
+    })
+  );
+
+  const mobSession = ctx.strength.sessions_last_28d.find((s) => s.session_id === 'hyp-mob-1');
+  const mixedSession = ctx.strength.sessions_last_28d.find((s) => s.session_id === 'hyp-c-mob');
+  assert.equal(mobSession?.is_mobility, true);
+  assert.equal(mobSession?.has_lower_body, false);
+  assert.equal(mixedSession?.is_mobility, false);
+  assert.equal(mixedSession?.has_lower_body, true);
+
+  assert.equal(ctx.strength.recent_lower_body_48h.length, 1);
+  assert.equal(ctx.strength.recent_lower_body_48h[0].workout_name, 'Treino C + Mobilidade');
+});

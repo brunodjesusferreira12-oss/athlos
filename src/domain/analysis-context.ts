@@ -158,6 +158,17 @@ function isLowerBodyText(text: string): boolean {
   return LOWER_BODY_TERMS.some((term) => lower.includes(term));
 }
 
+function isMobilitySession(workoutName: string | null, knownVolumeSets: number): boolean {
+  if (knownVolumeSets !== 0 || !workoutName) return false;
+  const normalized = workoutName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return /(mobilidade|mobility|alongamento|stretch|soltura|liberacao|flexibilidade|recovery|regenerativo)/.test(
+    normalized
+  );
+}
+
 function findMatchingHypertroIndex(
   obs: SportsObservationRow,
   hypertroObs: SportsObservationRow[]
@@ -251,6 +262,9 @@ function parseHypertroWorkout(obs: SportsObservationRow) {
     });
   }
 
+  const workoutName = pickString(workoutMeta, ['name']) ?? pickString(d, ['name']);
+  const isMobility = isMobilitySession(workoutName, knownVolumeSets);
+
   return {
     source: 'hypertro',
     kind: 'strength',
@@ -259,9 +273,10 @@ function parseHypertroWorkout(obs: SportsObservationRow) {
     started_at: obs.started_at,
     ended_at: obs.ended_at,
     duration_sec: pickNumber(d, ['durationSec', 'duration_seconds']),
-    workout_name: pickString(workoutMeta, ['name']) ?? pickString(d, ['name']),
+    workout_name: workoutName,
     muscle_groups: asArray(workoutMeta.muscle_groups),
-    has_lower_body: hasLowerBody,
+    is_mobility: isMobility,
+    has_lower_body: isMobility ? false : hasLowerBody,
     total_work_sets: totalWorkSets,
     known_volume_sets: knownVolumeSets,
     known_volume_kg: knownVolumeSets > 0 ? round(knownVolumeKg, 1) : null,
