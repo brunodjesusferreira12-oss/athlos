@@ -196,6 +196,44 @@ async function handle(req: NextRequest) {
   }
 
   const anyFailed = results.some((r) => r.status === 'failed' || r.status === 'publish_failed');
+  if (anyFailed) {
+    const failures = results
+      .filter((r) => r.status === 'failed' || r.status === 'publish_failed')
+      .map((r) => {
+        const rawAttempts = Array.isArray(r.attempts) ? r.attempts : [];
+        const attempts = rawAttempts
+          .filter((a): a is Record<string, unknown> => Boolean(a) && typeof a === 'object')
+          .map((a) => ({
+            model: a.model ?? null,
+            attempt: a.attempt ?? null,
+            status: a.status ?? null,
+            elapsed_ms: a.elapsed_ms ?? null,
+          }));
+        const receiverError =
+          r.receiver_response &&
+          typeof r.receiver_response === 'object' &&
+          typeof (r.receiver_response as { error?: unknown }).error === 'string'
+            ? (r.receiver_response as { error: string }).error
+            : null;
+        return {
+          report_id: r.report_id ?? null,
+          kind: r.kind ?? null,
+          status: r.status ?? null,
+          receiver_http: typeof r.receiver_http === 'number' ? r.receiver_http : null,
+          attempts,
+          error_summary:
+            typeof r.error === 'string' ? r.error.slice(0, 180) : receiverError,
+        };
+      });
+    console.error(
+      JSON.stringify({
+        stage: 'generate_report',
+        report_day: reportDay,
+        dry_run: dryRun,
+        failures,
+      })
+    );
+  }
   return reply(anyFailed ? 500 : 200, {
     ok: !anyFailed,
     report_day: reportDay,
