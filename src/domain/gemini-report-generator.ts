@@ -45,6 +45,8 @@ export interface GenerateReportResult {
 
 const DEFAULT_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 const RETRYABLE_HTTP = new Set([429, 500, 502, 503, 504]);
+export const PRIMARY_MODEL_TIMEOUT_MS = 35_000;
+export const FALLBACK_MODEL_TIMEOUT_MS = 50_000;
 
 // JSON Schema enviado ao Gemini para estruturar somente os campos autorais.
 // Metadados, provenance, gaps deterministicos e presentation.series sao montados em codigo.
@@ -255,25 +257,39 @@ export function compactContextForGemini(
     shoes: {
       inventory: context.shoes.inventory
         .filter((s) => s.status !== 'retired')
-        .map((s) => ({
-          slug: s.slug,
-          model: s.model,
-          status: s.status,
-          role: s.role,
-          midsole_foam: s.midsole_foam,
-          plate: s.plate,
-          drop_mm: s.drop_mm,
-          stack_heel_mm: s.stack_heel_mm,
-          stack_forefoot_mm: s.stack_forefoot_mm,
-          weight_g_ref: s.weight_g_ref,
-          stability_profile: s.stability_profile,
-          km_as_of: s.km_as_of,
-          total_km: s.total_km,
-          optimal_km_min: s.optimal_km_min,
-          optimal_km_max: s.optimal_km_max,
-          alert_status: s.alert_status,
-          last_used_date: s.last_used_date,
-        })),
+        .map((s) => {
+          const totalKm = Number(s.total_km);
+          const optimalMax = Number(s.optimal_km_max);
+          const remainingKmToInspection =
+            s.total_km !== null &&
+            s.total_km !== undefined &&
+            s.optimal_km_max !== null &&
+            s.optimal_km_max !== undefined &&
+            Number.isFinite(totalKm) &&
+            Number.isFinite(optimalMax)
+              ? Math.round((optimalMax - totalKm) * 100) / 100
+              : null;
+          return {
+            slug: s.slug,
+            model: s.model,
+            status: s.status,
+            role: s.role,
+            midsole_foam: s.midsole_foam,
+            plate: s.plate,
+            drop_mm: s.drop_mm,
+            stack_heel_mm: s.stack_heel_mm,
+            stack_forefoot_mm: s.stack_forefoot_mm,
+            weight_g_ref: s.weight_g_ref,
+            stability_profile: s.stability_profile,
+            km_as_of: s.km_as_of,
+            total_km: s.total_km,
+            optimal_km_min: s.optimal_km_min,
+            optimal_km_max: s.optimal_km_max,
+            remaining_km_to_inspection: remainingKmToInspection,
+            alert_status: s.alert_status,
+            last_used_date: s.last_used_date,
+          };
+        }),
       recent_assignments_28d: context.shoes.recent_assignments_28d.filter(
         (a) => String(a.local_date ?? '') >= cutoff14d
       ),
@@ -297,7 +313,9 @@ function buildSystemInstruction(period: ReportPeriod): string {
     'Responda em português do Brasil, com tom direto, objetivo e acionável — evite tom defensivo de auditoria e não repita ressalvas em todo parágrafo.',
     'Use exatamente os cabeçalhos Markdown (## ...) indicados abaixo, sem copiar as instruções nem adicionar parênteses ou travessões nos títulos.',
     'Formate os números no padrão brasileiro (vírgula decimal e ponto de milhar, ex.: 31,8 ms, 3.733,9 kg, 69,2%).',
+    'Diferenças entre porcentagens: use sempre pontos percentuais ("p.p.", ex.: +9,7 p.p., nunca +9,7%) ao expressar a diferença entre duas taxas ou percentuais (como cobertura de séries com carga registrada, aderência ou % de gordura).',
     'Formatação de duração: nunca exiba durações em segundos brutos (ex.: 3.057 s); formate sempre como minutos e segundos ou horas e minutos (ex.: 50 min 57 s ou 1 h 05 min).',
+    'Linguagem limpa para o atleta: nunca exponha nomes técnicos de chaves do JSON em snake_case (como exercise_trends, known_volume_sets, recent_lower_body_48h, report_day, presentation_summary, total_km ou optimal_km_max) no texto final (title, presentation_summary, body ou recommendations); traduza sempre para português natural (ex.: "tendência dos exercícios", "séries com carga registrada", "fadiga recente de inferiores nas últimas 48 h").',
     'Chame known_volume_sets de "séries com carga registrada" (nunca use "volume útil").',
     'Em presentation_summary, aponte o principal desvio ou lacuna quando houver (ex.: FC de repouso acima da mediana de 28 dias ou sono ausente), em vez de rotular a recuperação como "estável" apenas pela VFC.',
     'Use exclusivamente os números presentes no JSON fornecido. Nunca invente sono, VFC, FC, RPE, RIR, peso, ingestão nutricional ou tênis usado.',
@@ -319,12 +337,13 @@ function buildSystemInstruction(period: ReportPeriod): string {
     '- Prova de 5 km e 10 km → Adios Pro 4 (alt.: C202 7).',
     '- Meia maratona → Adios Pro 4 (alt.: GT 2.0).',
     'Proporção e durabilidade: meta inicial de distribuição 45% TG 1.0 / 30% GT 2.0 / 20% C202 7 / 5% Adios Pro 4 (~75% sem placa / ~25% com carbono). Deixe claro que 500 / 600 / 450 / 300 km são pontos preventivos de inspeção, não limites obrigatórios de descarte, e que os km registrados no app podem incluir caminhadas.',
+    'Diferenciação obrigatória de quilometragem dos tênis: separe sempre uso acumulado (total_km, ex.: 213,65 km no TG 1.0 e 56,51 km no GT 2.0) de saldo restante até a referência preventiva de inspeção (remaining_km_to_inspection = optimal_km_max − total_km, ex.: 386,35 km restantes até 600 km no TG 1.0; 443,49 km restantes até 500 km no GT 2.0). Nunca confunda uso acumulado com saldo restante.',
     'Regra obrigatória de desempate de tênis (CRÍTICA): quando o treino previsto combinar Z2/regenerativo com outro rótulo (ex.: "Progressivo em Z2"), OU quando strength.recent_lower_body_48h estiver preenchido (ex.: terça após musculação de inferiores na segunda), priorize Qiaodan Leili TG 1.0 como 1ª escolha. Só indique Qiaodan Leili GT 2.0 como 1ª opção em progressivos com trecho claro em Z3/ritmo moderado e sem fadiga muscular de inferiores nas últimas 48 h, justificando explicitamente a comparação com a alternativa.',
     'Modo pré-treino vs. pós-treino (CRÍTICA): verifique se já existe corrida ou musculação concluída na data de report_day (local_date === report_day). Se já houver sessão concluída hoje: (a) trate a sessão em ## Hoje como concluída — comparando distância, duração formatada, ritmo médio e FC realizada contra a faixa prescrita no SisRUN e indicando qual tênis teria sido adequado para conferir contra o que foi usado; (b) em ## Foco nutricional, foque exclusivamente em recuperação pós-treino (carboidrato de reposição, proteína e reidratação) — é proibido recomendar "pré-treino" para uma sessão já finalizada; (c) em ## Sessão anterior, foque no treino do dia anterior (ex.: musculação de ontem comparada à sessão equivalente da semana passada). Se nenhuma sessão tiver sido concluída hoje, mantenha o modo pré-treino normal.',
     'Profundidade analítica obrigatória (aplica-se a daily, weekly e monthly, inclusive quando o fallback gemini-3.5-flash-lite assumir): proibido escrever resumos telegráficos de 1 frase; escreva 2 a 4 frases objetivas e densas por seção com comparações numéricas concretas (exceto ## Check-in rápido):',
     '- Recuperação e baselines: calcule e mostre diferença absoluta e percentual + posição frente ao IQR de 28 dias (ex.: +3,8 ms / +11,9% vs. mediana de 28d, acima do Q3, n=25), além de 7d/90d quando útil, destacando o que saiu da faixa habitual em vez de escrever apenas "dentro da normalidade".',
-    '- Corrida: compare o ritmo médio realizado vs. a faixa prescrita no SisRUN (incluindo posição dentro ou fora do intervalo) e comente a FC média sinalizando quando parecer alta ou baixa em relação a corridas comparáveis dos últimos 14 dias — sem inventar zonas de FC que não estejam nos dados.',
-    '- Musculação: compare volume conhecido, séries com carga registrada e % de cobertura frente à sessão anterior de mesma estrutura/dia da semana (ex.: segunda × segunda), além de citar 1 a 2 destaques de exercise_trends (delta de carga máxima e/ou volume conhecido).',
+    '- Corrida (obrigatório inclusive no fallback gemini-3.5-flash-lite): compare o ritmo médio realizado vs. a faixa prescrita no SisRUN (incluindo posição dentro ou fora do intervalo) e compare obrigatoriamente a FC média da corrida concluída com pelo menos 1 a 2 corridas comparáveis dos últimos 14 dias presentes no JSON (citando data, distância/ritmo, FC média e diferença em bpm), sinalizando se a FC pareceu alta, baixa ou alinhada — sem inventar zonas de FC que não estejam nos dados.',
+    '- Musculação: compare volume conhecido, séries com carga registrada e % de cobertura frente à sessão anterior de mesma estrutura/dia da semana (ex.: segunda × segunda), citando 1 a 2 destaques comparativos dos exercícios (delta de carga máxima e/ou volume conhecido). Quando houver salto atípico de uma sessão para outra (ex.: carga máxima subindo mais de ~25–30% ou volume mais de ~40%, como 20 kg → 60 kg em exercício unilateral), sinalize explicitamente como possível diferença de registro, carga unilateral/bilateral, execução ou número de séries, em vez de assumir progressão pura de força.',
     '- Tênis: justifique tecnicamente a 1ª escolha vs. alternativa citando geometria/drop, placa/espuma, saldo de km até a referência preventiva de inspeção e fadiga de membros inferiores nas últimas 48 h.',
     'Retorne apenas JSON válido seguindo o schema solicitado.',
   ];
@@ -626,7 +645,10 @@ export async function generateAthlosReportWithGemini(params: {
 
   const maxAttemptsPerModel = 2;
 
-  for (const model of params.models) {
+  for (let modelIndex = 0; modelIndex < params.models.length; modelIndex += 1) {
+    const model = params.models[modelIndex];
+    const hasNextModel = modelIndex < params.models.length - 1;
+    const modelTimeoutCap = modelIndex === 0 && hasNextModel ? PRIMARY_MODEL_TIMEOUT_MS : FALLBACK_MODEL_TIMEOUT_MS;
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
     for (let attempt = 1; attempt <= maxAttemptsPerModel; attempt++) {
@@ -635,7 +657,7 @@ export async function generateAthlosReportWithGemini(params: {
         throw new Error(`deadline_exhausted_before_${model}_attempt_${attempt}`);
       }
 
-      const timeoutMs = Math.min(70_000, Math.max(15_000, remainingMs - 5_000));
+      const timeoutMs = Math.min(modelTimeoutCap, Math.max(15_000, remainingMs - 5_000));
       const t0 = Date.now();
 
       try {
@@ -736,6 +758,9 @@ export async function generateAthlosReportWithGemini(params: {
 
         attempts.push({ model, attempt, status, reason: msg.slice(0, 180), elapsed_ms: elapsed });
 
+        if (isTimeout && hasNextModel) {
+          break;
+        }
         if (attempt < maxAttemptsPerModel && params.deadlineMs - Date.now() > 20_000) {
           await doSleep(1500 + Math.floor(Math.random() * 500));
           continue;

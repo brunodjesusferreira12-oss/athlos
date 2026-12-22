@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { buildAnalysisContext } from '../src/domain/analysis-context.ts';
 import {
   compactContextForGemini,
+  FALLBACK_MODEL_TIMEOUT_MS,
   generateAthlosReportWithGemini,
   getConfiguredModels,
+  PRIMARY_MODEL_TIMEOUT_MS,
   resolveTargetPeriods,
 } from '../src/domain/gemini-report-generator.ts';
 import { parseChatGPTReport } from '../src/domain/report-import.mjs';
@@ -428,6 +430,7 @@ test('daily prompt enforces clean PT-BR headings/rules and compacts payload whil
   assert.equal(compactedDaily.shoes.inventory[0].stack_forefoot_mm, 35.0);
   assert.equal(compactedDaily.shoes.inventory[0].weight_g_ref, 251);
   assert.equal(compactedDaily.shoes.inventory[0].km_as_of, '2026-12-20');
+  assert.equal(compactedDaily.shoes.inventory[0].remaining_km_to_inspection, 386.35);
   assert.equal('notes' in compactedDaily.shoes.inventory[0], false);
   assert.equal(compactedDaily.running.sessions_last_28d.length, 3);
   const yesterdayRun = compactedDaily.running.sessions_last_28d.find((r) => r.local_date === '2026-12-16');
@@ -515,5 +518,58 @@ test('daily prompt enforces clean PT-BR headings/rules and compacts payload whil
   assert.ok(capturedSystem.includes('mesma estrutura/dia da semana'));
   assert.ok(capturedSystem.includes('segundos brutos'));
   assert.ok(capturedSystem.includes('50 min 57 s'));
+  assert.ok(capturedSystem.includes('snake_case'));
+  assert.ok(capturedSystem.includes('saldo restante'));
+  assert.ok(capturedSystem.includes('386,35 km'));
+  assert.ok(capturedSystem.includes('p.p.'));
+  assert.ok(capturedSystem.includes('+9,7 p.p.'));
+  assert.ok(capturedSystem.includes('1 a 2 corridas comparáveis dos últimos 14 dias'));
+  assert.ok(capturedSystem.includes('salto atípico'));
+  assert.ok(capturedSystem.includes('25–30%'));
+  assert.ok(capturedSystem.includes('possível diferença de registro'));
   assert.equal(res.report.presentation.series[0].points.length, 14);
+});
+
+test('primary model uses tighter timeout and falls back immediately on TimeoutError', async () => {
+  assert.equal(PRIMARY_MODEL_TIMEOUT_MS, 35_000);
+  assert.equal(FALLBACK_MODEL_TIMEOUT_MS, 50_000);
+
+  const calls = [];
+  const context = makeContext();
+  const res = await generateAthlosReportWithGemini({
+    apiKey: 'test-key',
+    models: ['model-primary', 'model-fallback'],
+    period: {
+      kind: 'daily',
+      period_start: '2026-12-17',
+      period_end: '2026-12-17',
+      report_id: 'athlos-daily-2026-12-17',
+      window_days: 90,
+    },
+    revision: 1,
+    context,
+    deadlineMs: Date.now() + 180_000,
+    now: new Date('2026-12-17T12:00:00Z'),
+    sleepImpl: async () => {},
+    fetchImpl: async (url) => {
+      const model = String(url).split('/models/')[1].split(':')[0];
+      calls.push(model);
+      if (model === 'model-primary') {
+        const err = new Error('The operation timed out');
+        err.name = 'TimeoutError';
+        throw err;
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(validGeminiPayload()) }] } }],
+        }),
+        { status: 200 }
+      );
+    },
+  });
+
+  assert.deepEqual(calls, ['model-primary', 'model-fallback']);
+  assert.equal(res.meta.model, 'model-fallback');
+  assert.equal(res.meta.attempts.length, 1);
+  assert.equal(res.meta.attempts[0].status, 'timeout');
 });

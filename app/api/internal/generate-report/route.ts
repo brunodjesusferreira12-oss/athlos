@@ -1,4 +1,4 @@
-import { after, NextRequest } from 'next/server';
+import { NextRequest } from 'next/server';
 import { toLocalDateISO } from '../../../../src/domain/analysis-context';
 import {
   generateAthlosReportWithGemini,
@@ -168,7 +168,7 @@ async function handle(req: NextRequest) {
         key: serverKey,
         digest,
         report: generated.report,
-        schedulePush: after,
+        awaitPush: true,
       });
 
       results.push({
@@ -181,6 +181,7 @@ async function handle(req: NextRequest) {
         sha256: digest,
         elapsed_ms: generated.meta.total_elapsed_ms,
         attempts: generated.meta.attempts,
+        push_summary: published.ok ? (published.push_summary ?? null) : null,
         receiver_response: published.ok
           ? { receipt_id: published.receipt_id, sha256: published.sha256 }
           : { error: published.error },

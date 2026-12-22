@@ -12,14 +12,69 @@ export function allowedEndpoint(value:unknown):value is string {
   } catch { return false; }
 }
 
-export async function deliverPush(data:{endpoint:string;p256dh:string;auth:string}) {
-  const {ATHLOS_VAPID_PUBLIC_KEY:publicKey,ATHLOS_VAPID_PRIVATE_KEY:privateKey,ATHLOS_VAPID_SUBJECT:subject} = process.env;
-  if (!publicKey || !privateKey || !subject || !allowedEndpoint(data.endpoint)) return 'unavailable';
+export interface PushDeliveryResult {
+  status: 'sent' | 'expired' | 'unavailable';
+  host: string | null;
+  statusCode: number | null;
+  reason: string | null;
+}
+
+function safeEndpointHost(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
   try {
-    await webpush.sendNotification({endpoint:data.endpoint,keys:{p256dh:data.p256dh,auth:data.auth}},
-      null,{vapidDetails:{subject,publicKey,privateKey},TTL:60,timeout:5000});
-    return 'sent';
-  } catch (failure) {
-    return failure instanceof webpush.WebPushError && [404,410].includes(failure.statusCode) ? 'expired' : 'unavailable';
+    return new URL(value).hostname || null;
+  } catch {
+    return null;
   }
+}
+
+export async function deliverPushDetailed(data: {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}): Promise<PushDeliveryResult> {
+  const {
+    ATHLOS_VAPID_PUBLIC_KEY: publicKey,
+    ATHLOS_VAPID_PRIVATE_KEY: privateKey,
+    ATHLOS_VAPID_SUBJECT: subject,
+  } = process.env;
+  const host = safeEndpointHost(data.endpoint);
+  if (!publicKey || !privateKey || !subject) {
+    return { status: 'unavailable', host, statusCode: null, reason: 'missing_vapid_env' };
+  }
+  if (!allowedEndpoint(data.endpoint)) {
+    return { status: 'unavailable', host, statusCode: null, reason: 'disallowed_endpoint' };
+  }
+  try {
+    await webpush.sendNotification(
+      { endpoint: data.endpoint, keys: { p256dh: data.p256dh, auth: data.auth } },
+      null,
+      { vapidDetails: { subject, publicKey, privateKey }, TTL: 3600, timeout: 8000 }
+    );
+    return { status: 'sent', host, statusCode: 201, reason: null };
+  } catch (failure) {
+    if (failure instanceof webpush.WebPushError) {
+      return {
+        status: [404, 410].includes(failure.statusCode) ? 'expired' : 'unavailable',
+        host,
+        statusCode: failure.statusCode,
+        reason: `web_push_http_${failure.statusCode}`,
+      };
+    }
+    const isTimeout =
+      failure instanceof Error &&
+      (failure.name === 'TimeoutError' ||
+        failure.name === 'AbortError' ||
+        failure.message.toLowerCase().includes('timeout'));
+    return {
+      status: 'unavailable',
+      host,
+      statusCode: null,
+      reason: isTimeout ? 'timeout' : 'network_or_runtime_error',
+    };
+  }
+}
+
+export async function deliverPush(data: { endpoint: string; p256dh: string; auth: string }) {
+  return (await deliverPushDetailed(data)).status;
 }
