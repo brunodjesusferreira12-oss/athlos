@@ -756,7 +756,8 @@ export function buildAnalysisContext(input: AnalysisContextInput) {
     goals: {
       targets: RACE_TARGETS,
       calendar_events: input.calendarEvents,
-      physical_context: 'Historico de dor lateral no joelho / banda iliotibial (ITB); monitorar equipamento e volume sem diagnostico.',
+      physical_context:
+        'Histórico de desconforto lateral no joelho / banda iliotibial (ITB). Nenhum dos quatro tênis ativos de corrida é tênis de estabilidade; ter cautela com Qiaodan Leili GT 2.0 e Adidas Adizero Adios Pro 4 sob fadiga muscular acentuada ou instabilidade nos tornozelos, sem presumir que determinado modelo previna ou provoque lesão e sem diagnóstico médico.',
     },
     deduplication: {
       health_strength_merged_into_hypertro: mergedHealthStrengthDuplicates,

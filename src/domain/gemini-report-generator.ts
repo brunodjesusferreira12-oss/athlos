@@ -205,8 +205,28 @@ export function compactContextForGemini(
     return sanitizeForGemini(context);
   }
 
-  const cutoff10d = shiftDateISO(context.report_day, -9);
-  const cutoff3d = shiftDateISO(context.report_day, -2);
+  const cutoff14d = shiftDateISO(context.report_day, -13);
+  const cutoff4d = shiftDateISO(context.report_day, -3);
+
+  const recentStrengthSessions = context.strength.sessions_last_28d.slice(0, 3);
+  const recentExerciseIds = new Set<string>();
+  for (const session of recentStrengthSessions) {
+    for (const ex of session.exercises) {
+      recentExerciseIds.add(String(ex.exercise_id));
+    }
+  }
+  const filteredExerciseTrends = context.strength.exercise_trends
+    .filter((trend) => recentExerciseIds.has(String(trend.exercise_id)))
+    .map((trend) => ({
+      exercise_id: trend.exercise_id,
+      name: trend.name,
+      sessions_observed: trend.sessions_observed,
+      comparable_equipment: trend.comparable_equipment,
+      latest: trend.latest,
+      previous: trend.previous,
+      delta_volume_kg: trend.delta_volume_kg,
+      delta_max_weight_kg: trend.delta_max_weight_kg,
+    }));
 
   const compacted = {
     ...context,
@@ -217,21 +237,20 @@ export function compactContextForGemini(
     running: {
       weekly_volume_90d: context.running.weekly_volume_90d.slice(-4),
       sessions_last_28d: context.running.sessions_last_28d
-        .filter((r) => String(r.local_date ?? '') >= cutoff10d)
+        .filter((r) => String(r.local_date ?? '') >= cutoff14d)
         .map((r) => {
-          if (String(r.local_date ?? '') >= cutoff3d) return r;
+          if (String(r.local_date ?? '') >= cutoff4d) return r;
           const { splits: _omitSplits, ...rest } = r;
           return rest;
         }),
       unassigned_shoe_keys_28d: context.running.unassigned_shoe_keys_28d.filter(
-        (r) => String(r.date ?? '') >= cutoff10d
+        (r) => String(r.date ?? '') >= cutoff14d
       ),
     },
     strength: {
       recent_lower_body_48h: context.strength.recent_lower_body_48h,
-      sessions_last_28d: context.strength.sessions_last_28d
-        .filter((s) => s.local_date >= cutoff10d)
-        .slice(0, 3),
+      sessions_last_28d: recentStrengthSessions,
+      exercise_trends: filteredExerciseTrends,
     },
     shoes: {
       inventory: context.shoes.inventory
@@ -241,8 +260,14 @@ export function compactContextForGemini(
           model: s.model,
           status: s.status,
           role: s.role,
-          drop_mm: s.drop_mm,
+          midsole_foam: s.midsole_foam,
           plate: s.plate,
+          drop_mm: s.drop_mm,
+          stack_heel_mm: s.stack_heel_mm,
+          stack_forefoot_mm: s.stack_forefoot_mm,
+          weight_g_ref: s.weight_g_ref,
+          stability_profile: s.stability_profile,
+          km_as_of: s.km_as_of,
           total_km: s.total_km,
           optimal_km_min: s.optimal_km_min,
           optimal_km_max: s.optimal_km_max,
@@ -250,7 +275,7 @@ export function compactContextForGemini(
           last_used_date: s.last_used_date,
         })),
       recent_assignments_28d: context.shoes.recent_assignments_28d.filter(
-        (a) => String(a.local_date ?? '') >= cutoff10d
+        (a) => String(a.local_date ?? '') >= cutoff14d
       ),
     },
     body_composition: {
@@ -277,26 +302,44 @@ function buildSystemInstruction(period: ReportPeriod): string {
     'Use exclusivamente os números presentes no JSON fornecido. Nunca invente sono, VFC, FC, RPE, RIR, peso, ingestão nutricional ou tênis usado.',
     'Valores null significam ausência de dado, nunca zero. Não altere automaticamente prescrições do treinador (SisRUN) nem fichas do Hypertro.',
     'Metas de referência (horizonte agosto/2027): 5 km sub-21 (4:12/km), 10 km sub-45 (4:30/km) e meia maratona sub-1h40 (~4:44/km).',
-    'Histórico físico: dor lateral no joelho / banda iliotibial (ITB). Considere equipamento, drop e fadiga muscular ao comentar conforto, sem fazer diagnóstico médico.',
-    'Rodízio ativo de tênis: Qiaodan Leili GT 2.0 (PEBA sem placa, drop 8 mm — progressivo, tempo/Z3, longão moderado), Qiaodan Leili TG 1.0 (drop 7 mm — rodagem leve/Z2, volume), Anta C202 7 (placa carbono, drop 6 mm — fartlek, tiros, limiar, calor/chuva) e Adidas Adizero Adios Pro 4 (apenas provas-alvo; preservar pico elástico). Adidas Rapidmove ADV 2 exclusivo musculação. Evo SL e Superblast 2 aposentados.',
+    'Estabilidade / ITB: nenhum dos quatro modelos ativos de corrida é tênis de estabilidade. Dado o histórico de desconforto lateral no joelho / banda iliotibial (ITB), ter cautela com Qiaodan Leili GT 2.0 e Adidas Adizero Adios Pro 4 sob fadiga muscular acentuada ou instabilidade nos tornozelos, sem presumir que determinado modelo previna ou provoque lesão e sem fazer diagnóstico médico.',
+    'Especificações do rodízio ativo (baseline 2026-12-20; total 688,06 km nos 4 pares de corrida — use sempre os valores atuais de shoes.inventory no JSON para calcular o saldo até a referência preventiva de inspeção):',
+    '- Qiaodan Leili GT 2.0: 195,5 g, stack 42,4 / 35,2 mm, drop 7,2 mm, sem placa, amortecimento muito alto, responsividade e flexibilidade altas, estabilidade abaixo da média sob fadiga, solado mais suscetível ao desgaste no calcanhar; referência preventiva de inspeção 500 km; alvo ~30% do volume semanal.',
+    '- Qiaodan Leili TG 1.0: 251 g, stack 42 / 35 mm, drop 7,0 mm, espuma Q-KungFu Pro (mistura à base de PEBA supercrítico), sem placa propulsiva; referência preventiva de inspeção 600 km; alvo ~45% do volume semanal.',
+    '- Anta C202 7: 212,9 g, stack 37,8 / 30,3 mm, drop 7,5 mm, placa de fibra de carbono, espuma dupla camada com nitrogênio, cabedal A-WEB, alta rigidez longitudinal; referência preventiva de inspeção 450 km; alvo ~20% do volume semanal.',
+    '- Adidas Adizero Adios Pro 4: 197,5 g, stack 39,5 / 32,5 mm, drop 7,0 mm, hastes de carbono + espuma Lightstrike Pro, estabilidade abaixo da média (especialmente no mediopé sob fadiga); referência preventiva de inspeção 300 km; alvo ~5% do volume semanal (provas de 5/10/21 km, simulados específicos e treinos-chave ocasionais em ritmo de prova; evitar rodagens comuns).',
+    '- Adidas Rapidmove ADV 2: exclusivo musculação. Evo SL e Superblast 2: aposentados.',
+    'Matriz de escolha por sessão (1ª opção / alternativa):',
+    '- Regenerativo Z1, Rodagem Z2, Longão leve → TG 1.0 (alt.: GT 2.0; priorizar TG 1.0 após musculação de inferiores).',
+    '- Corrida moderada Z3, Progressivo, Longão progressivo → GT 2.0 (alt.: C202 7).',
+    '- Longão em ritmo de prova → GT 2.0 (alt.: Adios Pro 4).',
+    '- Fartlek, Treino de limiar → C202 7 (alt.: GT 2.0).',
+    '- Intervalados curtos e longos → C202 7 (alt.: Adios Pro 4).',
+    '- Prova de 5 km e 10 km → Adios Pro 4 (alt.: C202 7).',
+    '- Meia maratona → Adios Pro 4 (alt.: GT 2.0).',
+    'Proporção e durabilidade: meta inicial de distribuição 45% TG 1.0 / 30% GT 2.0 / 20% C202 7 / 5% Adios Pro 4 (~75% sem placa / ~25% com carbono). Deixe claro que 500 / 600 / 450 / 300 km são pontos preventivos de inspeção, não limites obrigatórios de descarte, e que os km registrados no app podem incluir caminhadas.',
     'Considere que um treino concluído hoje não é recomendação pendente.',
-    'Sempre que citar mudança relevante, compare com a referência individual (mediana/IQR 7, 28 ou 90 dias) e informe o tamanho da amostra quando disponível.',
+    'Profundidade comparativa obrigatória (aplica-se a daily, weekly e monthly, inclusive quando o modelo de fallback gemini-3.5-flash-lite assumir): evite parágrafos telegráficos de 1 linha. Em cada seção com dados no JSON, apresente comparação numérica concreta:',
+    '- Recuperação e baselines: valor absoluto + diferença absoluta e percentual frente à mediana e IQR de 7, 28 e 90 dias, informando o tamanho da amostra (n).',
+    '- Corrida: aderência, distância, ritmo e FC da última corrida comparados à prescrição do SisRUN e a corridas comparáveis recentes (incluindo splits quando disponíveis).',
+    '- Musculação: evolução da última sessão frente à sessão anterior dos mesmos exercícios usando exercise_trends (latest vs. previous: carga máxima, volume conhecido e cobertura de séries com carga registrada).',
+    '- Tênis: justificativa técnica da 1ª escolha vs. alternativa citando geometria/drop, placa/espuma, saldo de km até a referência preventiva de inspeção e presença ou ausência de fadiga de membros inferiores nas últimas 48h.',
     'Retorne apenas JSON válido seguindo o schema solicitado.',
   ];
 
   if (period.kind === 'daily') {
     return [
       ...common,
-      'CADÊNCIA: DIÁRIA (leitura rápida no celular, menos de 1 minuto).',
-      'Estruture o campo body em Markdown conciso usando exatamente estes cabeçalhos:',
+      'CADÊNCIA: DIÁRIA (direta e escaneável no celular, mas com comparações numéricas concretas — sem parágrafos telegráficos de 1 linha).',
+      'Estruture o campo body em Markdown usando exatamente estes cabeçalhos:',
       '## Hoje',
-      '  Treino previsto ou já concluído hoje, tênis recomendado e motivo em 1 frase.',
+      '  Treino previsto ou já concluído hoje, 1ª escolha de tênis e alternativa com justificativa técnica (geometria/drop, placa/espuma, saldo de km até a referência preventiva de inspeção e fadiga de inferiores nas últimas 48h).',
       '## Recuperação',
-      '  Sono efetivo, VFC e FC de repouso comparados à mediana de 28 dias (foque no que saiu do padrão ou faltou).',
+      '  Sono efetivo, VFC e FC de repouso com valor absoluto + diferença absoluta e percentual frente à mediana/IQR de 7, 28 e 90 dias (informando n), destacando desvios e lacunas.',
       '## Sessão anterior',
-      '  Destaque primeiro a sessão concluída mais recente (ex.: corrida de ontem vs. SisRUN), sem omitir a corrida de ontem, e cite a última musculação comparável quando fizer sentido (com cobertura de séries com carga registrada).',
+      '  Destaque primeiro a sessão concluída mais recente (ex.: corrida de ontem vs. prescrição do SisRUN e corridas comparáveis recentes, com splits se disponíveis), sem omitir a corrida de ontem, e compare a última musculação com a sessão anterior dos mesmos exercícios via exercise_trends (carga máxima, volume conhecido e cobertura de séries com carga registrada).',
       '## Foco nutricional',
-      '  Carboidrato, proteína e hidratação ajustados ao estímulo de hoje (ou nota se houver tendência de peso/TDEE).',
+      '  Carboidrato, proteína e hidratação ajustados ao estímulo de hoje, comparando com metas/aderência recente e tendência de peso/TDEE quando houver amostra.',
       '## Check-in rápido',
       '  Até 3 perguntas curtas para o atleta registrar no app (ex.: pernas/joelho lateral, tênis usado, RPE/RIR).',
     ].join('\n');

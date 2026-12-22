@@ -278,13 +278,24 @@ test('daily prompt enforces clean PT-BR headings/rules and compacts payload whil
       {
         source: 'health_export_kit',
         kind: 'workout',
-        external_id: 'run-6d',
-        local_date: '2026-12-11',
-        started_at: '2026-12-11T08:30:00Z',
-        ended_at: '2026-12-11T09:10:00Z',
-        observed_at: '2026-12-11T10:00:00Z',
+        external_id: 'run-10d',
+        local_date: '2026-12-07',
+        started_at: '2026-12-07T08:30:00Z',
+        ended_at: '2026-12-07T09:10:00Z',
+        observed_at: '2026-12-07T10:00:00Z',
         revision: 1,
         data: { type: 'Running', distanceKm: 7, durationSec: 2300, splits: [{ index: 1, paceSecPerKm: 328 }] },
+      },
+      {
+        source: 'health_export_kit',
+        kind: 'workout',
+        external_id: 'run-3d',
+        local_date: '2026-12-14',
+        started_at: '2026-12-14T08:30:00Z',
+        ended_at: '2026-12-14T09:10:00Z',
+        observed_at: '2026-12-14T10:00:00Z',
+        revision: 1,
+        data: { type: 'Running', distanceKm: 8, durationSec: 2600, splits: [{ index: 1, paceSecPerKm: 325 }] },
       },
       {
         source: 'health_export_kit',
@@ -297,21 +308,72 @@ test('daily prompt enforces clean PT-BR headings/rules and compacts payload whil
         revision: 1,
         data: { type: 'Running', distanceKm: 6, durationSec: 1920, splits: [{ index: 1, paceSecPerKm: 320 }] },
       },
-      ...['2026-12-08', '2026-12-11', '2026-12-14', '2026-12-16'].map((day, idx) => ({
+      {
         source: 'hypertro',
         kind: 'workout',
-        external_id: `hyp-${idx}`,
-        local_date: day,
-        started_at: `${day}T10:00:00Z`,
-        ended_at: `${day}T11:00:00Z`,
-        observed_at: `${day}T11:05:00Z`,
+        external_id: 'hyp-0',
+        local_date: '2026-12-08',
+        started_at: '2026-12-08T10:00:00Z',
+        ended_at: '2026-12-08T11:00:00Z',
+        observed_at: '2026-12-08T11:05:00Z',
         revision: 1,
         data: {
           type: 'Strength Training',
-          name: `Treino ${idx}`,
-          exercises: [{ id: `ex-${idx}`, name: 'Supino', sets: [{ id: 's1', type: 'work', weight_kg: 60, reps: 8 }] }],
+          name: 'Treino Antigo',
+          exercises: [{ id: 'ex-old', name: 'Rosca antiga', sets: [{ id: 's1', type: 'work', weight_kg: 20, reps: 10 }] }],
         },
-      })),
+      },
+      {
+        source: 'hypertro',
+        kind: 'workout',
+        external_id: 'hyp-1',
+        local_date: '2026-12-11',
+        started_at: '2026-12-11T10:00:00Z',
+        ended_at: '2026-12-11T11:00:00Z',
+        observed_at: '2026-12-11T11:05:00Z',
+        revision: 1,
+        data: {
+          type: 'Strength Training',
+          name: 'Treino 1',
+          exercises: [
+            { id: 'ex-supino', name: 'Supino', sets: [{ id: 's1', type: 'work', weight_kg: 60, reps: 8 }] },
+            { id: 'ex-1', name: 'Remada', sets: [{ id: 's2', type: 'work', weight_kg: 50, reps: 10 }] },
+          ],
+        },
+      },
+      {
+        source: 'hypertro',
+        kind: 'workout',
+        external_id: 'hyp-2',
+        local_date: '2026-12-14',
+        started_at: '2026-12-14T10:00:00Z',
+        ended_at: '2026-12-14T11:00:00Z',
+        observed_at: '2026-12-14T11:05:00Z',
+        revision: 1,
+        data: {
+          type: 'Strength Training',
+          name: 'Treino 2',
+          exercises: [{ id: 'ex-2', name: 'Agachamento', sets: [{ id: 's1', type: 'work', weight_kg: 80, reps: 8 }] }],
+        },
+      },
+      {
+        source: 'hypertro',
+        kind: 'workout',
+        external_id: 'hyp-3',
+        local_date: '2026-12-16',
+        started_at: '2026-12-16T10:00:00Z',
+        ended_at: '2026-12-16T11:00:00Z',
+        observed_at: '2026-12-16T11:05:00Z',
+        revision: 1,
+        data: {
+          type: 'Strength Training',
+          name: 'Treino 3',
+          exercises: [
+            { id: 'ex-supino', name: 'Supino', sets: [{ id: 's1', type: 'work', weight_kg: 64, reps: 8 }] },
+            { id: 'ex-3', name: 'Desenvolvimento', sets: [{ id: 's2', type: 'work', weight_kg: 30, reps: 10 }] },
+          ],
+        },
+      },
     ],
     sisrunWeeks: [
       { starts_on: '2026-11-30', ends_on: '2026-12-06', revision: 1, sessions: [] },
@@ -320,7 +382,26 @@ test('daily prompt enforces clean PT-BR headings/rules and compacts payload whil
     strengthBases: [{ base_id: 'b1', revision: 1, effective_on: '2026-12-01', document: { name: 'A' } }],
     strengthRoutine: [{ weekday: 1, base_id: 'b1', effective_on: '2026-12-01' }],
     shoesSummary: [
-      { slug: 'qiaodan-leili-tg-1-0', model: 'TG 1.0', status: 'active', role: 'daily_trainer', total_km: 213.65, notes: 'long note' },
+      {
+        slug: 'qiaodan-leili-tg-1-0',
+        model: 'TG 1.0',
+        status: 'active',
+        role: 'daily_trainer',
+        midsole_foam: 'Q-KungFu Pro',
+        plate: 'none',
+        drop_mm: 7.0,
+        stack_heel_mm: 42.0,
+        stack_forefoot_mm: 35.0,
+        weight_g_ref: 251,
+        stability_profile: 'neutral_non_stability',
+        km_as_of: '2026-12-20',
+        total_km: 213.65,
+        optimal_km_min: 500,
+        optimal_km_max: 600,
+        alert_status: 'ok',
+        last_used_date: '2026-12-16',
+        notes: 'long note',
+      },
       { slug: 'asics-superblast-2', model: 'Superblast 2', status: 'retired', role: 'daily_trainer', total_km: 690 },
     ],
   });
@@ -328,24 +409,45 @@ test('daily prompt enforces clean PT-BR headings/rules and compacts payload whil
   const compactedDaily = compactContextForGemini(context, 'daily');
   assert.equal(compactedDaily.daily_recent_14d.length, 10);
   assert.equal('latest_weeks' in compactedDaily.sisrun, false);
-  assert.equal('exercise_trends' in compactedDaily.strength, false);
   assert.equal('habitual_bases' in compactedDaily.strength, false);
   assert.equal('habitual_routine' in compactedDaily.strength, false);
   assert.equal(compactedDaily.strength.sessions_last_28d.length, 3);
+  assert.ok(Array.isArray(compactedDaily.strength.exercise_trends));
+  const dailyTrendIds = compactedDaily.strength.exercise_trends.map((t) => t.exercise_id);
+  assert.equal(dailyTrendIds.includes('ex-old'), false);
+  assert.deepEqual([...dailyTrendIds].sort(), ['ex-1', 'ex-2', 'ex-3', 'ex-supino']);
+  const supinoTrend = compactedDaily.strength.exercise_trends.find((t) => t.exercise_id === 'ex-supino');
+  assert.equal(supinoTrend.latest.max_weight_kg, 64);
+  assert.equal(supinoTrend.previous.max_weight_kg, 60);
+  assert.equal(supinoTrend.delta_max_weight_kg, 4);
+  assert.equal(supinoTrend.delta_volume_kg, 32);
   assert.equal(compactedDaily.shoes.inventory.length, 1);
   assert.equal(compactedDaily.shoes.inventory[0].slug, 'qiaodan-leili-tg-1-0');
+  assert.equal(compactedDaily.shoes.inventory[0].drop_mm, 7.0);
+  assert.equal(compactedDaily.shoes.inventory[0].stack_heel_mm, 42.0);
+  assert.equal(compactedDaily.shoes.inventory[0].stack_forefoot_mm, 35.0);
+  assert.equal(compactedDaily.shoes.inventory[0].weight_g_ref, 251);
+  assert.equal(compactedDaily.shoes.inventory[0].km_as_of, '2026-12-20');
   assert.equal('notes' in compactedDaily.shoes.inventory[0], false);
-  assert.equal(compactedDaily.running.sessions_last_28d.length, 2);
+  assert.equal(compactedDaily.running.sessions_last_28d.length, 3);
   const yesterdayRun = compactedDaily.running.sessions_last_28d.find((r) => r.local_date === '2026-12-16');
-  const olderRun = compactedDaily.running.sessions_last_28d.find((r) => r.local_date === '2026-12-11');
+  const day3Run = compactedDaily.running.sessions_last_28d.find((r) => r.local_date === '2026-12-14');
+  const olderRun = compactedDaily.running.sessions_last_28d.find((r) => r.local_date === '2026-12-07');
   assert.ok(Array.isArray(yesterdayRun.splits));
+  assert.ok(Array.isArray(day3Run.splits));
   assert.equal('splits' in olderRun, false);
 
   const fullWeekly = compactContextForGemini(context, 'weekly');
   assert.equal(fullWeekly.daily_recent_14d.length, 14);
   assert.ok(Array.isArray(fullWeekly.strength.exercise_trends));
+  assert.ok(fullWeekly.strength.exercise_trends.some((t) => t.exercise_id === 'ex-old'));
   assert.equal(fullWeekly.shoes.inventory.length, 2);
   assert.equal(fullWeekly.sisrun.latest_weeks.length, 2);
+
+  const fullMonthly = compactContextForGemini(context, 'monthly');
+  assert.equal(fullMonthly.daily_recent_14d.length, 14);
+  assert.ok(fullMonthly.strength.exercise_trends.some((t) => t.exercise_id === 'ex-old'));
+  assert.equal(fullMonthly.shoes.inventory.length, 2);
 
   let capturedSystem = '';
   const res = await generateAthlosReportWithGemini({
@@ -384,5 +486,20 @@ test('daily prompt enforces clean PT-BR headings/rules and compacts payload whil
   assert.ok(capturedSystem.includes('volume útil'));
   assert.ok(capturedSystem.includes('corrida de ontem'));
   assert.ok(capturedSystem.includes('presentation_summary'));
+  assert.ok(capturedSystem.includes('42,4 / 35,2 mm'));
+  assert.ok(capturedSystem.includes('7,2 mm'));
+  assert.ok(capturedSystem.includes('45% TG 1.0'));
+  assert.ok(capturedSystem.includes('30% GT 2.0'));
+  assert.ok(capturedSystem.includes('20% C202 7'));
+  assert.ok(capturedSystem.includes('5% Adios Pro 4'));
+  assert.ok(capturedSystem.includes('pontos preventivos de inspeção'));
+  assert.ok(capturedSystem.includes('caminhadas'));
+  assert.ok(capturedSystem.toLowerCase().includes('nenhum dos quatro'));
+  assert.ok(capturedSystem.includes('parágrafos telegráficos'));
+  assert.ok(capturedSystem.includes('mediana'));
+  assert.ok(capturedSystem.includes('exercise_trends'));
+  assert.ok(capturedSystem.includes('Regenerativo Z1'));
+  assert.ok(capturedSystem.includes('Longão em ritmo de prova'));
+  assert.ok(capturedSystem.includes('Meia maratona'));
   assert.equal(res.report.presentation.series[0].points.length, 14);
 });
