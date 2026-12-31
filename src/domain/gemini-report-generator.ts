@@ -1,4 +1,4 @@
-import type { AnalysisContextPayload } from './analysis-context';
+import type { AnalysisContextPayload, AnyRecord } from './analysis-context';
 import { parseChatGPTReport, type ChatGPTReport } from './report-import.mjs';
 
 export type ReportKind = 'daily' | 'weekly' | 'monthly';
@@ -204,7 +204,8 @@ export function compactContextForGemini(
   kind: ReportKind
 ): Record<string, unknown> {
   if (kind !== 'daily') {
-    return sanitizeForGemini(context);
+    const { daily_facts: _omitDailyFacts, ...periodContext } = context;
+    return sanitizeForGemini(periodContext);
   }
 
   const cutoff14d = shiftDateISO(context.report_day, -13);
@@ -339,9 +340,13 @@ function buildSystemInstruction(period: ReportPeriod): string {
     'Proporção e durabilidade: meta inicial de distribuição 45% TG 1.0 / 30% GT 2.0 / 20% C202 7 / 5% Adios Pro 4 (~75% sem placa / ~25% com carbono). Deixe claro que 500 / 600 / 450 / 300 km são pontos preventivos de inspeção, não limites obrigatórios de descarte, e que os km registrados no app podem incluir caminhadas.',
     'Diferenciação obrigatória de quilometragem dos tênis: separe sempre uso acumulado (total_km, ex.: 213,65 km no TG 1.0 e 56,51 km no GT 2.0) de saldo restante até a referência preventiva de inspeção (remaining_km_to_inspection = optimal_km_max − total_km, ex.: 386,35 km restantes até 600 km no TG 1.0; 443,49 km restantes até 500 km no GT 2.0). Nunca confunda uso acumulado com saldo restante.',
     'Regra obrigatória de desempate de tênis (CRÍTICA): quando o treino previsto combinar Z2/regenerativo com outro rótulo (ex.: "Progressivo em Z2"), OU quando strength.recent_lower_body_48h estiver preenchido (ex.: terça após musculação de inferiores na segunda), priorize Qiaodan Leili TG 1.0 como 1ª escolha. Só indique Qiaodan Leili GT 2.0 como 1ª opção em progressivos com trecho claro em Z3/ritmo moderado e sem fadiga muscular de inferiores nas últimas 48 h, justificando explicitamente a comparação com a alternativa.',
-    'Modo pré-treino vs. pós-treino (CRÍTICA): verifique se já existe corrida ou musculação concluída na data de report_day (local_date === report_day). Se já houver sessão concluída hoje: (a) trate a sessão em ## Hoje como concluída — comparando distância, duração formatada, ritmo médio e FC realizada contra a faixa prescrita no SisRUN e indicando qual tênis teria sido adequado para conferir contra o que foi usado; (b) em ## Foco nutricional, foque exclusivamente em recuperação pós-treino (carboidrato de reposição, proteína e reidratação) — é proibido recomendar "pré-treino" para uma sessão já finalizada; (c) em ## Sessão anterior, foque no treino do dia anterior (ex.: musculação de ontem comparada à sessão equivalente da semana passada). Se nenhuma sessão tiver sido concluída hoje, mantenha o modo pré-treino normal.',
+    period.kind === 'daily' ?
+      'Modo pré-treino vs. pós-treino (CRÍTICA): para o relatório diário use exclusivamente daily_facts para a data report_day. Corridas históricas servem só para comparação. Pending significa corrida prescrita sem registro, mesmo que exista musculação hoje; não compare distância, ritmo ou FC realizados com essa prescrição. No_run_recorded significa ausência de corrida registrada, não ausência de musculação. Same_day_candidate significa corrida observada na mesma data, não confirma aderência integral; needs_review requer associação explícita.' :
+      'Modo pré-treino vs. pós-treino (CRÍTICA): verifique se já existe corrida ou musculação concluída na data de report_day (local_date === report_day). Se já houver sessão concluída hoje: (a) trate a sessão em ## Hoje como concluída — comparando distância, duração formatada, ritmo médio e FC realizada contra a faixa prescrita no SisRUN e indicando qual tênis teria sido adequado para conferir contra o que foi usado; (b) em ## Foco nutricional, foque exclusivamente em recuperação pós-treino (carboidrato de reposição, proteína e reidratação) — é proibido recomendar "pré-treino" para uma sessão já finalizada; (c) em ## Sessão anterior, foque no treino do dia anterior (ex.: musculação de ontem comparada à sessão equivalente da semana passada). Se nenhuma sessão tiver sido concluída hoje, mantenha o modo pré-treino normal.',
     'Profundidade analítica obrigatória (aplica-se a daily, weekly e monthly, inclusive quando o fallback gemini-3.5-flash-lite assumir): proibido escrever resumos telegráficos de 1 frase; escreva 2 a 4 frases objetivas e densas por seção com comparações numéricas concretas (exceto ## Check-in rápido):',
-    '- Recuperação e baselines: calcule e mostre diferença absoluta e percentual + posição frente ao IQR de 28 dias (ex.: +3,8 ms / +11,9% vs. mediana de 28d, acima do Q3, n=25), além de 7d/90d quando útil, destacando o que saiu da faixa habitual em vez de escrever apenas "dentro da normalidade".',
+    period.kind === 'daily' ?
+      '- Recuperação e baselines: no relatório diário use daily_facts.recovery, calculado pelo servidor. Compare somente a média de 7 dias aos quartis de 28 dias, com a mesma precisão (abaixo: estritamente menor que Q1; acima: estritamente maior que Q3; igualdade: dentro da faixa). O dado diário é separado. Em outras cadências, mostre diferença absoluta e percentual e posição frente ao IQR de 28 dias, com n.' :
+      '- Recuperação e baselines: calcule e mostre diferença absoluta e percentual + posição frente ao IQR de 28 dias (ex.: +3,8 ms / +11,9% vs. mediana de 28d, acima do Q3, n=25), além de 7d/90d quando útil, destacando o que saiu da faixa habitual em vez de escrever apenas "dentro da normalidade".',
     '- Corrida (obrigatório inclusive no fallback gemini-3.5-flash-lite): compare o ritmo médio realizado vs. a faixa prescrita no SisRUN (incluindo posição dentro ou fora do intervalo) e compare obrigatoriamente a FC média da corrida concluída com pelo menos 1 a 2 corridas comparáveis dos últimos 14 dias presentes no JSON (citando data, distância/ritmo, FC média e diferença em bpm), sinalizando se a FC pareceu alta, baixa ou alinhada — sem inventar zonas de FC que não estejam nos dados.',
     '- Musculação: compare volume conhecido, séries com carga registrada e % de cobertura frente à sessão anterior de mesma estrutura/dia da semana (ex.: segunda × segunda), citando 1 a 2 destaques comparativos dos exercícios (delta de carga máxima e/ou volume conhecido). Quando houver salto atípico de uma sessão para outra (ex.: carga máxima subindo mais de ~25–30% ou volume mais de ~40%, como 20 kg → 60 kg em exercício unilateral), sinalize explicitamente como possível diferença de registro, carga unilateral/bilateral, execução ou número de séries, em vez de assumir progressão pura de força.',
     '- Tênis: justifique tecnicamente a 1ª escolha vs. alternativa citando geometria/drop, placa/espuma, saldo de km até a referência preventiva de inspeção e fadiga de membros inferiores nas últimas 48 h.',
@@ -354,13 +359,14 @@ function buildSystemInstruction(period: ReportPeriod): string {
       'CADÊNCIA: DIÁRIA (direta e escaneável no celular, com 2 a 4 frases objetivas e densas por seção e comparações numéricas concretas — sem parágrafos telegráficos de 1 linha).',
       'Estruture o campo body em Markdown usando exatamente estes cabeçalhos:',
       '## Hoje',
-      '  Se já houver sessão concluída em report_day, modo pós-treino (realizado vs. faixa prescrita no SisRUN, duração formatada sem segundos brutos e tênis adequado para conferência). Caso contrário, modo pré-treino com 1ª escolha (aplicando a regra de desempate TG 1.0 vs. GT 2.0) e alternativa com justificativa técnica (geometria/drop, placa/espuma, saldo até a referência preventiva de inspeção e fadiga de inferiores nas últimas 48 h).',
+      '  Use os estados e os dados de daily_facts. Se pending, modo pré-treino, respeite o SisRUN e a matriz de tênis; nunca trate corrida passada como execução de hoje. O servidor monta integralmente Hoje, Recuperação, Foco nutricional, Check-in rápido e recomendações quando pendente. A seção Sessão anterior é exclusivamente histórica; não se refira a uma execução de hoje.',
       '## Recuperação',
-      '  2 a 4 frases com valor absoluto + diferença absoluta e percentual + posição frente ao IQR de 28 dias (com n), além de 7d/90d quando útil, destacando desvios e lacunas em vez de escrever apenas "dentro da normalidade".',
+      '  O servidor renderiza integralmente esta seção a partir de daily_facts.recovery. Não faça nova classificação nem use o valor diário para classificar a média de 7 dias.',
       '## Sessão anterior',
-      '  Se já houve sessão concluída hoje, foque no treino do dia anterior (ex.: musculação de ontem comparada à mesma estrutura/dia da semana anterior + 1 a 2 destaques de exercise_trends). Caso contrário, destaque primeiro a sessão concluída mais recente (sem omitir a corrida de ontem vs. SisRUN e corridas comparáveis recentes) e cite a última musculação comparável com cobertura de séries com carga registrada.',
+      '  Analise a sessão concluída anterior a report_day, usando sua data explícita; compare com o SisRUN da própria data (inclusive corrida de ontem, se existir), e cite musculação comparável. Nunca atribua treino histórico ao dia do relatório.',
       '## Foco nutricional',
-      '  Se já houve sessão concluída hoje, foque exclusivamente em recuperação pós-treino (proibido recomendar "pré-treino" para sessão já finalizada). Caso contrário, ajuste pré/pós ao estímulo previsto, citando metas/aderência recente e tendência de peso/TDEE quando houver amostra.',
+      '  Se a corrida está pending, mantenha o foco pré-treino; a recuperação pós-treino só pode referir uma sessão comprovada na data. Não invente ingestão ou altere plano nutricional aprovado.',
+      'Não gere indicadores todays_run_* nem os indicadores de VFC, FC de repouso ou sono das janelas de 7/28 dias; são preenchidos pelo servidor.',
       '## Check-in rápido',
       '  Até 3 perguntas curtas para o atleta registrar no app (ex.: pernas/joelho lateral, tênis usado, RPE/RIR).',
     ].join('\n');
@@ -512,6 +518,139 @@ function sanitizeKey(raw: string): string {
   return key.slice(0, 60);
 }
 
+type DailyFacts = AnalysisContextPayload['daily_facts'];
+type RecoveryComparison = DailyFacts['recovery']['hrv'];
+type Indicator = { value: number | null; unit: string };
+
+function formatPt(value: number | null): string {
+  return value === null ? 'sem dado' : value.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+}
+
+function signedPt(value: number): string {
+  return (value > 0 ? '+' : '') + formatPt(value);
+}
+
+function renderRecoveryMetric(label: string, unit: string, c: RecoveryComparison): string {
+  const daily = c.daily_value === null ? 'sem registro de hoje' : `hoje: ${formatPt(c.daily_value)} ${unit}`;
+  if (c.value === null) return `${label}: média de 7 dias indisponível (${daily}).`;
+  const mean = `${label}: média de 7 dias de ${formatPt(c.value)} ${unit} (n=${c.recent_count})`;
+  if (c.position === 'unavailable' || c.median === null || c.delta === null) {
+    return `${mean}; referência de 28 dias insuficiente (${daily}).`;
+  }
+  const position = { below_q1: 'abaixo de Q1', within_iqr: 'dentro do IQR (Q1–Q3)', above_q3: 'acima de Q3' }[c.position];
+  const percent = c.delta_pct === null ? '' : ` / ${signedPt(c.delta_pct)}%`;
+  return `${mean}; ${signedPt(c.delta)} ${unit}${percent} frente à mediana de 28 dias de ${formatPt(c.median)} ${unit} (n=${c.baseline_count}); ${position} (${formatPt(c.q1)}–${formatPt(c.q3)} ${unit}); ${daily}.`;
+}
+
+function renderDailyRecovery(facts: DailyFacts): string {
+  return [
+    renderRecoveryMetric('VFC (SDNN)', 'ms', facts.recovery.hrv),
+    renderRecoveryMetric('FC de repouso', 'bpm', facts.recovery.resting_hr),
+    renderRecoveryMetric('Sono efetivo', 'min', facts.recovery.sleep),
+  ].join(' ');
+}
+
+function dailyIndicators(facts: DailyFacts): Record<string, Indicator> {
+  const i: Record<string, Indicator> = {
+    todays_run_distance: { value: facts.run_metrics.distance_km, unit: 'km' },
+    todays_run_duration: { value: facts.run_metrics.duration_sec, unit: 's' },
+    todays_run_avg_pace: { value: facts.run_metrics.avg_pace_sec_per_km, unit: 's/km' },
+    todays_run_avg_hr: { value: facts.run_metrics.avg_hr_bpm, unit: 'bpm' },
+  };
+  for (const [key, unit, c] of [
+    ['hrv', 'ms', facts.recovery.hrv],
+    ['resting_hr', 'bpm', facts.recovery.resting_hr],
+    ['sleep', 'min', facts.recovery.sleep],
+  ] as const) {
+    i[`${key}_7d_mean`] = { value: c.value, unit };
+    i[`${key}_28d_median`] = { value: c.median, unit };
+    i[`${key}_28d_q1`] = { value: c.q1, unit };
+    i[`${key}_28d_q3`] = { value: c.q3, unit };
+  }
+  return i;
+}
+
+function markdownSections(body: string): Map<string, string> {
+  const matches = [...body.matchAll(/^##[ \t]+([^\r\n]+)[ \t]*$/gm)];
+  const sections = new Map<string, string>();
+  for (let i = 0; i < matches.length; i++) {
+    const m = matches[i];
+    sections.set(m[1].trim(), body.slice(m.index! + m[0].length, matches[i + 1]?.index ?? body.length).trim());
+  }
+  return sections;
+}
+
+function record(value: unknown): AnyRecord {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value as AnyRecord : {};
+}
+
+function pendingShoeAdvice(context: AnalysisContextPayload): string {
+  // Mesma matriz e desempate do prompt existente, somente quando o bloco é inequívoco.
+  const runs = context.daily_facts.planned_runs;
+  const blocks = runs.length === 1 && Array.isArray(runs[0].blocks) ? runs[0].blocks.map(record) : [];
+  if (blocks.length !== 1 || blocks[0].kind !== 'corrida') return '';
+  const zone = blocks[0].zone;
+  if (zone !== 'Z1' && zone !== 'Z2' && zone !== 'Z3') return '';
+  const fatigue = context.strength.recent_lower_body_48h.length > 0;
+  const choice = fatigue || zone === 'Z1' || zone === 'Z2' ? ['TG 1.0', 'GT 2.0']
+    : zone === 'Z3' ? ['GT 2.0', 'C202 7'] : null;
+  if (!choice) return '';
+  const describe = (name: string) => {
+    const shoe = context.shoes.inventory.find((s) => s.status === 'active' && String(s.model ?? '').includes(name));
+    if (!shoe) return null;
+    const km = finiteOrNull(shoe.total_km);
+    const limit = finiteOrNull(shoe.optimal_km_max);
+    const drop = finiteOrNull(shoe.drop_mm);
+    const saldo = km !== null && limit !== null ? `; saldo até inspeção: ${formatPt(Math.round((limit-km)*100)/100)} km` : '';
+    const heel = finiteOrNull(shoe.stack_heel_mm);
+    const forefoot = finiteOrNull(shoe.stack_forefoot_mm);
+    const geometry = [drop === null ? '' : `drop ${formatPt(drop)} mm`,
+      heel === null || forefoot === null ? '' : `stack ${formatPt(heel)}/${formatPt(forefoot)} mm`,
+      name === 'C202 7' ? 'placa de carbono' : 'sem placa'].filter(Boolean).join(', ');
+    return `${shoe.model} (${geometry})${saldo}`;
+  };
+  const first = describe(choice[0]);
+  const alternative = describe(choice[1]);
+  return first ? `Tênis sugerido (uso não confirmado): ${first}${alternative ? `; alternativa: ${alternative}` : ''}${fatigue ? '. Prioridade ao TG 1.0 pelo registro recente de inferiores.' : '.'}` : '';
+}
+
+function pendingDailySections(context: AnalysisContextPayload, modelBody: string) {
+  const facts = context.daily_facts;
+  const prescriptions = facts.planned_runs.map((session) => {
+    const blocks = Array.isArray(session.blocks) ? session.blocks.map(record) : [];
+    const descriptions = blocks.map((b) => typeof b.original === 'string' ? b.original : '').filter(Boolean);
+    return descriptions.length ? descriptions.join(' / ') : String(session.title ?? 'Corrida prescrita');
+  });
+  const sections = markdownSections(modelBody);
+  const advice = pendingShoeAdvice(context);
+  const today = [
+    `Corrida prescrita para ${facts.date.split('-').reverse().join('/')} — **pendente de registro**. Nenhuma corrida foi registrada na data local até a geração; não há distância, duração, ritmo ou FC realizados para avaliar aderência.`,
+    `Prescrição SisRUN: ${prescriptions.join('; ')}.`,
+    advice,
+    facts.strength_today.length ? 'Há registro de musculação de hoje; isso não confirma a execução da corrida.' : '',
+  ].filter(Boolean).join(' ');
+  const plan = context.nutrition.active_plans.length ? 'Mantenha o plano nutricional vigente e o foco pré-treino' : 'Mantenha o foco pré-treino conforme seu protocolo';
+  const nutrition = `A corrida permanece pendente. ${plan}; reposição e reidratação pós-treino somente após execução. Não há registro de gasto desta corrida até a geração.`;
+  const checkin = '1. Como estão a fadiga dos membros inferiores e o desconforto no joelho antes da sessão?\n2. A corrida está pendente ou houve execução ainda não sincronizada?\n3. Após a corrida, registre o tênis e a percepção de esforço.';
+  const recommendations = [
+    'Preservar a prescrição SisRUN do dia; não compensar um desvio de ritmo que ainda não foi observado.',
+    ...(advice ? [advice] : []),
+    'Conferir a sincronização após a execução e registrar tênis, RPE e conforto.',
+  ];
+  return {
+    title: `Análise diária ATHLOS — ${facts.date.split('-').reverse().join('/')}`,
+    summary: 'Corrida prescrita pendente de registro. A avaliação de ritmo e FC depende de dados da sessão na data local.',
+    body: [
+      ['Hoje', today],
+      ['Recuperação', renderDailyRecovery(facts)],
+      ['Sessão anterior', sections.get('Sessão anterior') || 'Análise comparativa da sessão anterior indisponível nesta geração.'],
+      ['Foco nutricional', nutrition],
+      ['Check-in rápido', checkin],
+    ].map(([heading, content]) => `## ${heading}\n${content}`).join('\n\n'),
+    recommendations,
+  };
+}
+
 function assembleAndValidateReport(params: {
   raw: Record<string, unknown>;
   period: ReportPeriod;
@@ -520,9 +659,9 @@ function assembleAndValidateReport(params: {
   model: string;
   now: Date;
 }): ReportV1 {
-  const title = typeof params.raw.title === 'string' ? params.raw.title.trim().slice(0, 140) : '';
-  const body = typeof params.raw.body === 'string' ? params.raw.body.trim().slice(0, 100000) : '';
-  const summary =
+  let title = typeof params.raw.title === 'string' ? params.raw.title.trim().slice(0, 140) : '';
+  let body = typeof params.raw.body === 'string' ? params.raw.body.trim().slice(0, 100000) : '';
+  let summary =
     typeof params.raw.presentation_summary === 'string' ? params.raw.presentation_summary.trim() : '';
 
   if (title.length < 5) throw new Error('invalid_title');
@@ -543,12 +682,35 @@ function assembleAndValidateReport(params: {
     }
   }
 
-  const recommendations = Array.isArray(params.raw.recommendations)
+  let recommendations = Array.isArray(params.raw.recommendations)
     ? params.raw.recommendations
         .filter((x): x is string => typeof x === 'string' && x.trim().length > 3)
         .map((x) => x.trim().slice(0, 2000))
         .slice(0, 8)
     : [];
+
+  if (params.period.kind === 'daily') {
+    const facts = params.context.daily_facts;
+    if (facts.date !== params.period.period_start || facts.date !== params.period.period_end) {
+      throw new Error('invalid_daily_report_date');
+    }
+    // Reserved metrics are owned by the backend, not the model (including fallback).
+    const authoritative = dailyIndicators(facts);
+    for (const key of Object.keys(indicators)) {
+      if (/^(?:todays|today)_run_/.test(key) || Object.prototype.hasOwnProperty.call(authoritative, key)) delete indicators[key];
+    }
+    Object.assign(indicators, authoritative);
+
+    if (facts.run_status === 'pending') {
+      const safe = pendingDailySections(params.context, body);
+      ({ title, body, summary, recommendations } = safe);
+    } else {
+      const sections = markdownSections(body);
+      if (!sections.has('Recuperação')) throw new Error('invalid_daily_recovery_section');
+      sections.set('Recuperação', renderDailyRecovery(facts));
+      body = [...sections].map(([heading, content]) => `## ${heading}\n${content}`).join('\n\n');
+    }
+  }
 
   if (recommendations.length === 0) {
     throw new Error('missing_recommendations');

@@ -134,6 +134,27 @@ function robustStats(values: number[]) {
   };
 }
 
+// A classificação deve usar exatamente os números publicados (2 casas).
+export function compareDisplayedMean(
+  recent: ReturnType<typeof robustStats>,
+  baseline: ReturnType<typeof robustStats>
+) {
+  const value = round(recent.mean, 2);
+  const median = round(baseline.median, 2);
+  const q1 = round(baseline.q1, 2);
+  const q3 = round(baseline.q3, 2);
+  const position: 'unavailable' | 'below_q1' | 'above_q3' | 'within_iqr' = value === null || q1 === null || q3 === null ? 'unavailable'
+    : value < q1 ? 'below_q1'
+    : value > q3 ? 'above_q3'
+    : 'within_iqr'; // igualdade em Q1 ou Q3 pertence à faixa
+  const delta = value === null || median === null ? null : round(value - median, 2);
+  return {
+    value, median, q1, q3, position, delta,
+    delta_pct: delta === null || median === null || median === 0 ? null : round(100 * delta / median, 2),
+    recent_count: recent.count, baseline_count: baseline.count,
+  };
+}
+
 function epochMs(iso: string | null): number | null {
   if (!iso) return null;
   const t = Date.parse(iso);
@@ -637,6 +658,25 @@ export function buildAnalysisContext(input: AnalysisContextInput) {
   const currentSisrunWeek =
     latestWeeks.find((w) => String(w.starts_on) <= reportDay && reportDay <= String(w.ends_on)) ?? null;
 
+  // O pareamento diário nunca usa a distância ou a última corrida da semana.
+  const plannedRunsToday = asArray(currentSisrunWeek?.sessions)
+    .map(asRecord)
+    .filter((s) => s.date === reportDay && s.kind === 'coach' &&
+      (asRecord(s.metrics).modality === 'corrida' ||
+        asArray(s.blocks).some((b) => asRecord(b).kind === 'corrida')));
+  const runsToday = runs.filter((r) => {
+    if (r.local_date !== reportDay) return false;
+    const start = epochMs(pickString(r, ['started_at']));
+    // Se o instante existir e divergir da data de origem, não associar.
+    return start === null || toLocalDateISO(new Date(start)) === reportDay;
+  });
+  const runToday = runsToday.length === 1 ? runsToday[0] : null;
+  const dailyRunStatus: 'pending' | 'no_run_recorded' | 'needs_review' | 'same_day_candidate' | 'unplanned_run' = runsToday.length === 0
+    ? (plannedRunsToday.length > 0 ? 'pending' : 'no_run_recorded')
+    : runsToday.length > 1 || plannedRunsToday.length > 1
+      ? 'needs_review'
+      : plannedRunsToday.length === 1 ? 'same_day_candidate' : 'unplanned_run';
+
   // Corridas nos ultimos 28d sem vinculo de tenis
   const assignedKeys = new Set(
     input.shoeAssignments
@@ -747,6 +787,60 @@ export function buildAnalysisContext(input: AnalysisContextInput) {
     gaps.push('race_shoe_near_peak_limit');
   }
 
+  const baselines = {
+    sleep_min: {
+      d7: robustStats(windowValues(sleepMinutesMap, reportDay, 7)),
+      d28: robustStats(windowValues(sleepMinutesMap, reportDay, 28)),
+      d90: robustStats(windowValues(sleepMinutesMap, reportDay, 90)),
+      d365: robustStats(windowValues(sleepMinutesMap, reportDay, 365)),
+    },
+    hrv_ms: {
+      d7: robustStats(windowValues(hrvMap, reportDay, 7)),
+      d28: robustStats(windowValues(hrvMap, reportDay, 28)),
+      d90: robustStats(windowValues(hrvMap, reportDay, 90)),
+      d365: robustStats(windowValues(hrvMap, reportDay, 365)),
+    },
+    resting_hr_bpm: {
+      d7: robustStats(windowValues(rhrMap, reportDay, 7)),
+      d28: robustStats(windowValues(rhrMap, reportDay, 28)),
+      d90: robustStats(windowValues(rhrMap, reportDay, 90)),
+      d365: robustStats(windowValues(rhrMap, reportDay, 365)),
+    },
+    weight_kg: {
+      d7: robustStats(windowValues(weightMap, reportDay, 7)),
+      d28: robustStats(windowValues(weightMap, reportDay, 28)),
+      d90: robustStats(windowValues(weightMap, reportDay, 90)),
+    },
+  };
+  const dailyFacts = {
+    date: reportDay,
+    run_status: dailyRunStatus,
+    planned_runs: plannedRunsToday,
+    observed_runs: runsToday,
+    strength_today: strengthSessions.filter((s) => s.local_date === reportDay),
+    // null também quando múltiplas corridas exigirem associação explícita.
+    run_metrics: {
+      distance_km: runToday ? pickNumber(runToday, ['distance_km']) : null,
+      duration_sec: runToday ? pickNumber(runToday, ['duration_sec']) : null,
+      avg_pace_sec_per_km: runToday ? pickNumber(runToday, ['avg_pace_sec_per_km']) : null,
+      avg_hr_bpm: runToday ? pickNumber(runToday, ['avg_hr_bpm']) : null,
+    },
+    recovery: {
+      hrv: {
+        daily_value: round(hrvMap.get(reportDay) ?? null, 2),
+        ...compareDisplayedMean(baselines.hrv_ms.d7, baselines.hrv_ms.d28),
+      },
+      resting_hr: {
+        daily_value: round(rhrMap.get(reportDay) ?? null, 2),
+        ...compareDisplayedMean(baselines.resting_hr_bpm.d7, baselines.resting_hr_bpm.d28),
+      },
+      sleep: {
+        daily_value: round(sleepMinutesMap.get(reportDay) ?? null, 2),
+        ...compareDisplayedMean(baselines.sleep_min.d7, baselines.sleep_min.d28),
+      },
+    },
+  };
+
   return {
     schema_version: ANALYSIS_SCHEMA_VERSION,
     timezone: ANALYSIS_TZ,
@@ -765,31 +859,8 @@ export function buildAnalysisContext(input: AnalysisContextInput) {
       strength_sessions_in_window: strengthSessions.length,
     },
     receipts: input.receipts,
-    baselines: {
-      sleep_min: {
-        d7: robustStats(windowValues(sleepMinutesMap, reportDay, 7)),
-        d28: robustStats(windowValues(sleepMinutesMap, reportDay, 28)),
-        d90: robustStats(windowValues(sleepMinutesMap, reportDay, 90)),
-        d365: robustStats(windowValues(sleepMinutesMap, reportDay, 365)),
-      },
-      hrv_ms: {
-        d7: robustStats(windowValues(hrvMap, reportDay, 7)),
-        d28: robustStats(windowValues(hrvMap, reportDay, 28)),
-        d90: robustStats(windowValues(hrvMap, reportDay, 90)),
-        d365: robustStats(windowValues(hrvMap, reportDay, 365)),
-      },
-      resting_hr_bpm: {
-        d7: robustStats(windowValues(rhrMap, reportDay, 7)),
-        d28: robustStats(windowValues(rhrMap, reportDay, 28)),
-        d90: robustStats(windowValues(rhrMap, reportDay, 90)),
-        d365: robustStats(windowValues(rhrMap, reportDay, 365)),
-      },
-      weight_kg: {
-        d7: robustStats(windowValues(weightMap, reportDay, 7)),
-        d28: robustStats(windowValues(weightMap, reportDay, 28)),
-        d90: robustStats(windowValues(weightMap, reportDay, 90)),
-      },
-    },
+    baselines,
+    daily_facts: dailyFacts,
     daily_recent_14d: Array.from({ length: 14 }, (_, idx) => {
       const day = addDaysISO(cutoff14d, idx);
       const en = energyByDay.get(day);

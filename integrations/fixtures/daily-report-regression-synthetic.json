@@ -1,0 +1,830 @@
+{
+  "label": "ATHLOS synthetic daily regression; no athlete data",
+  "report_day": "2026-06-18",
+  "now": "2026-06-18T12:00:00Z",
+  "observations": [
+    {
+      "source": "health_export_kit",
+      "kind": "workout",
+      "external_id": "fixture-run-earlier",
+      "local_date": "2026-06-16",
+      "started_at": "2026-06-16T10:00:00Z",
+      "ended_at": "2026-06-16T10:28:20Z",
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "type": "Running",
+        "distanceKm": 5,
+        "durationSec": 1700,
+        "averagePaceSecPerKm": 340,
+        "averageHeartRateBpm": 155
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-05-22-hrv",
+      "local_date": "2026-05-22",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 25
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-05-22-resting_hr",
+      "local_date": "2026-05-22",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 58
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-05-23-hrv",
+      "local_date": "2026-05-23",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 25
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-05-23-resting_hr",
+      "local_date": "2026-05-23",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 58
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-05-24-hrv",
+      "local_date": "2026-05-24",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 25
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-05-24-resting_hr",
+      "local_date": "2026-05-24",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 58
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-05-25-hrv",
+      "local_date": "2026-05-25",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 25
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-05-25-resting_hr",
+      "local_date": "2026-05-25",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 58
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-05-26-hrv",
+      "local_date": "2026-05-26",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 25
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-05-26-resting_hr",
+      "local_date": "2026-05-26",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 58
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-05-27-hrv",
+      "local_date": "2026-05-27",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 25
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-05-27-resting_hr",
+      "local_date": "2026-05-27",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 58
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-05-28-hrv",
+      "local_date": "2026-05-28",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 25
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-05-28-resting_hr",
+      "local_date": "2026-05-28",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 58
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-05-29-hrv",
+      "local_date": "2026-05-29",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-05-29-resting_hr",
+      "local_date": "2026-05-29",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 64
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-05-30-hrv",
+      "local_date": "2026-05-30",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-05-30-resting_hr",
+      "local_date": "2026-05-30",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 64
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-05-31-hrv",
+      "local_date": "2026-05-31",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-05-31-resting_hr",
+      "local_date": "2026-05-31",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 64
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-01-hrv",
+      "local_date": "2026-06-01",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-01-resting_hr",
+      "local_date": "2026-06-01",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 64
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-02-hrv",
+      "local_date": "2026-06-02",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-02-resting_hr",
+      "local_date": "2026-06-02",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 64
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-03-hrv",
+      "local_date": "2026-06-03",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-03-resting_hr",
+      "local_date": "2026-06-03",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 64
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-04-hrv",
+      "local_date": "2026-06-04",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-04-resting_hr",
+      "local_date": "2026-06-04",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 64
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-05-hrv",
+      "local_date": "2026-06-05",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-05-resting_hr",
+      "local_date": "2026-06-05",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-06-hrv",
+      "local_date": "2026-06-06",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-06-resting_hr",
+      "local_date": "2026-06-06",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-07-hrv",
+      "local_date": "2026-06-07",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-07-resting_hr",
+      "local_date": "2026-06-07",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-08-hrv",
+      "local_date": "2026-06-08",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-08-resting_hr",
+      "local_date": "2026-06-08",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-09-hrv",
+      "local_date": "2026-06-09",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-09-resting_hr",
+      "local_date": "2026-06-09",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-10-hrv",
+      "local_date": "2026-06-10",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-10-resting_hr",
+      "local_date": "2026-06-10",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-11-hrv",
+      "local_date": "2026-06-11",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 30
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-11-resting_hr",
+      "local_date": "2026-06-11",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-12-hrv",
+      "local_date": "2026-06-12",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 29
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-12-resting_hr",
+      "local_date": "2026-06-12",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-13-hrv",
+      "local_date": "2026-06-13",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 29
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-13-resting_hr",
+      "local_date": "2026-06-13",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-14-hrv",
+      "local_date": "2026-06-14",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 29
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-14-resting_hr",
+      "local_date": "2026-06-14",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-15-hrv",
+      "local_date": "2026-06-15",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 29
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-15-resting_hr",
+      "local_date": "2026-06-15",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-16-hrv",
+      "local_date": "2026-06-16",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 29
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-16-resting_hr",
+      "local_date": "2026-06-16",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-17-hrv",
+      "local_date": "2026-06-17",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 29
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-17-resting_hr",
+      "local_date": "2026-06-17",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 60
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "hrv",
+      "external_id": "2026-06-18-hrv",
+      "local_date": "2026-06-18",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 24
+      }
+    },
+    {
+      "source": "health_export_kit",
+      "kind": "resting_hr",
+      "external_id": "2026-06-18-resting_hr",
+      "local_date": "2026-06-18",
+      "started_at": null,
+      "ended_at": null,
+      "observed_at": null,
+      "revision": 1,
+      "data": {
+        "value": 64
+      }
+    }
+  ],
+  "sisrunWeeks": [
+    {
+      "starts_on": "2026-06-15",
+      "ends_on": "2026-06-21",
+      "revision": 1,
+      "sessions": [
+        {
+          "date": "2026-06-16",
+          "kind": "coach",
+          "metrics": {
+            "modality": "corrida"
+          },
+          "blocks": [
+            {
+              "kind": "corrida",
+              "zone": "Z2",
+              "original": "Corrida sintética 5 km Z2"
+            }
+          ]
+        },
+        {
+          "date": "2026-06-18",
+          "kind": "coach",
+          "metrics": {
+            "modality": "corrida"
+          },
+          "blocks": [
+            {
+              "kind": "corrida",
+              "zone": "Z3",
+              "original": "Corrida sintética 5 km Z3, 4:50 a 5:10 min/km"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "wrong_response": {
+    "title": "Corrida concluída hoje",
+    "presentation_summary": "Corrida concluída hoje, foco pós-treino.",
+    "body": "## Hoje\nCorrida concluída hoje em 28 min 20 s.\n\n## Recuperação\nVFC abaixo de Q1 e repouso acima de Q3.\n\n## Sessão anterior\nEm 16/06 houve rodagem sintética Z2.\n\n## Foco nutricional\nCorrida concluída hoje, foco pós-treino.\n\n## Check-in rápido\nQual foi o tênis utilizado hoje?",
+    "indicators": [
+      {
+        "key": "todays_run_distance",
+        "value": 5,
+        "unit": "km"
+      },
+      {
+        "key": "todays_run_duration",
+        "value": 1700,
+        "unit": "s"
+      },
+      {
+        "key": "todays_run_avg_pace",
+        "value": 340,
+        "unit": "s/km"
+      },
+      {
+        "key": "todays_run_avg_hr",
+        "value": 155,
+        "unit": "bpm"
+      },
+      {
+        "key": "hrv_7d_mean",
+        "value": 1,
+        "unit": "ms"
+      },
+      {
+        "key": "resting_hr_7d_mean",
+        "value": 999,
+        "unit": "bpm"
+      }
+    ],
+    "recommendations": [
+      "Corrida concluída hoje, foco pós-treino."
+    ],
+    "extra_gaps": []
+  }
+}

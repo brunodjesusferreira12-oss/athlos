@@ -52,10 +52,10 @@ function validGeminiPayload(overrides = {}) {
     title: 'Analise diaria ATHLOS — recuperacao e treino',
     presentation_summary: 'Sono abaixo da referencia; manter rodagem leve com TG 1.0.',
     body: [
-      '## Hoje (resumo de acao)',
+      '## Hoje',
       'Treino previsto de rodagem leve. Utilize o Qiaodan Leili TG 1.0 pela estabilidade e menor carga articular.',
       '',
-      '## Recuperacao',
+      '## Recuperação',
       'Sono efetivo de 390 min hoje; HRV e FC de repouso ausentes nesta leitura.',
     ].join('\n'),
     indicators: [
@@ -512,7 +512,7 @@ test('daily prompt enforces clean PT-BR headings/rules and compacts payload whil
   assert.ok(capturedSystem.includes('recuperação pós-treino'));
   assert.ok(capturedSystem.includes('pré-treino'));
   assert.ok(capturedSystem.includes('2 a 4 frases'));
-  assert.ok(capturedSystem.includes('dentro da normalidade'));
+  assert.ok(capturedSystem.includes('igualdade: dentro da faixa'));
   assert.ok(capturedSystem.includes('IQR de 28 dias'));
   assert.ok(capturedSystem.includes('zonas de FC'));
   assert.ok(capturedSystem.includes('mesma estrutura/dia da semana'));
@@ -572,4 +572,75 @@ test('primary model uses tighter timeout and falls back immediately on TimeoutEr
   assert.equal(res.meta.model, 'model-fallback');
   assert.equal(res.meta.attempts.length, 1);
   assert.equal(res.meta.attempts[0].status, 'timeout');
+});
+
+test('daily report neutralizes stale model output and contradictory quartiles before publication', async () => {
+  const day = '2026-12-31';
+  const obs = (date, kind, data, key) => ({ source: 'health_export_kit', kind,
+    external_id: key ?? `${date}-${kind}`, local_date: date, started_at: null,
+    ended_at: null, observed_at: null, revision: 1, data });
+  // Synthetic observations: 7d mean lies in 28d IQR, even though daily VFC is low.
+  const observations = [
+    { ...obs('2026-12-29', 'workout', { type: 'Running', distanceKm: 5, durationSec: 1657,
+      averagePaceSecPerKm: 331, averageHeartRateBpm: 158 }, 'synthetic-run-29'),
+      started_at: '2026-12-29T09:08:00Z' },
+    ...Array.from({ length: 28 }, (_, index) => {
+      const date = `2026-12-${String(index + 4).padStart(2, '0')}`;
+      const hrv = index < 7 ? 25 : index < 21 ? 30 : index === 27 ? 24 : 29;
+      const hr = index < 7 ? 58 : index < 14 ? 64 : index === 27 ? 64 : 60;
+      return [obs(date, 'hrv', { value: hrv }), obs(date, 'resting_hr', { value: hr })];
+    }).flat(),
+  ];
+  const ctx = makeContext({
+    now: new Date('2026-12-31T12:00:00Z'), observations,
+    sisrunWeeks: [{ starts_on: '2026-12-28', ends_on: '2027-01-03', revision: 1, sessions: [
+      { date: '2026-12-29', kind: 'coach', metrics: { modality: 'corrida' }, blocks: [{ zone: 'Z2' }] },
+      { date: day, kind: 'coach', metrics: { modality: 'corrida' }, blocks: [
+        { kind: 'corrida', zone: 'Z3', original: '5 km Z3, 4:48 a 5:12 min/km' },
+      ] },
+    ] }],
+  });
+  assert.equal(ctx.daily_facts.recovery.hrv.position, 'within_iqr');
+  assert.equal(ctx.daily_facts.recovery.resting_hr.position, 'within_iqr');
+  const wrong = validGeminiPayload({
+    title: 'Corrida concluída hoje',
+    presentation_summary: 'Corrida concluída hoje, foco pós-treino.',
+    body: '## Hoje\nCorrida concluída hoje em 27 min 36 s.\n\n## Recuperação\nVFC abaixo de Q1 e repouso acima de Q3.\n\n## Sessão anterior\nEm 29/12 houve rodagem Z2.\n\n## Foco nutricional\nCorrida concluída hoje, foco pós-treino.\n\n## Check-in rápido\nQual foi o tênis utilizado hoje?',
+    indicators: [
+      { key: 'todays_run_distance', value: 5, unit: 'km' },
+      { key: 'todays_run_duration', value: 1657, unit: 's' },
+      { key: 'todays_run_avg_pace', value: 331, unit: 's/km' },
+      { key: 'todays_run_avg_hr', value: 158, unit: 'bpm' },
+      { key: 'hrv_7d_mean', value: 1, unit: 'ms' },
+      { key: 'resting_hr_7d_mean', value: 999, unit: 'bpm' },
+    ],
+    recommendations: ['Corrida concluída hoje, foco pós-treino.'],
+  });
+  const result = await generateAthlosReportWithGemini({
+    apiKey: 'synthetic-key', models: ['synthetic-fallback'],
+    period: { kind: 'daily', period_start: day, period_end: day,
+      report_id: `athlos-daily-${day}`, window_days: 90 },
+    revision: 1, context: ctx, deadlineMs: Date.now() + 120_000, now: ctx.generated_at ? new Date(ctx.generated_at) : new Date(),
+    sleepImpl: async () => {},
+    fetchImpl: async (_url, init) => {
+      const request = JSON.parse(String(init.body));
+      const text = request.contents[0].parts[0].text;
+      assert.ok(text.includes('"run_status":"pending"'));
+      return new Response(JSON.stringify({
+        candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(wrong) }] } }],
+      }), { status: 200 });
+    },
+  });
+  for (const key of ['todays_run_distance', 'todays_run_duration', 'todays_run_avg_pace', 'todays_run_avg_hr']) {
+    assert.equal(result.report.indicators[key].value, null);
+  }
+  assert.equal(result.report.indicators.hrv_7d_mean.value, ctx.daily_facts.recovery.hrv.value);
+  assert.equal(result.report.indicators.resting_hr_7d_mean.value, ctx.daily_facts.recovery.resting_hr.value);
+  assert.match(result.report.body, /pendente de registro/);
+  assert.match(result.report.body, /5 km Z3, 4:48 a 5:12/);
+  assert.match(result.report.body, /VFC.*dentro do IQR/);
+  assert.match(result.report.body, /FC de repouso.*dentro do IQR/);
+  assert.match(result.report.body, /Em 29\/12 houve rodagem Z2/);
+  assert.match(result.report.body, /foco pré-treino/);
+  assert.doesNotMatch(JSON.stringify(result.report), /Corrida concluída hoje|VFC abaixo de Q1|repouso acima de Q3|27 min 36 s|999/);
 });

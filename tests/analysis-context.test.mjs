@@ -466,3 +466,78 @@ test('mobility sessions with zero loaded sets do not trigger recent_lower_body_4
   assert.equal(ctx.strength.recent_lower_body_48h.length, 1);
   assert.equal(ctx.strength.recent_lower_body_48h[0].workout_name, 'Treino C + Mobilidade');
 });
+
+test('daily fact matching is by local date, not by equal distance or latest workout', () => {
+  const run = (day, started, id) => ({
+    source: 'health_export_kit', kind: 'workout', external_id: id,
+    local_date: day, started_at: started, ended_at: null, observed_at: null,
+    revision: 1, data: { type: 'Running', distanceKm: 5, durationSec: 1657,
+      averagePaceSecPerKm: 331, averageHeartRateBpm: 158 },
+  });
+  const plan = (date, zone) => ({ date, kind: 'coach', metrics: { modality: 'corrida' },
+    blocks: [{ kind: 'corrida', zone }] });
+  const input = baseInput({
+    now: new Date('2026-12-31T12:00:00Z'),
+    observations: [run('2026-12-29', '2026-12-29T09:08:00Z', 'synthetic-run-29')],
+    sisrunWeeks: [{ starts_on: '2026-12-28', ends_on: '2027-01-03', revision: 1,
+      sessions: [plan('2026-12-29', 'Z2'), plan('2026-12-31', 'Z3')] }],
+  });
+  const ctx = buildAnalysisContext(input);
+  assert.equal(ctx.daily_facts.date, '2026-12-31');
+  assert.equal(ctx.daily_facts.run_status, 'pending');
+  assert.equal(ctx.daily_facts.planned_runs.length, 1);
+  assert.equal(ctx.daily_facts.planned_runs[0].blocks[0].zone, 'Z3');
+  assert.deepEqual(ctx.daily_facts.observed_runs, []);
+  assert.deepEqual(ctx.daily_facts.run_metrics, {
+    distance_km: null, duration_sec: null, avg_pace_sec_per_km: null, avg_hr_bpm: null,
+  });
+  assert.equal(ctx.running.sessions_last_28d[0].local_date, '2026-12-29');
+
+  // Musculação realizada no mesmo dia não transforma corrida pendente em concluída.
+  const strength = { source: 'hypertro', kind: 'workout', external_id: 'synthetic-strength',
+    local_date: '2026-12-31', started_at: '2026-12-31T09:00:00Z',
+    ended_at: '2026-12-31T09:30:00Z', observed_at: null, revision: 1,
+    data: { type: 'Strength Training', name: 'Synthetic strength', exercises: [] } };
+  const mixed = buildAnalysisContext({ ...input, observations: [...input.observations, strength] });
+  assert.equal(mixed.daily_facts.strength_today.length, 1);
+  assert.equal(mixed.daily_facts.run_status, 'pending');
+  assert.equal(mixed.daily_facts.run_metrics.avg_hr_bpm, null);
+
+
+  // 02:59 UTC is still 30/12 in Fortaleza, including a bad local_date.
+  const badDate = run('2026-12-31', '2026-12-31T02:59:00Z', 'synthetic-mismatch');
+  assert.equal(buildAnalysisContext({ ...input, observations: [badDate] }).daily_facts.run_status, 'pending');
+  const sameDay = run('2026-12-31', '2026-12-31T03:00:00Z', 'synthetic-today');
+  const observed = buildAnalysisContext({ ...input, observations: [...input.observations, sameDay] });
+  assert.equal(observed.daily_facts.run_status, 'same_day_candidate');
+  assert.deepEqual(observed.daily_facts.run_metrics, {
+    distance_km: 5, duration_sec: 1657, avg_pace_sec_per_km: 331, avg_hr_bpm: 158,
+  });
+  const ambiguous = buildAnalysisContext({ ...input, observations: [sameDay,
+    run('2026-12-31', '2026-12-31T10:00:00Z', 'synthetic-today-2')] });
+  assert.equal(ambiguous.daily_facts.run_status, 'needs_review');
+  assert.equal(ambiguous.daily_facts.run_metrics.distance_km, null);
+});
+
+test('quartile classification follows displayed precision, including equality for both metrics', async () => {
+  const { compareDisplayedMean } = await import('../src/domain/analysis-context.ts');
+  const stat = (count, mean, median, q1, q3) => ({ count, mean, median, q1, q3, iqr: null, min: null, max: null });
+  for (const [baseline, cases] of [
+    [stat(28, 30, 30.25, 26.58, 34.55), [
+      [26.57, 'below_q1'], [26.58, 'within_iqr'], [26.579, 'within_iqr'],
+      [26.59, 'within_iqr'], [26.84, 'within_iqr'], [34.54, 'within_iqr'],
+      [34.55, 'within_iqr'], [34.551, 'within_iqr'], [34.56, 'above_q3'],
+    ]],
+    [stat(25, 60, 60, 58, 62), [
+      [57.99, 'below_q1'], [58, 'within_iqr'], [58.01, 'within_iqr'],
+      [61, 'within_iqr'], [61.99, 'within_iqr'], [62, 'within_iqr'],
+      [62.004, 'within_iqr'], [62.01, 'above_q3'],
+    ]],
+  ]) {
+    for (const [value, expected] of cases) {
+      const c = compareDisplayedMean(stat(7, value, value, null, null), baseline);
+      assert.equal(c.position, expected, `value=${value}, Q1=${baseline.q1}, Q3=${baseline.q3}`);
+    }
+    assert.equal(compareDisplayedMean(stat(0, null, null, null, null), baseline).position, 'unavailable');
+  }
+});
